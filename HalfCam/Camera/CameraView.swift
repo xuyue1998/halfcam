@@ -40,7 +40,6 @@ struct CameraView: View {
                     topBar
                         .padding(.horizontal, 18)
                         .padding(.top, 6)
-                        .allowsHitTesting(guideAllowsTouch(.rewind))
                     Spacer(minLength: 4)
                     finderStack(finderW: finderW, finderH: finderH)
                         .allowsHitTesting(activeUIKitGuide == nil)
@@ -493,6 +492,7 @@ struct CameraView: View {
         HStack(alignment: .center) {
             rewindCrank
                 .frame(width: 56, height: 56, alignment: .leading)
+                .allowsHitTesting(guideAllowsTouch(.rewind))
             Spacer(minLength: 0)
             nameplate
                 .allowsHitTesting(activeUIKitGuide == nil)
@@ -1388,11 +1388,17 @@ struct TutorialSpotlight: View {
                 return hole
             }
             let target = holes.min(by: { $0.height < $1.height }) ?? holes.first ?? .null
+            let cutout = HoleCutoutShape(frames: holes, radius: hole.corner)
+            let shade = Color.black.opacity(0.58)
+                .clipShape(cutout, style: FillStyle(eoFill: true))
             ZStack {
-                Color.black.opacity(0.58)
-                    .clipShape(HoleCutoutShape(frames: holes, radius: hole.corner), style: FillStyle(eoFill: true))
-                    .contentShape(HoleCutoutShape(frames: holes, radius: hole.corner), eoFill: true)
-                    .highPriorityGesture(TapGesture())
+                if hole.usesUIKitControl {
+                    shade
+                } else {
+                    shade
+                        .contentShape(cutout, eoFill: true)
+                        .highPriorityGesture(TapGesture())
+                }
                 if !target.isNull, !target.isInfinite {
                     Text(caption)
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
