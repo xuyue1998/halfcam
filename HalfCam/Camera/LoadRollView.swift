@@ -61,7 +61,7 @@ struct LoadRollView: View {
                     .environment(model)
                     .environment(\.locale, model.language.locale)
             }
-            if sampleIndex != nil {
+            if !tutorial, sampleIndex != nil {
                 FilmSampleLightbox(urls: FilmSamples.urls(for: selected), index: $sampleIndex)
             }
         }
@@ -87,8 +87,6 @@ struct LoadRollView: View {
             Text(L("新手教程"))
                 .font(.system(size: 13, design: .monospaced))
                 .foregroundStyle(Color(white: 0.5))
-            FilmSampleStrip(filmId: selected) { sampleIndex = $0 }
-                .padding(.horizontal, 8)
             Spacer()
             Button {
                 beginInsert()
