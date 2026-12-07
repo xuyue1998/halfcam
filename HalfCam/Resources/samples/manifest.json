@@ -3,33 +3,120 @@
   "rolls": {
     "fujifilm_velvia_100": {
       "name": "VELVIA 100",
+      "count": 3,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ]
+    },
+    "kodak_kodachrome_64": {
+      "name": "KODACHROME 64",
       "count": 2,
       "files": [
         "01.jpg",
         "02.jpg"
-      ]
+      ],
+      "contributors": {
+        "01.jpg": "橘子🍊",
+        "02.jpg": "不我贪玩"
+      }
+    },
+    "kodak_portra_400": {
+      "name": "PORTRA 400",
+      "count": 3,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "驯鹿去看月亮",
+        "02.jpg": "殺手希子",
+        "03.jpg": "Abysis"
+      }
+    },
+    "kodak_portra_800_push2": {
+      "name": "PORTRA 800 +2",
+      "count": 1,
+      "files": [
+        "01.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "包包花花的超人爸爸"
+      }
     },
     "kodak_gold_200": {
       "name": "GOLD 200",
-      "count": 2,
+      "count": 3,
       "files": [
         "01.jpg",
-        "02.jpg"
-      ]
+        "02.jpg",
+        "03.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "康斯坦丁"
+      }
+    },
+    "kodak_ektar_100": {
+      "name": "EKTAR 100",
+      "count": 3,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "橘子🍊",
+        "02.jpg": "不开心就抬头看看天",
+        "03.jpg": "不开心就抬头看看天"
+      }
     },
     "kodak_ultramax_400": {
       "name": "ULTRAMAX 400",
-      "count": 1,
+      "count": 3,
       "files": [
-        "01.jpg"
-      ]
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "生煎包包",
+        "02.jpg": "生煎包包"
+      }
+    },
+    "fujifilm_xtra_400": {
+      "name": "SUPERIA 400",
+      "count": 6,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg",
+        "04.jpg",
+        "05.jpg",
+        "06.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "小羽含",
+        "02.jpg": "生煎包包",
+        "03.jpg": "生煎包包",
+        "04.jpg": "生煎包包",
+        "05.jpg": "生煎包包",
+        "06.jpg": "生煎包包"
+      }
     },
     "fujifilm_c200": {
       "name": "C200",
-      "count": 1,
+      "count": 3,
       "files": [
-        "01.jpg"
-      ]
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "小题大坐着",
+        "02.jpg": "小题大坐着"
+      }
     },
     "cinestill_800t": {
       "name": "CINESTILL 800T",
@@ -39,6 +126,16 @@
         "02.jpg",
         "03.jpg"
       ]
+    },
+    "kodak_vision3_500t": {
+      "name": "VISION3 500T",
+      "count": 1,
+      "files": [
+        "01.jpg"
+      ],
+      "contributors": {
+        "01.jpg": "小羽含"
+      }
     },
     "fujifilm_neopan_acros_100_ii": {
       "name": "ACROS 100 II",

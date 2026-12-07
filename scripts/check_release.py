@@ -83,6 +83,97 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def sample_jpeg_size(data):
+    """Check our generated sample JPEG containers/headers, not arbitrary pixels."""
+    if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
+        raise ValueError("sample JPEG is missing SOI/EOI")
+    offset = 2
+    dimensions = None
+    while offset < len(data) - 2:
+        if data[offset] != 0xff:
+            raise ValueError("invalid sample JPEG marker")
+        while offset < len(data) and data[offset] == 0xff:
+            offset += 1
+        if offset >= len(data):
+            break
+        marker = data[offset]
+        offset += 1
+        if marker in (0xda, 0xd9):  # SOS / EOI; do not scan entropy bytes as metadata.
+            break
+        if marker in (0x01, 0xd8, *range(0xd0, 0xd8)):
+            continue
+        if offset + 2 > len(data):
+            raise ValueError("truncated sample JPEG segment")
+        length = int.from_bytes(data[offset:offset + 2], "big")
+        if length < 2 or offset + length > len(data):
+            raise ValueError("invalid sample JPEG segment length")
+        payload = data[offset + 2:offset + length]
+        if marker == 0xe1:
+            raise ValueError("sample JPEG must not include EXIF/XMP (APP1)")
+        if 0xc0 <= marker <= 0xcf and marker not in (0xc4, 0xc8, 0xcc):
+            if len(payload) < 6 or payload[0] != 8:
+                raise ValueError("sample JPEG must have an 8-bit image header")
+            height, width = struct.unpack(">HH", payload[1:5])
+            dimensions = width, height
+        offset += length
+    if dimensions is None or min(dimensions) <= 0:
+        raise ValueError("sample JPEG has no valid dimensions")
+    return dimensions
+
+
+def check_samples(root):
+    """Fail closed for missing/private ignored assets; never repack or delete."""
+    errors, listed = [], set()
+    facts = {"rolls": 0, "files": 0, "bytes": 0}
+    try:
+        manifest_path = root / "manifest.json"
+        manifest = check_copy.load_json(manifest_path)
+        if not isinstance(manifest, dict):
+            raise ValueError("sample manifest root must be an object")
+        edge, rolls = manifest.get("edge"), manifest.get("rolls")
+        if type(edge) is not int or not 1 <= edge <= 2048 or not isinstance(rolls, dict) or not rolls:
+            raise ValueError("sample manifest requires a bounded edge and nonempty rolls")
+        facts["manifestSHA256"] = digest(manifest_path)
+        facts["rolls"] = len(rolls)
+        for film, roll in rolls.items():
+            if not isinstance(film, str) or re.fullmatch(r"[a-z0-9_]+", film) is None or not isinstance(roll, dict):
+                raise ValueError("invalid sample film entry")
+            names = roll.get("files")
+            if not isinstance(names, list) or not names or any(
+                not isinstance(name, str) or re.fullmatch(r"[0-9]{2,}\.jpg", name) is None for name in names
+            ) or len(set(names)) != len(names) or type(roll.get("count")) is not int or roll["count"] != len(names):
+                raise ValueError(f"{film}: invalid file list/count")
+            credits = roll.get("contributors", {})
+            if not isinstance(credits, dict) or any(
+                name not in names or not isinstance(value, str) or not value.strip() or len(value) > 256
+                for name, value in credits.items()
+            ):
+                raise ValueError(f"{film}: invalid contributor mapping")
+            for name in names:
+                relative = f"{film}/{name}"
+                listed.add(relative)
+                path = root / film / name
+                try:
+                    if path.is_symlink() or path.parent.is_symlink() or not 4 <= path.stat().st_size <= 8 * 1024 * 1024:
+                        raise ValueError("missing, linked or oversized sample")
+                    data = path.read_bytes()
+                    if max(sample_jpeg_size(data)) > edge:
+                        raise ValueError("sample exceeds manifest edge")
+                    facts["files"] += 1
+                    facts["bytes"] += len(data)
+                except (OSError, ValueError) as error:
+                    errors.append(f"{relative}: {error}")
+        actual = {
+            p.relative_to(root).as_posix() for p in root.rglob("*")
+            if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".heic"}
+        }
+        for relative in sorted(actual - listed):
+            errors.append(f"unlisted sample bundled: {relative}")
+    except (OSError, ValueError, TypeError) as error:
+        errors.append(str(error))
+    return facts, errors
+
+
 def check_archive(archive, version, build):
     errors = []
     facts = {}
@@ -133,7 +224,12 @@ def check_archive(archive, version, build):
                  (ROOT / "HalfCam/PrivacyInfo.xcprivacy", app / "PrivacyInfo.xcprivacy")]
     engine = ROOT / "HalfCam/Resources/engine"
     resources.extend((p, app / "engine" / p.relative_to(engine))
-                     for p in engine.rglob("*") if p.is_file() and not p.name.startswith("."))
+                      for p in engine.rglob("*") if p.is_file() and not p.name.startswith("."))
+    samples = ROOT / "HalfCam/Resources/samples"
+    resources.extend((p, app / "samples" / p.relative_to(samples))
+                      for p in samples.rglob("*") if p.is_file() and not p.name.startswith("."))
+    facts["samples"], problems = check_samples(app / "samples")
+    errors.extend("packaged samples: " + problem for problem in problems)
     for original, packaged in resources:
         if not packaged.is_file() or not packaged.stat().st_size or digest(original) != digest(packaged):
             errors.append(f"Missing, empty or stale packaged resource: {packaged.relative_to(app)}")
@@ -163,6 +259,8 @@ def main():
         manifest = plistlib.loads((ROOT / "HalfCam/PrivacyInfo.xcprivacy").read_bytes())
         errors.extend(check_privacy(manifest))
         errors.extend(check_icon((ROOT / "HalfCam/Assets.xcassets/AppIcon.appiconset/AppIcon.png").read_bytes()))
+        report["sourceSamples"], problems = check_samples(ROOT / "HalfCam/Resources/samples")
+        errors.extend("source samples: " + problem for problem in problems)
         if args.archive:
             report["archive"] = str(args.archive.resolve())
             facts, problems = check_archive(args.archive, version, build)

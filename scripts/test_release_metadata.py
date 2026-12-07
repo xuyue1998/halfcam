@@ -2,6 +2,9 @@
 
 import plistlib
 import struct
+import json
+from pathlib import Path
+import tempfile
 import unittest
 
 import check_release
@@ -43,6 +46,59 @@ class ReleaseMetadataChecks(unittest.TestCase):
         first = "UUID: 68B0A3A5-97FC-3777-8B0F-8DA1E7011F45 (arm64) /path/app"
         self.assertEqual(check_release.uuid_set(first), check_release.uuid_set(first.replace("/path/app", "/path/symbols")))
         self.assertNotEqual(check_release.uuid_set(first), check_release.uuid_set(first.replace("(arm64)", "(x86_64)")))
+
+    def sample(self, width=720, height=960, app1=False):
+        payload = b"\x08" + struct.pack(">HH", height, width) + b"\x03\x01\x11\x00\x02\x11\x00\x03\x11\x00"
+        segment = b"\xff\xc0" + struct.pack(">H", len(payload) + 2) + payload
+        private = b"\xff\xe1\x00\x08Exif\0\0" if app1 else b""
+        return b"\xff\xd8" + private + segment + b"\xff\xda\x00\x02\xff\xd9"
+
+    def test_missing_ignored_sample_or_mismatched_manifest_blocks_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = {"edge": 960, "rolls": {"film": {"count": 1, "files": ["01.jpg"],
+                                                       "contributors": {"01.jpg": "user"}}}}
+            (root / "manifest.json").write_text(json.dumps(manifest))
+            (root / "film").mkdir()
+            self.assertTrue(check_release.check_samples(root)[1])
+            photo = root / "film/01.jpg"
+            photo.write_bytes(self.sample())
+            facts, errors = check_release.check_samples(root)
+            self.assertEqual(errors, [])
+            self.assertEqual((facts["rolls"], facts["files"]), (1, 1))
+            manifest["rolls"]["film"]["count"] = 2
+            (root / "manifest.json").write_text(json.dumps(manifest))
+            self.assertTrue(check_release.check_samples(root)[1])
+
+    def test_bad_geometry_truncated_private_or_unlisted_sample_blocks_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "manifest.json").write_text(json.dumps({
+                "edge": 960, "rolls": {"film": {"count": 1, "files": ["01.jpg"]}}
+            }))
+            (root / "film").mkdir()
+            photo = root / "film/01.jpg"
+            for data in (b"corrupt", self.sample()[:-2], self.sample(width=961), self.sample(app1=True)):
+                photo.write_bytes(data)
+                self.assertTrue(check_release.check_samples(root)[1])
+            photo.write_bytes(self.sample())
+            (root / "film/extra.jpg").write_bytes(self.sample())
+            self.assertTrue(any("unlisted" in error for error in check_release.check_samples(root)[1]))
+
+    def test_sample_paths_and_attribution_are_validated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for film, files, credits in [
+                ("../outside", ["01.jpg"], {}),
+                ("film", ["../../outside.jpg"], {}),
+                ("film", ["01.jpg", "01.jpg"], {}),
+                ("film", ["01.jpg"], {"02.jpg": "user"}),
+                ("film", ["01.jpg"], {"01.jpg": ""}),
+            ]:
+                (root / "manifest.json").write_text(json.dumps({
+                    "edge": 960, "rolls": {film: {"count": len(files), "files": files, "contributors": credits}}
+                }))
+                self.assertTrue(check_release.check_samples(root)[1])
 
 
 if __name__ == "__main__":
