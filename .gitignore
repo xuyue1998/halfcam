@@ -1,6 +1,8 @@
 .DS_Store
 .venv/
 .opencode/
+__pycache__/
+*.pyc
 photo/
 SimplePhoto/**
 !SimplePhoto/
@@ -16,13 +18,23 @@ vendor/spektralab/resources/
 xcuserdata/
 DerivedData/
 *.xcuserstate
+*.xcarchive/
+*.xcresult/
+*.dSYM/
+*.ipa
+
+# Local artwork, photography and private promotional tools
 docs/store/src/
 docs/store/screenshots/
 docs/store/creative/
 商店页/
 宣传物料/
 对页/
-scripts/xiaohongshu_beta.py
+/用所选项目新建的文件夹/
+/scripts/xiaohongshu_*.py
+/scripts/halfcam_friends_*.py
+
+# Sample images are supplied separately; keep the manifest in Git.
 HalfCam/Resources/samples/**/*.jpg
 HalfCam/Resources/samples/**/*.jpeg
 HalfCam/Resources/samples/**/*.png

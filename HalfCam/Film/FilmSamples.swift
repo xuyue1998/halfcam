@@ -2,6 +2,27 @@ import SwiftUI
 import UIKit
 
 enum FilmSamples {
+    private struct Manifest: Decodable {
+        struct Roll: Decodable {
+            let contributors: [String: String]?
+        }
+        let rolls: [String: Roll]
+    }
+
+    private static let manifest: Manifest? = {
+        guard let url = Bundle.main.resourceURL?
+            .appendingPathComponent("samples/manifest.json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Manifest.self, from: data)
+    }()
+
+    static func contributor(for url: URL) -> String? {
+        let filmId = url.deletingLastPathComponent().lastPathComponent
+        guard let value = manifest?.rolls[filmId]?.contributors?[url.lastPathComponent]?
+            .trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
+        return value
+    }
+
     static func urls(for filmId: String) -> [URL] {
         let resolved = FilmCatalog.recipe(id: filmId).id
         guard let root = Bundle.main.resourceURL?.appendingPathComponent("samples", isDirectory: true) else {
@@ -99,11 +120,22 @@ struct FilmSampleLightbox: View {
                     .ignoresSafeArea()
                 TabView(selection: lightboxIndex) {
                     ForEach(Array(urls.enumerated()), id: \.offset) { n, url in
-                        FilmSampleStill(url: url, fill: false)
-                            .padding(24)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .contentShape(Rectangle())
-                            .tag(n)
+                        VStack(spacing: 16) {
+                            FilmSampleStill(url: url, fill: false)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            if let contributor = FilmSamples.contributor(for: url) {
+                                Text(L("投稿人：\(contributor)"))
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Color(white: 0.78))
+                                    .multilineTextAlignment(.center)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .padding(.bottom, 40)
+                            }
+                        }
+                        .padding(24)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                        .tag(n)
                     }
                 }
                 .tabViewStyle(.page(indexDisplayMode: urls.count > 1 ? .automatic : .never))

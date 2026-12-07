@@ -3,32 +3,83 @@
   "rolls": {
     "fujifilm_velvia_100": {
       "name": "VELVIA 100",
+      "count": 3,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ]
+    },
+    "kodak_kodachrome_64": {
+      "name": "KODACHROME 64",
       "count": 2,
       "files": [
         "01.jpg",
         "02.jpg"
+      ]
+    },
+    "kodak_portra_400": {
+      "name": "PORTRA 400",
+      "count": 3,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ]
+    },
+    "kodak_portra_800_push2": {
+      "name": "PORTRA 800 +2",
+      "count": 1,
+      "files": [
+        "01.jpg"
       ]
     },
     "kodak_gold_200": {
       "name": "GOLD 200",
-      "count": 2,
+      "count": 3,
       "files": [
         "01.jpg",
-        "02.jpg"
+        "02.jpg",
+        "03.jpg"
+      ]
+    },
+    "kodak_ektar_100": {
+      "name": "EKTAR 100",
+      "count": 3,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
       ]
     },
     "kodak_ultramax_400": {
       "name": "ULTRAMAX 400",
-      "count": 1,
+      "count": 3,
       "files": [
-        "01.jpg"
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
+      ]
+    },
+    "fujifilm_xtra_400": {
+      "name": "SUPERIA 400",
+      "count": 6,
+      "files": [
+        "01.jpg",
+        "02.jpg",
+        "03.jpg",
+        "04.jpg",
+        "05.jpg",
+        "06.jpg"
       ]
     },
     "fujifilm_c200": {
       "name": "C200",
-      "count": 1,
+      "count": 3,
       "files": [
-        "01.jpg"
+        "01.jpg",
+        "02.jpg",
+        "03.jpg"
       ]
     },
     "cinestill_800t": {
@@ -38,6 +89,13 @@
         "01.jpg",
         "02.jpg",
         "03.jpg"
+      ]
+    },
+    "kodak_vision3_500t": {
+      "name": "VISION3 500T",
+      "count": 1,
+      "files": [
+        "01.jpg"
       ]
     },
     "fujifilm_neopan_acros_100_ii": {
