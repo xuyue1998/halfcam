@@ -245,16 +245,6 @@
 			path = Camera;
 			sourceTree = "<group>";
 		};
-		G11000000000000000000000 /* Performance */ = {
-			isa = PBXGroup;
-			children = (
-				F15900000000000000000001 /* BoundedWorkQueue.swift */,
-				F16000000000000000000001 /* StoreReader.swift */,
-				F16100000000000000000001 /* PerformanceTrace.swift */,
-			);
-			path = Performance;
-			sourceTree = "<group>";
-		};
 		G03000000000000000000000 /* Film */ = {
 			isa = PBXGroup;
 			children = (
@@ -357,6 +347,16 @@
 			path = DevelopLive;
 			sourceTree = "<group>";
 		};
+		G11000000000000000000000 /* Performance */ = {
+			isa = PBXGroup;
+			children = (
+				F15900000000000000000001 /* BoundedWorkQueue.swift */,
+				F16000000000000000000001 /* StoreReader.swift */,
+				F16100000000000000000001 /* PerformanceTrace.swift */,
+			);
+			path = Performance;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -367,6 +367,7 @@
 				A00000000000000000000003 /* Sources */,
 				A00000000000000000000005 /* Frameworks */,
 				A00000000000000000000004 /* Resources */,
+				A00000000000000000000017 /* Copy SpektraLab Metal Library */,
 				A00000000000000000000016 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -474,6 +475,26 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		A00000000000000000000017 /* Copy SpektraLab Metal Library */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)/spektrafilm.metallib",
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/engine",
+			);
+			name = "Copy SpektraLab Metal Library";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/engine/spektrafilm.metallib",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\n/bin/cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		A00000000000000000000003 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -544,6 +565,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				"ARCHS[sdk=iphonesimulator*]" = arm64;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -572,6 +594,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				"ARCHS[sdk=iphonesimulator*]" = arm64;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -597,7 +620,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -633,7 +656,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -674,7 +697,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -710,7 +733,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -748,7 +771,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -758,7 +781,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -776,7 +799,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -786,7 +809,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.1;
+				MARKETING_VERSION = 1.0.2;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

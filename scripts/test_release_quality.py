@@ -6,6 +6,7 @@ harnesses. They do not replace iPhone camera, Photos, GPU or StoreKit testing.
 
 from pathlib import Path
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -33,6 +34,49 @@ def block(text, marker):
 
 
 class ReleaseQualityChecks(unittest.TestCase):
+    def test_album_delete_cancel_releases_card_tap(self):
+        card = block(source("Album/AlbumView.swift"), "private struct AlbumRollCard")
+        reset = block(card, ".onChange(of: pendingDelete?.id)")
+        self.assertIn("suppressTap = false", reset)
+        self.assertIn("offset = 0", reset)
+        self.assertIn(".allowsHitTesting(offset < -8)", card)
+
+    def test_moving_tray_drags_use_stable_coordinates(self):
+        for path, view, marker in (
+            ("Album/AlbumView.swift", "struct AlbumView:", "private var hatchDrag:"),
+            ("Album/DarkboxView.swift", "struct DarkboxView:", "private var hatchDrag:"),
+            ("Album/AlbumView.swift", "struct SettingsPanel:", "private var drag:"),
+        ):
+            with self.subTest(view=view):
+                self.assertIn("DragGesture(minimumDistance: 12, coordinateSpace: .global)",
+                              block(block(source(path), view), marker))
+
+    @unittest.skipUnless(shutil.which("xcrun"), "Apple tools required")
+    def test_ios_metal_device_enumeration_is_optional(self):
+        for platform in ("iphoneos", "iphonesimulator"):
+            with self.subTest(platform=platform):
+                archive = ROOT / "vendor/spektralab/ios" / platform / "libspektrafilm_engine.a"
+                result = subprocess.run(["nm", "-m", "-u", str(archive)],
+                                        capture_output=True, text=True, timeout=15)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                entry_points = [line for line in result.stdout.splitlines()
+                                if line.rstrip().endswith("_MTLCopyAllDevices")]
+                self.assertTrue(entry_points)
+                self.assertTrue(all("weak external" in line for line in entry_points))
+
+    def test_simulator_metal_library_targets_simulator(self):
+        library = ROOT / "vendor/spektralab/ios/iphonesimulator/spektrafilm.metallib"
+        target = re.search(rb"air64(?:_v\d+)?-apple-ios[\d.]+-simulator", library.read_bytes())
+        self.assertIsNotNone(target, "The Metal library must target the iOS simulator")
+
+    @unittest.skipUnless(shutil.which("xcrun"), "Apple tools required")
+    def test_simulator_gpu_dispatch_uses_uniform_threadgroups(self):
+        archive = ROOT / "vendor/spektralab/ios/iphonesimulator/libspektrafilm_engine.a"
+        result = subprocess.run(["nm", "-u", str(archive)], capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue("dispatchThreadgroups_threadsPerThreadgroup_" in result.stdout)
+        self.assertFalse("dispatchThreads_threadsPerThreadgroup_" in result.stdout)
+
     def test_photo_counter_changes_only_after_successful_write(self):
         body = method(source("AppModel.swift"), "commitShot")
         self.assertLess(body.index("await Task.detached"), body.index("guard saved else"))
@@ -142,6 +186,69 @@ class NativeReleaseRegressions(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
+
+    def test_tutorial_touch_routing(self):
+        text = source("Camera/CameraView.swift")
+        for view, gate in (
+            ("topBar", "guideAllowsTouch(.rewind)"),
+            ("backCover", "guideAllowsTouch(.load)"),
+            ("darkboxWindow", "guideAllowsTouch(.darkbox)"),
+            ("albumWindow", "guideAllowsTouch()"),
+            ("flashLamp", "guideAllowsTouch(.flash)"),
+            ("amLever", "guideAllowsTouch(.manual)"),
+            ("bottomBar", "guideAllowsTouch(.shutter, .ev)"),
+            ("bottomBar", "guideAllowsTouch(.wind)"),
+        ):
+            with self.subTest(view=view, gate=gate):
+                self.assertIn(gate, block(text, f"private var {view}:"))
+        spotlight = block(text, "struct TutorialSpotlight:")
+        self.assertTrue(block(spotlight, "var body:").rstrip().endswith(".allowsHitTesting(false)"))
+        self.assertNotIn(".highPriorityGesture", spotlight)
+        self.assertNotIn(".contentShape", spotlight)
+        code = """
+        import Foundation
+        enum TutorialHole: Hashable { HOLES }
+        struct Guide {
+            var tutorialHole: TutorialHole?
+            func guideAllowsTouch(_ holes: TutorialHole...) -> Bool { ALLOWS }
+        }
+        let individual: [TutorialHole] = [.wind, .rewind, .load, .flash, .manual, .darkbox]
+        for hole in individual + [.shutter, .ev] {
+            let guide = Guide(tutorialHole: hole)
+            assert(!guide.guideAllowsTouch())
+            assert(guide.guideAllowsTouch(.shutter, .ev) == (hole == .shutter || hole == .ev))
+            for target in individual {
+                assert(guide.guideAllowsTouch(target) == (hole == target))
+            }
+        }
+        let guide = Guide(tutorialHole: nil)
+        assert(guide.guideAllowsTouch())
+        for target in individual + [.shutter, .ev] {
+            assert(guide.guideAllowsTouch(target))
+        }
+        print("tutorial touch routing passed")
+        """.replace("HOLES", block(text, "enum TutorialHole:")).replace(
+            "ALLOWS", method(text, "guideAllowsTouch"))
+        self.assertIn("tutorial touch routing passed", self.swift(code))
+
+    def test_darkbox_progress_fits_narrow_cards(self):
+        body = method(source("Album/DarkboxView.swift"), "sprocketProgress")
+        layout = "\n".join(line.strip() for line in body.splitlines()
+                           if line.strip().startswith(("let gap =", "let hole =")))
+        code = """
+        import Foundation
+        struct Geometry { let size: CGSize }
+        for width: CGFloat in [0, 200, 315, 330, 400] {
+            let geo = Geometry(size: CGSize(width: width, height: 7))
+            for count in [2, 12, 24, 36, 54, 72] {
+                LAYOUT
+                assert(gap >= 0 && hole >= 0)
+                assert(gap * CGFloat(count - 1) + hole * CGFloat(count) <= width + 0.001)
+            }
+        }
+        print("darkbox layout passed")
+        """.replace("LAYOUT", layout)
+        self.assertIn("darkbox layout passed", self.swift(code))
 
     def test_capture_completion_ignores_duplicate_and_stale_ids(self):
         body = method(source("Camera/CameraSession.swift"), "finishCapture")

@@ -1,0 +1,58 @@
+--- a/metal_gpu.cpp
++++ b/metal_gpu.cpp
+@@ -26,3 +26,4 @@
+ #include <algorithm>
+ #include <atomic>
++#include <bit>
+ #include <cerrno>
+@@ -612,5 +613,13 @@
+         if (n_threads == 0) return true;
+         MTL::ComputePipelineState* pso = pipeline(kernel, error);
+         if (!pso) return false;
++        const size_t max_width = std::min<size_t>(pso->maxTotalThreadsPerThreadgroup(), kThreadgroup);
++        // Image kernels guard padded lanes. A power-of-two width up to
++        // n_threads also keeps the unguarded 64-thread math probe exact.
++        const size_t width = std::bit_floor(std::min(n_threads, max_width));
++        if (width != kThreadgroup && std::strcmp(kernel, "spk_reduce_max") == 0) {
++            error = "spk_reduce_max requires 256 threads per threadgroup";
++            return false;
++        }
+         MTL::ComputeCommandEncoder* enc = encoder(error);
+         if (!enc) return false;
+@@ -631,5 +640,4 @@
+         }
+-        const size_t width = std::min<size_t>(pso->maxTotalThreadsPerThreadgroup(), kThreadgroup);
+-        enc->dispatchThreads(MTL::Size(n_threads, 1, 1), MTL::Size(width, 1, 1));
++        enc->dispatchThreadgroups(MTL::Size(1 + (n_threads - 1) / width, 1, 1), MTL::Size(width, 1, 1));
+         return true;
+     }
+@@ -676,16 +684,6 @@
+     void* texture(Buffer* b, uint32_t width, uint32_t height,
+                   uint32_t row_stride_px, std::string& error) override {
+-        MTL::TextureDescriptor* desc = MTL::TextureDescriptor::alloc()->init();
+-        desc->setTextureType(MTL::TextureType2D);
+-        desc->setPixelFormat(MTL::PixelFormatRGBA16Unorm);
+-        desc->setWidth(width);
+-        desc->setHeight(height);
+-        desc->setUsage(MTL::TextureUsageShaderRead);
+-        desc->setStorageMode(MTL::StorageModeShared);
+-        MTL::Texture* tex = b->mtl->newTexture(desc, 0, size_t(row_stride_px) * 8);
+-        desc->release();
+-        if (!tex) { error = "could not create a texture over the result buffer"; return nullptr; }
+-        // `newTexture` is already +1 and the texture retains `b->mtl`, so the
+-        // caller now holds the only reference it needs. Not tracked here.
+-        return tex;
++        // iOS Simulator rejects linear textures backed by shared buffers.
++        // Retain the buffer itself to keep rgba16 alive until spk_result_free.
++        return b->mtl->retain();
+     }
+@@ -693,3 +691,3 @@
+     void release_texture(void* texture) override {
+-        if (texture) static_cast<MTL::Texture*>(texture)->release();
++        release_texture_static(texture);
+     }
+@@ -1161,3 +1159,3 @@
+ void Gpu::release_texture_static(void* texture) {
+-    if (texture) static_cast<MTL::Texture*>(texture)->release();
++    if (texture) static_cast<MTL::Buffer*>(texture)->release();
+ }

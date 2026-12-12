@@ -1,6 +1,7 @@
 #include "hc_spk.h"
 #include "spektrafilm/spk_engine.h"
 
+#include <TargetConditionals.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -264,7 +265,10 @@ int hc_spk_reprint(
     if (width) *width = result->width;
     if (height) *height = result->height;
     if (stride) *stride = result->row_stride_px ? result->row_stride_px : result->width;
+    // On the simulator, the result owns a buffer backing rgba16 instead of a texture.
+#if !TARGET_OS_SIMULATOR
     if (texture) *texture = result->texture;
+#endif
     if (hold) *hold = result;
     else {
         spk_result_free(result);

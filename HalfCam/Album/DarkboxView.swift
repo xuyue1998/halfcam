@@ -57,6 +57,7 @@ struct DarkboxView: View {
                 ChromeToast(text: model.handoffToast)
                     .padding(.bottom, 28)
                     .transition(.opacity)
+                    .allowsHitTesting(false)
             }
         }
         .onChange(of: model.handoffToast) { _, text in
@@ -75,7 +76,7 @@ struct DarkboxView: View {
     }
 
     private var hatchDrag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 guard !lockDarkbox else { return }
                 hatchY = max(0, value.translation.height)
@@ -174,8 +175,8 @@ struct DarkboxView: View {
         GeometryReader { geo in
             let count = max(1, roll.capacity)
             let filled = min(roll.shotCount, count)
-            let gap = min(5, max(2, geo.size.width / CGFloat(count) * 0.28))
-            let hole = min(7, max(4.5, (geo.size.width - gap * CGFloat(count - 1)) / CGFloat(count)))
+            let gap = min(5, geo.size.width / CGFloat(count) * 0.28)
+            let hole = min(7, (geo.size.width - gap * CGFloat(count - 1)) / CGFloat(count))
             HStack(spacing: gap) {
                 ForEach(0..<count, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 1)

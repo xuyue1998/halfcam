@@ -20,11 +20,19 @@
     },
     "kodak_portra_400": {
       "name": "PORTRA 400",
-      "count": 3,
+      "count": 4,
       "files": [
         "01.jpg",
         "02.jpg",
-        "03.jpg"
+        "03.jpg",
+        "04.jpg"
+      ]
+    },
+    "kodak_portra_800": {
+      "name": "PORTRA 800",
+      "count": 1,
+      "files": [
+        "01.jpg"
       ]
     },
     "kodak_portra_800_push2": {
@@ -36,20 +44,22 @@
     },
     "kodak_gold_200": {
       "name": "GOLD 200",
-      "count": 3,
+      "count": 4,
       "files": [
         "01.jpg",
         "02.jpg",
-        "03.jpg"
+        "03.jpg",
+        "04.jpg"
       ]
     },
     "kodak_ektar_100": {
       "name": "EKTAR 100",
-      "count": 3,
+      "count": 4,
       "files": [
         "01.jpg",
         "02.jpg",
-        "03.jpg"
+        "03.jpg",
+        "04.jpg"
       ]
     },
     "kodak_ultramax_400": {
@@ -63,9 +73,8 @@
     },
     "fujifilm_xtra_400": {
       "name": "SUPERIA 400",
-      "count": 6,
+      "count": 5,
       "files": [
-        "01.jpg",
         "02.jpg",
         "03.jpg",
         "04.jpg",
@@ -75,20 +84,23 @@
     },
     "fujifilm_c200": {
       "name": "C200",
-      "count": 3,
+      "count": 4,
       "files": [
         "01.jpg",
         "02.jpg",
-        "03.jpg"
+        "03.jpg",
+        "04.jpg"
       ]
     },
     "cinestill_800t": {
       "name": "CINESTILL 800T",
-      "count": 3,
+      "count": 5,
       "files": [
         "01.jpg",
         "02.jpg",
-        "03.jpg"
+        "03.jpg",
+        "04.jpg",
+        "05.jpg"
       ]
     },
     "kodak_vision3_500t": {

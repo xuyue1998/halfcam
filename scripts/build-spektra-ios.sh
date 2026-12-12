@@ -2,12 +2,50 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENG="$ROOT/vendor/spektralab/src/engine"
+METAL_AVAILABILITY_PATCH="$ROOT/vendor/spektralab/patches/ios-metal-availability.patch"
+SIMULATOR_METAL_PATCH="$ROOT/vendor/spektralab/patches/ios-simulator-metal.patch"
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export DEVELOPER_DIR
 IOS_MIN=17.0
 MATH=(-fmetal-math-mode=safe -fmetal-math-fp32-functions=precise)
 INCLUDES=(-I"$ENG/include" -I"$ENG/src" -I"$ENG/src/core" -I"$ENG/third_party/metal-cpp")
 CXXFLAGS=(-std=c++20 -O2 -fPIC -fno-exceptions -fno-rtti -Wall -Wno-unused-parameter)
+
+temp="${TMPDIR:-/tmp}/opencode"
+mkdir -p "$temp"
+work="$(mktemp -d "$temp/halfcam-spektra-build.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+cp -R "$ENG/third_party/metal-cpp" "$work/metal-cpp"
+patch -s -F 0 -d "$work/metal-cpp" -p1 < "$METAL_AVAILABILITY_PATCH"
+
+if [[ "${1:-}" == --metal-link-only ]]; then
+  for sdk in iphoneos iphonesimulator; do
+    archive="$ROOT/vendor/spektralab/ios/$sdk/libspektrafilm_engine.a"
+    sdkroot="$(xcrun --sdk "$sdk" --show-sdk-path)"
+    triple="arm64-apple-ios$IOS_MIN"
+    if [[ "$sdk" == iphonesimulator ]]; then
+      triple+="-simulator"
+    fi
+    xcrun --sdk "$sdk" clang++ "${CXXFLAGS[@]}" -I"$work/metal-cpp" "${INCLUDES[@]}" \
+      -target "$triple" -isysroot "$sdkroot" \
+      -c "$ENG/src/gpu/metal_impl.cpp" -o "$work/metal_impl.o"
+    xcrun ar -p "$archive" metal_impl.o > "$work/linked.o"
+    if ! cmp -s "$work/linked.o" "$work/metal_impl.o"; then
+      xcrun --sdk "$sdk" clang++ "${CXXFLAGS[@]}" "${INCLUDES[@]}" \
+        -target "$triple" -mios-version-min="$IOS_MIN" -isysroot "$sdkroot" \
+        -c "$ENG/src/gpu/metal_impl.cpp" -o "$work/original.o"
+      if ! cmp -s "$work/linked.o" "$work/original.o"; then
+        echo "$sdk metal_impl.cpp does not reproduce the linked object" >&2
+        exit 1
+      fi
+      cp "$archive" "$work/libspektrafilm_engine.a"
+      xcrun ar rcs "$work/libspektrafilm_engine.a" "$work/metal_impl.o"
+      mv "$work/libspektrafilm_engine.a" "$archive"
+      echo "Updated $sdk Metal availability object"
+    fi
+  done
+  exit
+fi
 
 collect_cpp() {
   local f
@@ -19,7 +57,7 @@ collect_cpp() {
     esac
     cpp+=("$f")
   done
-  cpp+=("$ENG/src/gpu/metal_gpu.cpp" "$ENG/src/gpu/metal_impl.cpp")
+  cpp+=("$1" "$ENG/src/gpu/metal_impl.cpp")
   shopt -u nullglob
 }
 
@@ -35,17 +73,26 @@ build_one() {
   shopt -s nullglob
   for m in "$ENG"/src/shaders/*.metal; do
     air="$out/air/$(basename "$m" .metal).air"
-    xcrun --sdk "$sdk" metal "${MATH[@]}" -mios-version-min="$IOS_MIN" -isysroot "$sysroot" -Werror -c "$m" -o "$air"
+    xcrun --sdk "$sdk" metal "${MATH[@]}" -target "air64-${triple#arm64-}" \
+      -isysroot "$sysroot" -Werror -c "$m" -o "$air"
     airs+=("$air")
   done
   shopt -u nullglob
   xcrun --sdk "$sdk" metallib "${airs[@]}" -o "$out/spektrafilm.metallib"
 
-  collect_cpp
   local objs=()
+  local includes=(-I"$work/metal-cpp" "${INCLUDES[@]}")
+  local gpu_src="$ENG/src/gpu/metal_gpu.cpp"
+  if [[ "$sdk" == iphonesimulator ]]; then
+    cp "$gpu_src" "$work/metal_gpu.cpp"
+    patch -s -F 0 -d "$work" -p1 < "$SIMULATOR_METAL_PATCH"
+    gpu_src="$work/metal_gpu.cpp"
+    includes+=(-I"$ENG/src/gpu")
+  fi
+  collect_cpp "$gpu_src"
   for src in "${cpp[@]}"; do
     obj="$out/obj/$(basename "$src" .cpp).o"
-    xcrun --sdk "$sdk" clang++ "${CXXFLAGS[@]}" "${INCLUDES[@]}" \
+    xcrun --sdk "$sdk" clang++ "${CXXFLAGS[@]}" "${includes[@]}" \
       -target "$triple" -mios-version-min="$IOS_MIN" -isysroot "$sysroot" \
       -c "$src" -o "$obj"
     objs+=("$obj")
