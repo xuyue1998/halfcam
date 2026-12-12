@@ -16,14 +16,16 @@ Development in HALF CAM uses only the SpektraLab C ABI (`spk_engine.h`). If the 
 
 ### Building the engine into the app
 
-1. Follow SpektraLab’s `engine/build.sh`, or run `./scripts/build-spektra-ios.sh`, for **iphoneos arm64** metallib / static library
-2. Copy `engine/resources/` into the app bundle (`HalfCam/Resources/engine/`)
+1. Run `./scripts/build-spektra-ios.sh` to build the arm64 static archives and Metal libraries for `iphoneos` and `iphonesimulator`.
+2. Xcode bundles the shared data from `HalfCam/Resources/engine/` and selects the Metal library from `vendor/spektralab/ios/$(PLATFORM_NAME)/`.
 3. Keep `SPEKTRA_ENGINE=1` (already set in this project)
 4. Point Header Search Paths at `vendor/spektralab/include`
 
 `row_stride_px` is in pixels. The first develop of each roll calls `spk_warm_up`.
 
 Fetch a pinned SpektraLab commit with `./scripts/fetch-spektralab.sh`.
+
+Use `bash scripts/build-spektra-ios.sh --metal-link-only` to make `MTLCopyAllDevices` optional in existing device and simulator archives for iOS 17. The patch is in `vendor/spektralab/patches/ios-metal-availability.patch`.
 
 ---
 
@@ -41,11 +43,13 @@ HALF CAM 显影只走 SpektraLab C ABI（`spk_engine.h`）。引擎失败该格�
 
 ### 把真引擎编进来
 
-1. 按 SpektraLab 的 `engine/build.sh`，或运行 `./scripts/build-spektra-ios.sh`，给 **iphoneos arm64** 编 metallib / 静态库
-2. 把 `engine/resources/` 拷进 app bundle（`HalfCam/Resources/engine/`）
+1. 运行 `./scripts/build-spektra-ios.sh`，为 `iphoneos` 和 `iphonesimulator` 构建 arm64 静态库与各自的 Metal 着色器库。
+2. Xcode 打包 `HalfCam/Resources/engine/` 中的共用数据，并从 `vendor/spektralab/ios/$(PLATFORM_NAME)/` 选用对应平台的着色器库。
 3. 保持 `SPEKTRA_ENGINE=1`（本工程已打开）
 4. Header Search Path 指向 `vendor/spektralab/include`
 
 注意：`row_stride_px` 单位是像素。每卷第一次显影前会 `spk_warm_up`。
 
 用 `./scripts/fetch-spektralab.sh` 拉取钉死的 SpektraLab commit。
+
+执行 `bash scripts/build-spektra-ios.sh --metal-link-only`，可将已有真机和模拟器静态库中 iOS 17 缺少的 `MTLCopyAllDevices` 改为可选链接。对应补丁位于 `vendor/spektralab/patches/ios-metal-availability.patch`。

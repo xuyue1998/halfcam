@@ -1,0 +1,17 @@
+--- a/Metal/MTLDevice.hpp
++++ b/Metal/MTLDevice.hpp
+@@ -624 +624,3 @@
+-extern "C" NS::Array*   MTLCopyAllDevices();
++// Building against a newer SDK does not make this entry point available
++// in the iOS 17 runtime.
++extern "C" NS::Array*   MTLCopyAllDevices() __attribute__((weak_import));
+@@ -637,8 +639,8 @@
+ _NS_EXPORT NS::Array* MTL::CopyAllDevices()
+ {
+ #if (defined __IPHONE_18) || (defined __MAC_10_11)
+-    return ::MTLCopyAllDevices();
++    return ::MTLCopyAllDevices ? ::MTLCopyAllDevices() : nullptr;
+ #else
+     return nullptr;
+ #endif // __IPHONE_18
+ }

@@ -242,7 +242,7 @@ struct AlbumView: View {
     }
 
     private var hatchDrag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 guard openedRollId == nil, viewingPair == nil else { return }
                 hatchY = max(0, value.translation.height)
@@ -532,6 +532,8 @@ private struct AlbumRollCard<Content: View>: View {
             }
             .buttonStyle(.plain)
             .opacity(offset < -8 ? 1 : 0)
+            .allowsHitTesting(offset < -8)
+            .accessibilityHidden(offset >= -8)
             .zIndex(offset < -8 ? 1 : 0)
 
             content
@@ -546,6 +548,7 @@ private struct AlbumRollCard<Content: View>: View {
         .clipped()
         .onChange(of: pendingDelete?.id) { _, id in
             if id != roll.id {
+                suppressTap = false
                 withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
                     offset = 0
                 }
@@ -1073,7 +1076,7 @@ struct SettingsPanel: View {
     }
 
     private var drag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 dragY = max(0, value.translation.height)
             }

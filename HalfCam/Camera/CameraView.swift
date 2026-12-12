@@ -42,21 +42,20 @@ struct CameraView: View {
                         .padding(.top, 6)
                     Spacer(minLength: 4)
                     finderStack(finderW: finderW, finderH: finderH)
-                        .allowsHitTesting(activeUIKitGuide == nil)
+                        .allowsHitTesting(guideAllowsTouch())
                     if model.manualMode, !extraLocked {
                         exposureStrip
                             .frame(width: finderW + 18)
                             .padding(.top, 8)
+                            .allowsHitTesting(guideAllowsTouch())
                     }
                     Spacer(minLength: 4)
                     counterRow
-                        .allowsHitTesting(activeUIKitGuide == nil)
                     Color.clear.frame(height: barH)
                 }
                 bottomBar
                     .padding(.horizontal, 16)
                     .padding(.bottom, 10)
-                    .allowsHitTesting(activeUIKitGuide != .rewind)
                 if showCoachMask, let hole = tutorialHole {
                     let frames = holeFrames[hole] ?? []
                     if !frames.isEmpty {
@@ -230,15 +229,9 @@ struct CameraView: View {
 
     private var showCoachMask: Bool { showFirstRollMask || showSecondRollMask }
 
-    private var activeUIKitGuide: TutorialHole? {
-        guard let hole = tutorialHole, hole.usesUIKitControl,
-              holeFrames[hole]?.isEmpty == false else { return nil }
-        return hole
-    }
-
-    private func guideAllowsTouch(_ hole: TutorialHole) -> Bool {
-        guard let activeUIKitGuide else { return true }
-        return activeUIKitGuide == hole
+    private func guideAllowsTouch(_ holes: TutorialHole...) -> Bool {
+        guard let tutorialHole else { return true }
+        return holes.contains(tutorialHole)
     }
 
     private var tutorialHole: TutorialHole? {
@@ -495,11 +488,10 @@ struct CameraView: View {
                 .allowsHitTesting(guideAllowsTouch(.rewind))
             Spacer(minLength: 0)
             nameplate
-                .allowsHitTesting(activeUIKitGuide == nil)
+                .allowsHitTesting(guideAllowsTouch())
             Spacer(minLength: 0)
             flashLamp
                 .frame(width: 56, height: 56, alignment: .trailing)
-                .allowsHitTesting(activeUIKitGuide == nil)
         }
         .frame(height: 56)
     }
@@ -640,7 +632,7 @@ struct CameraView: View {
         }
         .buttonStyle(.plain)
         .opacity(extraLocked ? 0.45 : 1)
-        .allowsHitTesting(!extraLocked)
+        .allowsHitTesting(!extraLocked && guideAllowsTouch(.flash))
         .background(holeAnchor(.flash))
         .modifier(PulseScaleModifier(amount: 1.08, active: shouldShowFlashCoach, repeats: true))
     }
@@ -702,7 +694,7 @@ struct CameraView: View {
         }
         .buttonStyle(.plain)
         .opacity(locked ? 0.45 : 1)
-        .allowsHitTesting(!locked)
+        .allowsHitTesting(!locked && guideAllowsTouch(.darkbox))
         .background(holeAnchor(.darkbox))
         .modifier(PulseScaleModifier(amount: 1.08, active: tutorialHole == .darkbox, repeats: true))
     }
@@ -736,7 +728,7 @@ struct CameraView: View {
         }
         .buttonStyle(.plain)
         .opacity(locked ? 0.45 : 1)
-        .allowsHitTesting(!locked)
+        .allowsHitTesting(!locked && guideAllowsTouch())
     }
 
     private var counter: some View {
@@ -780,7 +772,6 @@ struct CameraView: View {
                 backCover
             }
             .frame(width: 88, height: 88)
-            .allowsHitTesting(activeUIKitGuide == nil)
             Spacer(minLength: 0)
             ZStack {
                 shutterButton
@@ -796,7 +787,7 @@ struct CameraView: View {
                 }
             }
             .frame(width: 88, height: 88)
-            .allowsHitTesting(guideAllowsTouch(.shutter))
+            .allowsHitTesting(guideAllowsTouch(.shutter, .ev))
             Spacer(minLength: 0)
             ZStack {
                 WinderView(
@@ -870,7 +861,7 @@ struct CameraView: View {
         .frame(width: 72, height: 32)
         .modifier(PulseScaleModifier(amount: 1.04, active: empty && !model.tutorialInProgress, repeats: extraLocked))
         .opacity(hideUnload ? 0.55 : 1)
-        .allowsHitTesting(empty || !hideUnload)
+        .allowsHitTesting((empty || !hideUnload) && guideAllowsTouch(.load))
         .background(holeAnchor(.load))
     }
 
@@ -1065,7 +1056,7 @@ struct CameraView: View {
         }
         .buttonStyle(.plain)
         .opacity(extraLocked ? 0.45 : 1)
-        .allowsHitTesting(!extraLocked)
+        .allowsHitTesting(!extraLocked && guideAllowsTouch(.manual))
         .background(holeAnchor(.manual))
         .modifier(PulseScaleModifier(amount: 1.06, active: shouldShowManualCoach, repeats: true))
     }
@@ -1318,10 +1309,6 @@ struct EvCoachMark: View {
 enum TutorialHole: Hashable {
     case load, wind, shutter, rewind, darkbox, flash, manual, ev, finder
 
-    var usesUIKitControl: Bool {
-        self == .wind || self == .shutter || self == .rewind
-    }
-
     var pad: CGFloat {
         switch self {
         case .load: 6
@@ -1389,16 +1376,9 @@ struct TutorialSpotlight: View {
             }
             let target = holes.min(by: { $0.height < $1.height }) ?? holes.first ?? .null
             let cutout = HoleCutoutShape(frames: holes, radius: hole.corner)
-            let shade = Color.black.opacity(0.58)
-                .clipShape(cutout, style: FillStyle(eoFill: true))
             ZStack {
-                if hole.usesUIKitControl {
-                    shade
-                } else {
-                    shade
-                        .contentShape(cutout, eoFill: true)
-                        .highPriorityGesture(TapGesture())
-                }
+                Color.black.opacity(0.58)
+                    .clipShape(cutout, style: FillStyle(eoFill: true))
                 if !target.isNull, !target.isInfinite {
                     Text(caption)
                         .font(.system(size: 13, weight: .semibold, design: .monospaced))
@@ -1408,12 +1388,11 @@ struct TutorialSpotlight: View {
                         .background(Color.black.opacity(0.55))
                         .clipShape(Capsule())
                         .position(captionPoint(target, in: geo.size))
-                        .allowsHitTesting(false)
                 }
             }
         }
-        // Let the highlighted UIKit control receive its own touch sequence.
-        .allowsHitTesting(!hole.usesUIKitControl)
+        // Camera controls enforce tutorial permissions independently of the cutout shape.
+        .allowsHitTesting(false)
     }
 
     private func captionPoint(_ target: CGRect, in size: CGSize) -> CGPoint {
