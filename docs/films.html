@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hans" data-site-lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0e0d0c">
+  <title>选片指南 · Film guide · HALF CAM</title>
+  <meta name="description" content="同图对比 HALF CAM 的 25 款胶片与 9 种相纸及电影印片。Compare 66 film and print combinations in HALF CAM.">
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="film-guide/guide.css">
+  <link rel="icon" href="store/icon/AppIcon-180.png">
+</head>
+<body>
+<main class="wrap">
+  <header class="site-header">
+    <a class="mark" href="index.html">HALF CAM</a>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-set-lang="zh">中文</button> / <button type="button" data-set-lang="en">EN</button>
+    </div>
+  </header>
+  <nav class="site-nav">
+    <a href="index.html"><span data-lang="zh">首页</span><span data-lang="en">Home</span></a>
+    <a href="films.html" aria-current="page"><span data-lang="zh">选片指南</span><span data-lang="en">Film guide</span></a>
+    <a href="support.html"><span data-lang="zh">技术支持</span><span data-lang="en">Support</span></a>
+    <a href="legal.html"><span data-lang="zh">法律信息</span><span data-lang="en">Legal</span></a>
+    <a href="privacy.html"><span data-lang="zh">隐私政策</span><span data-lang="en">Privacy</span></a>
+    <a href="https://github.com/xuyue1998/halfcam"><span data-lang="zh">源码</span><span data-lang="en">Source</span></a>
+  </nav>
+  <script src="site.js"></script>
+  <h1 data-lang="zh">胶片与相纸，相差多少？</h1>
+  <h1 data-lang="en">What changes when you switch paper?</h1>
+  <p data-lang="zh">25 款胶片，9 种相纸与电影印片，66 种搭配。先看同一卷换纸，再看看哪卷适合今天的光。</p>
+  <p data-lang="en">25 films, 9 print stocks, 66 looks. Start with the same film on two papers, then find a roll for today’s light.</p>
+  <div id="cases" class="bar"></div>
+  <div id="compare">
+    <div id="views" class="bar"></div>
+    <div class="pair"></div>
+    <p class="caption" aria-live="polite"></p>
+  </div>
+  <noscript>请开启 JavaScript 查看同图样片。Enable JavaScript to compare prints.</noscript>
+  <details>
+    <summary><span data-lang="zh">读懂暗部、中灰、亮部和彩度</span><span data-lang="en">How to read the measurements</span></summary>
+    <p data-lang="zh">灰阶条从左到右是暗部、中灰和亮部。三个数字是输入为 64、118 和 180 的灰块显影后的 RGB 平均值，范围 0–255。左右相差越大，这一段反差越强。彩度取 18 个色块各自最大与最小 RGB 通道之差的平均值，适合在这张图内比较颜色浓淡。</p>
+    <p data-lang="en">The strip shows shadows, midtones and highlights. Each number averages RGB on a scale of 0–255 for a gray patch that started at 64, 118 or 180. A wider gap between the ends means more contrast in that range. Color strength averages the spread between the highest and lowest RGB channels across 18 color patches on this chart.</p>
+  </details>
+  <h2 data-lang="zh">按拍摄场景选胶片</h2><h2 data-lang="en">Choose a film by scene</h2>
+  <p data-lang="zh">点 A 或 B 把默认搭配放到左侧或右侧。反转片直接扫描，黑白片固定用 MG IV。电影卷和 CINESTILL 800T 可选 2383 或 2393。</p>
+  <p data-lang="en">Choose A or B to place a default look on the left or right. Slides scan directly. Black and white uses MG IV. Cinema films and CINESTILL 800T offer 2383 or 2393.</p>
+  <div class="bar" id="groups"></div>
+  <div id="stock-list"></div>
+  <h2 data-lang="zh">同一卷，换张纸</h2><h2 data-lang="en">One negative, different prints</h2>
+  <p data-lang="zh">同样是 PORTRA 400，Endura 能看清暗处的头发，Premier 让窗边更亮。测试图上两者的明暗跨度分别是 137 和 168。改用 Supra 时，白衣亮度几乎没变，主要是阴影加深。</p>
+  <p data-lang="en">On PORTRA 400, Endura keeps detail in dark hair. Premier brightens the window. The measured tonal spans are 137 and 168. Supra mainly deepens shadows while keeping white fabric at a similar brightness.</p>
+  <div id="paper-list"></div>
+  <h2 data-lang="zh">几个容易看错的区别</h2><h2 data-lang="en">A closer look</h2>
+  <div data-lang="zh">
+    <p><strong>PORTRA 160、400 还是 800？</strong> 默认配 Endura 时，肤色差别很小。想让橙蓝更分明，比较 800 和推两档。后者的暗部读数从 40 降到 26，彩度从 113 升到 145。自动 ISO 下，卷标数字不会锁定手机感光度。</p>
+    <p><strong>夜景先看灯边。</strong> CINESTILL 800T 使用 VISION3 500T 的基础光谱数据，另模拟胶片背面反射。点「灯光红晕」，看亮点外缘的红橙色。柔光下两卷更接近。</p>
+    <p><strong>黑白片也要看颜色。</strong> 同一片绿叶，在 ACROS 上比 T-MAX 更亮。黄、橙、红滤镜还可以逐步压暗蓝天。装卷时可另选颗粒，随机档会为整卷选一个基础强度，每格略有浮动。</p>
+  </div>
+  <div data-lang="en">
+    <p><strong>PORTRA 160, 400 or 800?</strong> Skin tones are close on Endura. For stronger orange and blue, compare 800 with a two-stop push. Shadows go from 40 to 26 and color strength rises from 113 to 145. Auto ISO lets the phone choose sensitivity independently of the box speed.</p>
+    <p><strong>Look at the light’s edge.</strong> CINESTILL 800T shares its base spectral data with VISION3 500T and adds back reflection. Try “Lamp glow” for the red-orange halo. In soft light they look closer.</p>
+    <p><strong>Color matters in black and white.</strong> Green foliage turns lighter on ACROS than on T-MAX. Yellow, orange and red filters progressively darken blue skies. Grain is adjustable. Random picks one base strength per roll, with small variations per frame.</p>
+  </div>
+  <details>
+    <summary><span data-lang="zh">测试条件与样片来源</span><span data-lang="en">Test setup and image credits</span></summary>
+    <p data-lang="zh">2026 年 12 月 13 日，用 HALF CAM 的 iOS 模拟器 SpektraLab 引擎显影同一张 1200 × 800 拼图。24 mm 半格，自动曝光和印相滤色，每组采用本卷默认颗粒强度，不加黑白滤镜。右下角是模拟强光。另关闭颗粒与扫描眩光测量色块。网页样片缩至 960 × 640，以 sRGB 展示。实际拍摄的光线、白平衡与手机屏幕都会影响观感。</p>
+    <p data-lang="en">December 13, 2026. HALF CAM’s iOS simulator build of SpektraLab rendered one 1200 × 800 composite at 24 mm with automatic exposure and print balance, each film’s default grain and no B&W filter. The dot simulates a bright light. We measured a separate pass without grain or scan glare. Previews are 960 × 640 sRGB. Lighting, white balance and displays affect real photographs.</p>
+    <p>Unsplash · <a href="https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e">Portrait</a> · <a href="https://images.unsplash.com/photo-1477959858617-67f85cf4f1df">City</a> · <a href="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4">Café</a></p>
+    <p><a href="https://github.com/JamesQiu2005/SpektraLab">SpektraLab</a> · <a href="https://github.com/andreavolpato/spektrafilm">spektrafilm</a> · Andrea Volpato · CC BY-SA 4.0</p>
+  </details>
+  <p class="foot"><span data-lang="zh">HALF CAM 是独立 App，与任何胶片或相机品牌无关。</span><span data-lang="en">HALF CAM is independent of film and camera brands.</span></p>
+</main>
+<script src="film-guide/data.js"></script>
+<script src="film-guide/guide.js"></script>
+</body></html>
