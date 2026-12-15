@@ -415,12 +415,23 @@ enum ShutterSpeed: Int, Codable, CaseIterable, Identifiable {
     }
 }
 
-struct PersistStore: Codable {
+/// Missing values are automatic. Store the shutter denominator rather than
+/// an enum ordinal so a future dial reordering cannot change the exposure.
+struct ManualSettings: Codable, Equatable {
+    var iso: Int?
+    var shutterDenominator: Int32?
+    var lens: Float?
+    var ev: Float
+}
+
+struct PersistStore: Codable, Equatable {
     var rolls: [Roll]
     var currentRollId: UUID?
     var flashOn: Bool
     var soundOn: Bool
     var hapticOn: Bool
+    var softHaptics: Bool?
+    var ambientSound: Bool?
     var proRAW: Bool?
     var hasSeenHint: Bool
     var hasSeenBlackHint: Bool?
@@ -435,6 +446,7 @@ struct PersistStore: Codable {
     var autoExportPrints: Bool?
     var exportFilmBorder: Bool?
     var manualMode: Bool?
+    var manualSettings: ManualSettings? = nil
     var strictMode: Bool?
     var hasCompletedOnboarding: Bool?
     var tutorialMaskDismissed: Bool?

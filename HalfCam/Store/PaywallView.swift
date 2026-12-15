@@ -1,294 +1,463 @@
+import StoreKit
 import SwiftUI
 import UIKit
 
+struct MembershipOffer {
+    let current: MembershipTier
+    let requested: Int?
+    let used: Int
+
+    var plans: [MembershipTier] {
+        guard current != .lifetime else { return [] }
+        return [MembershipTier.yearly, .lifetime].filter { tier in
+            guard tier != current else { return false }
+            if let limit = AppConst.monthlyLimit(tier), used >= limit { return false }
+            if let requested, !AppConst.allowedCapacities(tier).contains(requested) { return false }
+            return true
+        }
+    }
+
+    func remaining(_ tier: MembershipTier) -> Int? {
+        AppConst.monthlyLimit(tier).map { max(0, $0 - used) }
+    }
+}
+
 struct PaywallView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selection: MembershipTier?
+    @State private var receipt: Entitlements.Confirmation?
+    var onReturn: ((Int?) -> Void)? = nil
+
     private var store: Entitlements { model.membership }
-    @State private var pick: MembershipTier = .lifetime
+    private var offer: MembershipOffer {
+        MembershipOffer(current: store.tier, requested: model.requestedCapacity, used: model.loadsThisMonth)
+    }
+    private var pick: MembershipTier {
+        if let selection, offer.plans.contains(selection) { return selection }
+        return offer.plans.first ?? store.tier
+    }
+    private var productID: String {
+        pick == .yearly ? Entitlements.yearlyId : Entitlements.lifetimeId
+    }
+    private var frames: Int {
+        if let requested = offer.requested, !model.canUseCapacity(requested) { return requested }
+        return AppConst.allowedCapacities(pick).max() ?? AppConst.capacity
+    }
+    private var hasSubscription: Bool { store.hasYearlySubscription || store.tier == .yearly }
 
     var body: some View {
-        ZStack {
-            Color(red: 0.07, green: 0.06, blue: 0.055).ignoresSafeArea()
-            VStack(spacing: 0) {
-                HatchBar(title: L("会员"), close: close) {
-                    EntitlementMark(title: store.tier.title, paid: store.tier != .free)
-                }
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        statusLine
-                        if store.tier != .lifetime {
-                            plans
-                        }
-                        tierExplain
-                        skipExplain
-                        if store.tier != .lifetime {
-                            note(L("年卡按年自动续订，费用从 Apple ID 扣除。到期前 24 小时可在系统设置里取消。买断一次付清，之后不再扣费。"))
-                        }
-                        if store.tier == .yearly {
-                            note(L("购买买断不会自动取消现有年卡。请在系统设置中取消年卡续订，以免继续扣费。"))
-                        }
-                        if !store.note.isEmpty {
-                            note(store.note)
-                        }
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 18)
-                    .padding(.bottom, 12)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                }
-                if store.tier != .lifetime {
-                    buyBar
-                }
-                HStack(spacing: 18) {
-                    Button {
-                        Task { await store.restore() }
-                    } label: {
-                        Text(store.restoring ? L("正在恢复") : L("恢复购买"))
-                            .font(.system(size: 13, design: .monospaced))
-                            .foregroundStyle(Color(white: 0.62))
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(store.purchasing)
-                    Button {
-                        Haptics.shared.chrome()
-                        UIApplication.shared.open(Legal.page)
-                    } label: {
-                        Text(L("法律信息 · 隐私政策"))
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundStyle(Color(white: 0.62))
-                    }
-                    .buttonStyle(.plain)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 14)
+        VStack(spacing: 0) {
+            HatchBar(title: L("会员"), close: close) {
+                EntitlementMark(title: store.tier.title, paid: store.tier != .free)
             }
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 15) {
+                    MembershipFilmStrip()
+                    if let receipt {
+                        confirmation(receipt)
+                    } else {
+                        introduction
+                        if !offer.plans.isEmpty {
+                            VStack(spacing: 10) {
+                                ForEach(offer.plans) { planCard($0) }
+                            }
+                            .disabled(store.purchasing)
+                        }
+                    }
+                    if hasSubscription {
+                        subscriptionManagement
+                    }
+                    ticketTerms
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .id(receipt?.id)
+            .scrollBounceBehavior(.basedOnSize)
+            footer
         }
+        .background(HalfColor.cavity.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .statusBarHidden()
+        .accessibilityAddTraits(.isModal)
         .task { await store.refresh() }
-    }
-
-    private var statusLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(store.tier.title)
-                .font(.system(size: 13, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(white: 0.88))
-            Text(monthValue)
-                .font(.system(size: 22, weight: .semibold, design: .monospaced))
-                .foregroundStyle(Color(white: 0.90))
-            Spacer(minLength: 0)
+        .onChange(of: store.confirmation?.id) { _, _ in
+            guard let result = store.confirmation,
+                  case .membership(let tier, _) = result.kind, tier == store.tier else { return }
+            model.syncSkipGrant()
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { receipt = result }
         }
-        .padding(.vertical, 2)
-    }
-
-    private var plans: some View {
-        VStack(spacing: 10) {
-            planCard(.free)
-            if store.tier == .free {
-                planCard(.yearly)
-            }
-            planCard(.lifetime)
+        .onChange(of: store.tier) { _, tier in
+            if case .membership(let previous, _) = receipt?.kind, tier != previous { receipt = nil }
         }
     }
 
-    private func planCard(_ tier: MembershipTier) -> some View {
-        let on = pick == tier
-        let current = store.tier == tier
-        return Button {
-            pick = tier
-            Haptics.shared.chrome()
-        } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(tier.title)
-                        .font(.system(size: 13, weight: .semibold, design: .serif))
-                        .foregroundStyle(Color(white: on ? 0.92 : 0.72))
-                    if current {
-                        Text(L("当前"))
-                            .font(.system(size: 10, weight: .medium, design: .monospaced))
-                            .foregroundStyle(Color(white: on ? 0.72 : 0.48))
-                    }
-                    Spacer(minLength: 6)
-                    Text(price(tier))
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(Color(white: on ? 0.72 : 0.42))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                VStack(alignment: .leading, spacing: 5) {
-                    ForEach(perkLines(tier), id: \.self) { line in
-                        Text(line)
-                            .font(.system(size: 13, design: .monospaced))
-                            .foregroundStyle(Color(white: on ? 0.82 : 0.52))
-                    }
-                }
-                .padding(.top, 4)
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: on
-                                ? [Color(white: 0.18), Color(white: 0.09)]
-                                : [Color(white: 0.12), Color(white: 0.07)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .stroke(Color(white: on ? 0.48 : 0.22), lineWidth: on ? 1 : 0.8)
-            )
-            .overlay(alignment: .top) {
-                LinearGradient(
-                    colors: [Color.white.opacity(on ? 0.14 : 0.06), Color.clear],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 12)
-                .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func perkLines(_ tier: MembershipTier) -> [String] {
-        let cap = AppConst.allowedCapacities(tier).max() ?? 12
-        let skip = AppConst.monthlySkipGrant(tier)
-        let month: String
-        if let n = AppConst.monthlyLimit(tier) {
-            month = L("一个月 \(n) 卷")
-        } else {
-            month = L("不限卷")
-        }
-        return [
-            month,
-            L("一卷最多 \(cap) 格"),
-            L("每月赠 \(skip) 张加急券"),
-        ]
-    }
-
-    private var tierExplain: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            note(L("免费：一个月 3 卷，一卷最多 12 格。每月赠 1 张加急券。"))
-            note(L("年卡：一个月 9 卷，一卷最多 36 格。每月赠 3 张加急券。按年续订。"))
-            note(L("买断：不限卷，一卷最多 72 格。每月赠 6 张加急券。一次付清。"))
-        }
-    }
-
-    private var skipExplain: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            note(L("加急一张，立刻洗完这一卷。三档都要等，加急只是把等待清掉。"))
-            note(L("每月赠的加急券，按你当时的档位发放：免费 1 张，年卡 3 张，买断 6 张。到下个月初清掉，用不完作废。"))
-            note(L("另买的加急券留下，不过月，并跟 iCloud 走。"))
-        }
-    }
-
-    private var buyBar: some View {
-        VStack(spacing: 10) {
-            if pick == store.tier {
-                ChromePlate(title: L("当前就是这一档"), prominent: false)
-            } else if pick == .free {
-                ChromePlate(title: L("对照档，不用买"), prominent: false)
-            } else if store.tier == .free {
-                Button {
-                    Haptics.shared.chrome()
-                    Task { await buy(pick) }
-                } label: {
-                    ChromePlate(title: busyTitle ?? (pick == .yearly ? yearlyTitle : lifetimeTitle), prominent: true)
-                }
-                .buttonStyle(.plain)
-                .disabled(store.purchasing)
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(headline)
+                .font(.system(.title3, design: .serif, weight: .semibold))
+                .foregroundStyle(HalfColor.paper)
+            if store.tier == .lifetime {
+                Text(benefits(.lifetime))
+                Text(balance)
             } else {
-                Button {
-                    Haptics.shared.chrome()
-                    Task { await buyLifetime() }
-                } label: {
-                    ChromePlate(title: busyTitle ?? lifetimeTitle, prominent: true)
-                }
-                .buttonStyle(.plain)
-                .disabled(store.purchasing)
+                Text(contextLine)
+                Text(store.tier.title + " · " + benefits(store.tier))
+                    .font(.footnote)
+                    .foregroundStyle(HalfColor.fog)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 18)
+        .font(.subheadline)
+        .foregroundStyle(HalfColor.ink)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var monthValue: String {
-        if let cap = AppConst.monthlyLimit(store.tier) {
-            return String(format: "%02d / %02d", model.loadsThisMonth, cap)
+    private var headline: String {
+        if store.tier == .lifetime { return L("已解锁不限装卷") }
+        if model.quotaExhausted { return L("本月卷已用尽") }
+        return L("一卷 \(frames) 格，留下 \(frames / 2) 张对页")
+    }
+
+    private var contextLine: String {
+        if model.quotaExhausted {
+            if let count = offer.remaining(pick) { return L("升级后，本月还可装 \(count) 卷。") }
+            return L("买断后，今天就能继续装卷，以后每月都不限卷。")
         }
-        return L("不限")
+        if let requested = offer.requested, !model.canUseCapacity(requested) {
+            return L("升级后，回到装卷页继续用 \(requested) 格拍摄。")
+        }
+        return pick == .yearly ? L("从出发到回家，用一卷拍完周末。") : L("不用每月数着卷拍，想拍就装下一卷。")
     }
 
-    private var busyTitle: String? {
-        if store.restoring { return L("正在恢复") }
-        if store.purchasing { return L("正在购买") }
-        return nil
+    private func benefits(_ tier: MembershipTier) -> String {
+        let month = AppConst.monthlyLimit(tier).map { L("一个月 \($0) 卷") } ?? L("不限卷")
+        let cap = AppConst.allowedCapacities(tier).max() ?? 12
+        return [month, L("一卷最多 \(cap) 格"), L("每月赠 \(AppConst.monthlySkipGrant(tier)) 张加急券")]
+            .joined(separator: " · ")
+    }
+
+    private func product(_ tier: MembershipTier) -> Product? {
+        tier == .yearly ? store.yearlyProduct : store.lifetimeProduct
     }
 
     private func price(_ tier: MembershipTier) -> String {
-        if store.tier == tier { return L("当前") }
-        switch tier {
-        case .yearly:
-            return store.yearlyProduct?.displayPrice ?? ""
-        case .lifetime:
-            return store.lifetimeProduct?.displayPrice ?? ""
-        case .free:
-            return L("免费")
-        }
+        guard let item = product(tier) else { return store.refreshing ? L("正在获取价格") : L("暂无价格") }
+        return tier == .yearly ? L("\(item.displayPrice) / 年") : L("\(item.displayPrice) · 一次付清")
     }
 
-    private var yearlyTitle: String {
-        if let price = store.yearlyProduct?.displayPrice {
-            return L("年卡 · \(price)")
+    private func planCard(_ tier: MembershipTier) -> some View {
+        let selected = tier == pick
+        let plate = RoundedRectangle(cornerRadius: HalfRadius.plate, style: .continuous)
+        return Button {
+            guard !selected else { return }
+            selection = tier
+            store.clearNotice()
+            Haptics.shared.detent()
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 9) {
+                    Circle()
+                        .fill(selected ? HalfChrome.enamelFill : RadialGradient(colors: [.black, HalfColor.tray], center: .center, startRadius: 0, endRadius: 7))
+                        .frame(width: 12, height: 12)
+                        .overlay(Circle().stroke(HalfChrome.chromeFill, lineWidth: 1.5))
+                        .accessibilityHidden(true)
+                    Text(tier.title)
+                        .font(HalfType.serif(16))
+                        .foregroundStyle(selected ? HalfColor.paper : HalfColor.ink)
+                    Spacer(minLength: 2)
+                    Text(price(tier))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(selected ? HalfColor.paper : HalfColor.ink)
+                        .multilineTextAlignment(.trailing)
+                }
+                Text(benefits(tier))
+                    .font(.footnote)
+                    .foregroundStyle(Color(white: selected ? 0.89 : 0.72))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(tier == .yearly ? L("可选 24 格和 36 格，少换几次卷") : L("可选 54 格和 72 格，适合长途旅行"))
+                    .font(.footnote)
+                    .foregroundStyle(selected ? HalfColor.brassInk : Color(white: 0.65))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(plate.fill(selected ? HalfChrome.hatchFill : HalfChrome.hatchFillQuiet))
+            .overlay(plate.stroke(selected ? HalfColor.brass : HalfColor.strokeDim, lineWidth: selected ? 1.2 : 0.8))
+            .metalHighlight(plate, opacity: selected ? 0.44 : 0.20)
+            .contentShape(plate)
         }
-        return L("年卡")
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("membership.\(tier.rawValue)")
     }
 
-    private var lifetimeTitle: String {
-        if let price = store.lifetimeProduct?.displayPrice {
-            return L("买断 · \(price)")
-        }
-        return L("买断")
+    private var balance: String {
+        let rolls = offer.remaining(store.tier).map { L("本月还可装 \($0) 卷") } ?? L("不限卷")
+        return rolls + " · " + L("可用加急券 \(model.skipTickets) 张")
     }
 
-    private func buy(_ tier: MembershipTier) async {
-        if tier == .yearly {
-            await buyYearly()
+    private func confirmation(_ result: Entitlements.Confirmation) -> some View {
+        VStack(spacing: 12) {
+            BrassPlate { Text("HALF CAM") }
+            Text(result.title)
+                .font(.system(.title2, design: .serif, weight: .semibold))
+                .foregroundStyle(HalfColor.paper)
+            Text(balance).font(.subheadline.weight(.medium)).foregroundStyle(HalfColor.ink)
+            Text(benefits(store.tier)).font(.footnote).foregroundStyle(HalfColor.brassInk)
+            if let requested = offer.requested, !model.canUseCapacity(requested) {
+                Text(L("当前方案不含 \(requested) 格，可返回选择其他格数。"))
+                    .font(.footnote).foregroundStyle(HalfColor.ink)
+            } else if let requested = offer.requested, model.canLoadRoll {
+                Text(L("已选好 \(requested) 格，回到装卷页即可装入。"))
+                    .font(.footnote).foregroundStyle(HalfColor.ink)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background(HalfChrome.hatchFillQuiet, in: RoundedRectangle(cornerRadius: 5))
+        .overlay(RoundedRectangle(cornerRadius: 5).stroke(HalfColor.brassMid))
+        .metalHighlight(RoundedRectangle(cornerRadius: 5))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var subscriptionManagement: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if store.tier == .lifetime || (pick == .lifetime && receipt == nil) {
+                Text(L("购买买断不会自动取消现有年卡。请在系统设置中取消年卡续订，以免继续扣费。"))
+                    .foregroundStyle(HalfColor.paper)
+            }
+            Link(L("管理年卡续订"), destination: Legal.subscriptions)
+                .foregroundStyle(HalfColor.brassInk)
+                .padding(.vertical, 6)
+        }
+        .font(.footnote)
+    }
+
+    private var ticketTerms: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(L("加急一张，立刻洗完这一卷。三档都要等，加急只是把等待清掉。"))
+            Text(L("赠券当月有效，另购的加急券不过期。"))
+        }
+        .font(.footnote)
+        .foregroundStyle(Color(white: 0.67))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var footer: some View {
+        VStack(spacing: 9) {
+            if !store.note.isEmpty {
+                Text(store.note)
+                    .foregroundStyle(HalfColor.paper)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if receipt != nil || offer.plans.isEmpty {
+                Button(action: close) {
+                    HatchPlate(title: returnTitle)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Text(pick == .yearly ? L("按年自动续订，可在 Apple 账户中取消。") :
+                     (hasSubscription ? L("买断不会自动取消年卡续订。") : L("一次购买，长期使用，无需续订。")))
+                    .font(.footnote)
+                    .foregroundStyle(Color(white: 0.77))
+                    .multilineTextAlignment(.center)
+                Button(action: checkout) {
+                    Text(actionTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color(white: 0.09))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .background(HalfChrome.chromeFill, in: RoundedRectangle(cornerRadius: HalfRadius.plate))
+                        .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.plate))
+                }
+                .buttonStyle(.plain)
+                .disabled(store.purchasing || store.isPending(productID) || (store.refreshing && product(pick) == nil))
+                .accessibilityIdentifier("membership.purchase")
+            }
+            HStack(spacing: 16) {
+                Button(store.restoring ? L("正在恢复") : L("恢复购买")) {
+                    Task { await store.restore() }
+                }
+                .disabled(store.purchasing)
+                Link(L("使用条款"), destination: Legal.terms)
+                Link(L("隐私政策"), destination: Legal.privacy)
+            }
+            .buttonStyle(.plain)
+            .font(.footnote)
+            .foregroundStyle(Color(white: 0.72))
+            .multilineTextAlignment(.center)
+            .frame(minHeight: 32)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(HalfColor.cavity)
+        .overlay(alignment: .top) { Rectangle().fill(HalfColor.strokeDim).frame(height: 0.5) }
+    }
+
+    private var returnTitle: String {
+        if let capacity = offer.requested, model.canUseCapacity(capacity), model.canLoadRoll {
+            return L("继续装卷 · \(capacity) 格")
+        }
+        return onReturn != nil ? L("返回装卷页") : L("完成")
+    }
+
+    private var actionTitle: String {
+        if store.restoring { return L("正在恢复") }
+        if store.purchasing { return L("正在购买") }
+        if store.isPending(productID) { return L("等待购买确认") }
+        guard product(pick) != nil else { return store.refreshing ? L("正在获取价格") : L("重新获取价格") }
+        return (pick == .yearly ? L("订阅年卡") : L("买断")) + " · " + price(pick)
+    }
+
+    private func checkout() {
+        Haptics.shared.chrome()
+        let selected = pick
+        if product(selected) == nil {
+            Task { await store.refresh() }
         } else {
-            await buyLifetime()
-        }
-    }
-
-    private func buyYearly() async {
-        await store.buyYearly()
-        if store.storeTier != .free {
-            model.syncSkipGrant()
-            close()
-        }
-    }
-
-    private func buyLifetime() async {
-        await store.buyLifetime()
-        if store.storeTier == .lifetime {
-            model.syncSkipGrant()
-            close()
+            Task {
+                if selected == .yearly { await store.buyYearly() }
+                else { await store.buyLifetime() }
+            }
         }
     }
 
     private func close() {
-        model.showPaywall = false
+        onReturn?(model.requestedCapacity)
+        model.closeMembership()
+    }
+}
+
+private struct MembershipFilmStrip: View {
+    // These in-bundle examples show two adjacent pairs from daylight to night.
+    private static let photos = [
+        "fujifilm_velvia_100/03", "fujifilm_velvia_100/02",
+        "cinestill_800t/03", "cinestill_800t/02"
+    ].compactMap { Bundle.main.url(forResource: $0, withExtension: "jpg", subdirectory: "samples") }
+
+    var body: some View {
+        if Self.photos.count == 4 {
+            FilmSprocketFrame(rebates: ["1", "1A", "2", "2A"]) {
+                HStack(spacing: 2) {
+                    ForEach(Self.photos, id: \.self) { url in
+                        Color.black
+                            .aspectRatio(3 / 4, contentMode: .fit)
+                            .overlay { FilmSampleStill(url: url) }
+                            .clipped()
+                    }
+                }
+            }
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+struct TicketPurchaseButton: View {
+    @Environment(AppModel.self) private var model
+    let inDarkbox: Bool
+    private var store: Entitlements { model.membership }
+    private var pending: Bool { store.isPending(Entitlements.skipPack3Id) }
+
+    private var title: String {
+        if pending { return L("等待购买确认") }
+        if store.purchasing && !store.restoring { return L("正在购买") }
+        guard let product = store.skipPack3 else {
+            return L("买加急券") + " · " + (store.refreshing ? L("正在获取价格") : L("重新获取价格"))
+        }
+        let count = Entitlements.skipCount(for: product.id)
+        return L("加急券 \(count) 张 · \(product.displayPrice)")
     }
 
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 11, design: .monospaced))
-            .foregroundStyle(Color(white: 0.62))
-            .fixedSize(horizontal: false, vertical: true)
+    var body: some View {
+        VStack(alignment: inDarkbox ? .center : .leading, spacing: 6) {
+            Button {
+                Haptics.shared.chrome()
+                if let product = store.skipPack3 {
+                    Task { await store.buySkipPack(product) }
+                } else {
+                    Task { await store.refresh() }
+                }
+            } label: {
+                if inDarkbox {
+                    ChromePlate(title: title, prominent: false)
+                } else {
+                    HStack {
+                        Text(title).font(HalfType.mono(14))
+                        Spacer()
+                        Text("›").font(HalfType.mono(18))
+                    }
+                    .foregroundStyle(HalfColor.ink)
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(store.purchasing || pending || (store.skipPack3 == nil && store.refreshing))
+            Text(L("每张可跳过一卷的等待。购券后手动使用，显影仍需片刻。"))
+                .font(.footnote)
+                .foregroundStyle(Color(white: 0.65))
+                .multilineTextAlignment(inDarkbox ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Keep purchase outcomes visible even when a ticket changes the originating button
+/// or an approved transaction arrives after its original screen has closed.
+struct StoreFeedback: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var banner = ""
+    @State private var feedbackID: UUID?
+    @State private var successful = false
+
+    var body: some View {
+        ZStack {
+            if !banner.isEmpty {
+                ChromeToast(text: banner)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 32)
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+        .onChange(of: model.membership.confirmation?.id) { _, id in
+            guard let result = model.membership.confirmation else { return }
+            successful = true
+            switch result.kind {
+            case .membership:
+                banner = model.showPaywall ? "" : result.title
+            case .tickets:
+                banner = result.title + " · " + L("可用加急券 \(model.skipTickets) 张")
+            }
+            feedbackID = id
+        }
+        .onChange(of: model.membership.noticeID) { _, id in
+            successful = false
+            banner = model.showPaywall ? "" : model.membership.note
+            feedbackID = id
+        }
+        .task(id: scenePhase == .active ? feedbackID : nil) {
+            guard scenePhase == .active, feedbackID != nil else { return }
+            if successful {
+                Soundboard.shared.play("reveal")
+                Haptics.shared.swell()
+            }
+            let voice = successful ? model.membership.confirmation?.title : model.membership.note
+            UIAccessibility.post(notification: .announcement, argument: voice)
+            feedbackID = nil
+        }
+        .task(id: banner) {
+            guard !banner.isEmpty else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { withAnimation(.easeOut(duration: 0.18)) { banner = "" } }
+        }
     }
 }

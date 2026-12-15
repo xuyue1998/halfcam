@@ -1,90 +1,6 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
-    "购买买断不会自动取消现有年卡。请在系统设置中取消年卡续订，以免继续扣费。" : {
-      "comment" : "Shown only to existing yearly subscribers considering the separate lifetime product.",
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Buying Lifetime does not cancel an existing yearly subscription. Cancel its renewal in Settings if you no longer need it." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "買い切りを購入しても、年額プランは自動で解約されません。不要な場合は、設定で年額プランの自動更新を停止してください。" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "평생권을 구매해도 기존 연간 구독은 자동으로 취소되지 않습니다. 더 이상 필요하지 않다면 설정에서 연간 구독 갱신을 취소해 주세요." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "购买买断不会自动取消现有年卡。如不再需要年卡，请在系统设置中取消续订，避免继续扣费。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "購買買斷不會自動取消現有年卡。如不再需要年卡，請在系統設定中取消續訂，避免繼續扣款。" } }
-      }
-    },
-    "卸卷不会返还本月已使用的装卷额度。" : {
-      "comment" : "Appended to early-unload confirmation only for plans with a monthly roll limit.",
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unloading does not restore this month's used roll allowance." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "取り出しても、今月の装填可能本数は戻りません。" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "롤을 꺼내도 이번 달에 사용한 롤 한도는 복구되지 않습니다." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卸卷不会返还本月已使用的装卷额度。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "卸捲不會退還本月已使用的裝捲額度。" } }
-      }
-    },
-    "购买待处理，完成后将自动更新。" : {
-      "comment" : "StoreKit purchase result is pending, not failed or completed.",
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Purchase pending. Access or tickets will update when it completes." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入は保留中です。完了すると利用権または券の残数が更新されます。" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "구매가 대기 중입니다. 완료되면 이용 권한이나 티켓 잔여 수량이 갱신됩니다." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "购买待处理，完成后会自动更新权益或加急券余量。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "購買待處理，完成後會自動更新權益或加急券餘量。" } }
-      }
-    },
-    "正在购买" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Purchasing…" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "購入手続き中…" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "구매 처리 중…" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在购买…" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "正在購買…" } }
-      }
-    },
-    "拍摄未保存，请重试" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Photo not saved. Please try again." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "写真を保存できませんでした。もう一度お試しください。" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "사진을 저장하지 못했습니다. 다시 시도해 주세요." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "照片未保存，请重试" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "照片未儲存，請重試" } }
-      }
-    },
-    "显影未完成，底片已保留" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Development incomplete. Please try again." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "現像が完了していません。もう一度お試しください。" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "현상이 완료되지 않았습니다. 다시 시도해 주세요." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显影未完成，请重试" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "顯影未完成，請重試" } }
-      }
-    },
-    "重试显影" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Retry development" } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "現像を再試行" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "현상 다시 시도" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重试显影" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "重試顯影" } }
-      }
-    },
-    "记录保存失败，请检查存储空间" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not save app data. Check available storage." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "データを保存できませんでした。空き容量を確認してください。" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "데이터를 저장하지 못했습니다. 저장 공간을 확인해 주세요." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据未保存，请检查可用空间" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "資料未儲存，請檢查可用空間" } }
-      }
-    },
-    "记录读取失败，请保留 App 并重试" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not load your film library. Reopen the app; do not delete it." } },
-        "ja" : { "stringUnit" : { "state" : "translated", "value" : "フィルムの記録を読み込めませんでした。Appを削除せず、開き直してください。" } },
-        "ko" : { "stringUnit" : { "state" : "translated", "value" : "필름 기록을 불러오지 못했습니다. 앱을 삭제하지 말고 다시 실행해 주세요." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取胶卷记录。请重新打开 App，勿删除 App。" } },
-        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "無法讀取膠捲記錄。請重新開啟 App，勿刪除 App。" } }
-      }
-    },
     "›" : {
       "localizations" : {
         "ko" : {
@@ -101,6 +17,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "/%@"
+          }
+        }
+      }
+    },
+    "%@ · %lld/%lld" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$lld/%3$lld" } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$lld/%3$lld" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$lld/%3$lld" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ · %2$lld/%3$lld" } },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld/%3$lld"
+          }
+        }
+      }
+    },
+    "%@ · 一次付清" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ once"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@・買い切り"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 일시불"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 一次付清"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 一次付清"
+          }
+        }
+      }
+    },
+    "%@ / 年" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / year"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / 年"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / 年"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ / 年"
+          }
+        }
+      }
+    },
+    "%@已开通" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ activated"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@が有効になりました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 활성화 완료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已开通"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@已開通"
           }
         }
       }
@@ -270,6 +302,40 @@
         }
       }
     },
+    "%lld 张加急券已到账" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld rush tickets added"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お急ぎ券を%lld枚追加しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "빠른 현상권 %lld장 추가 완료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 张加急券已到账"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到 %lld 張加急券"
+          }
+        }
+      }
+    },
     "%lld 格" : {
       "localizations" : {
         "en" : {
@@ -423,6 +489,9 @@
         }
       }
     },
+    "HALF CAM" : {
+
+    },
     "HALFCAM" : {
 
     },
@@ -476,6 +545,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每月 %lld 捲"
+          }
+        }
+      }
+    },
+    "一卷 %lld 格，留下 %lld 张对页" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld frames. %2$lld spreads. One roll."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1本%1$lldコマで、見開き%2$lld枚"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 롤 %1$lld컷으로 %2$lld장의 두 컷 사진을"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一卷 %1$lld 格，留下 %2$lld 张对页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一卷 %1$lld 格，留下 %2$lld 張對頁"
           }
         }
       }
@@ -608,6 +711,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "一張清掉一捲等待。消耗型，卸掉 App 餘數會清掉，不能恢復。"
+          }
+        }
+      }
+    },
+    "一次购买，长期使用，无需续订。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay once. No renewals."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一度の購入でずっと使えます。更新は不要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 번 구매하면 갱신 없이 계속 사용할 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次购买，长期使用，无需续订。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一次購買，長期使用，無需續訂。"
           }
         }
       }
@@ -804,6 +941,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上撥調整曝光"
+          }
+        }
+      }
+    },
+    "不用每月数着卷拍，想拍就装下一卷。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Load a fresh roll whenever you like, without counting rolls each month."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎月の残り本数を気にせず、撮りたいときに次の1本を。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매달 남은 롤을 세지 않고 언제든 다음 롤을 장착하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不用每月数着卷拍，想拍就装下一卷。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不用每月數著卷拍，想拍就裝下一卷。"
           }
         }
       }
@@ -1018,31 +1189,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neutral · B&W"
+            "value" : "Fixed B&W paper. Filters change the brightness of skies and skin."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ニュートラル · 白黒"
+            "value" : "白黒専用の固定印画紙。フィルターで空や肌の明るさが変わる。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "뉴트럴 · 흑백"
+            "value" : "흑백 전용 인화지예요. 필터로 하늘과 피부의 밝기를 바꿀 수 있어요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中性 · 黑白"
+            "value" : "黑白卷固定用纸。换滤镜可改变天空和肤色的明暗。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中性 · 黑白"
+            "value" : "黑白卷固定用紙。換濾鏡可改變天空和膚色的明暗。"
           }
         }
       }
@@ -1117,6 +1288,7 @@
       }
     },
     "买加急券 · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1214,6 +1386,7 @@
       }
     },
     "买断 · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1248,6 +1421,7 @@
       }
     },
     "买断：不限卷，一卷最多 72 格。每月赠 6 张加急券。一次付清。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1316,6 +1490,74 @@
         }
       }
     },
+    "买断不会自动取消年卡续订。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buying Lifetime won’t cancel your yearly subscription."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買い切りにしても年額プランは自動解約されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "평생권을 구매해도 연간 구독이 자동 해지되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "买断不会自动取消年卡续订。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買斷不會自動取消年卡續訂。"
+          }
+        }
+      }
+    },
+    "买断后，今天就能继续装卷，以后每月都不限卷。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With Lifetime, load your next roll today and shoot without monthly limits."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買い切りなら今日から次の1本を装填でき、月ごとの本数制限もなくなります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "평생 이용권으로 지금 다음 롤을 장착하고 매달 제한 없이 찍으세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "买断后，今天就能继续装卷，以后每月都不限卷。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買斷後，今天就能繼續裝卷，往後每月都不限卷。"
+          }
+        }
+      }
+    },
     "买断无限装卷，无广告" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1347,6 +1589,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "買斷無限裝捲，無廣告"
+          }
+        }
+      }
+    },
+    "交易已核对，请查看加急券余额。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase checked. See your ticket balance."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取引を確認しました。お急ぎ券の残数をご確認ください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "거래를 확인했습니다. 남은 빠른 현상권을 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易已核对，请查看加急券余额。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交易已核對，請查看加急券餘額。"
+          }
+        }
+      }
+    },
+    "从出发到回家，用一卷拍完周末。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One roll for the whole weekend, from the first stop to the ride home."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出発から帰り道まで、週末を1本に。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "출발부터 집에 돌아오는 길까지, 주말을 한 롤에 담으세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从出发到回家，用一卷拍完周末。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從出發到回家，用一卷拍完週末。"
           }
         }
       }
@@ -1459,31 +1769,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Low light · portraits"
+            "value" : "Soft highlights and quiet colors for dusk and interiors."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低照度 · ポートレート"
+            "value" : "光は柔らかく、色は控えめ。夕暮れや室内に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "저조도 · 인물"
+            "value" : "밝은 부분이 부드럽고 색이 은은해 저녁과 실내에 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低光 · 人像"
+            "value" : "亮处柔和，颜色稍淡。适合傍晚与室内。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低光 · 人像"
+            "value" : "亮處柔和，顏色稍淡。適合傍晚與室內。"
           }
         }
       }
@@ -1494,31 +1804,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Low contrast · portraits"
+            "value" : "Warm skin against richer blues for everyday portraits."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低コントラスト · ポートレート"
+            "value" : "暖かな肌と少し濃い背景の青。日常の人物写真に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "낮은 대비 · 인물"
+            "value" : "따뜻한 피부색에 푸른 배경이 살짝 진해져 일상 인물에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低反差 · 人像"
+            "value" : "肤色暖，背景的蓝稍浓。适合日常人像。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低反差 · 人像"
+            "value" : "膚色暖，背景的藍稍濃。適合日常人像。"
           }
         }
       }
@@ -1529,31 +1839,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Low contrast · cinema"
+            "value" : "Gentle highlights and deep blacks for everyday scenes in daylight."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低コントラスト · 映画"
+            "value" : "柔らかな光と深い黒。日中の暮らしの一コマに。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "낮은 대비 · 시네마"
+            "value" : "부드러운 밝은 톤과 깊은 검정이 한낮의 일상에 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低反差 · 电影"
+            "value" : "亮处柔，黑色深。适合日光下的生活片段。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低反差 · 電影"
+            "value" : "亮處柔，黑色深。適合日光下的生活片段。"
           }
         }
       }
@@ -1563,31 +1873,99 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The wait for your %@ is over. Open the darkbox to collect it."
+            "value" : "Open the darkbox to finish developing your %@."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@の待ち時間が終わりました。暗箱を開いて受け取りましょう。"
+            "value" : "暗箱を開いて%@の現像を仕上げましょう。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@의 대기가 끝났습니다. 암상자를 열어 찾아보세요."
+            "value" : "암상자를 열어 %@ 현상을 마무리하세요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 %@ 已可取件，打开暗盒看看。"
+            "value" : "打开暗盒，完成 %@ 的显影。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 %@ 已可取件，打開暗盒看看。"
+            "value" : "打開暗盒，完成 %@ 的顯影。"
+          }
+        }
+      }
+    },
+    "使用条款" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terms of Use"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用規約"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이용 약관"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用条款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用條款"
+          }
+        }
+      }
+    },
+    "保存已显影的照片" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save developed photos"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現像済みの写真を保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현상된 사진 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存已显影的照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存已顯影的照片"
           }
         }
       }
@@ -2071,6 +2449,7 @@
       }
     },
     "免费：一个月 3 卷，一卷最多 12 格。每月赠 1 张加急券。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2134,6 +2513,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全捲"
+          }
+        }
+      }
+    },
+    "全图" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全体"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "전체"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全图"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全圖"
           }
         }
       }
@@ -2272,6 +2685,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "再拍一捲"
+          }
+        }
+      }
+    },
+    "再次保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save again"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再度保存"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 저장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次儲存"
           }
         }
       }
@@ -2619,6 +3066,74 @@
         }
       }
     },
+    "升级后，回到装卷页继续用 %lld 格拍摄。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After upgrading, return to your film with %lld frames selected."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップグレード後、%lldコマを選んだ状態で装填画面に戻れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업그레이드 후 %lld컷이 선택된 장착 화면으로 돌아갑니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级后会保留你的胶片和 %lld 格设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升級後回到裝卷頁，會保留你選的 %lld 格。"
+          }
+        }
+      }
+    },
+    "升级后，本月还可装 %lld 卷。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrade to load %lld more rolls this month."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップグレードすると今月はあと%lld本撮れます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "업그레이드하면 이번 달에 %lld롤을 더 장착할 수 있어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级后，本月还可装 %lld 卷。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升級後，本月還可裝 %lld 卷。"
+          }
+        }
+      }
+    },
     "半格" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2718,6 +3233,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "卸捲"
+          }
+        }
+      }
+    },
+    "卸卷不会返还本月已使用的装卷额度。" : {
+      "comment" : "Appended to early-unload confirmation only for plans with a monthly roll limit.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unloading does not restore this month's used roll allowance."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取り出しても、今月の装填可能本数は戻りません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "롤을 꺼내도 이번 달에 사용한 롤 한도는 복구되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卸卷不会返还本月已使用的装卷额度。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卸捲不會退還本月已使用的裝捲額度。"
           }
         }
       }
@@ -2859,6 +3409,40 @@
         }
       }
     },
+    "双指缩放或双击放大" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinch or double-tap to zoom"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ピンチまたはダブルタップで拡大・縮小"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "두 손가락이나 이중 탭으로 확대 및 축소"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双指缩放或双击放大"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "雙指縮放或點兩下放大"
+          }
+        }
+      }
+    },
     "反转" : {
       "localizations" : {
         "en" : {
@@ -2962,6 +3546,40 @@
         }
       }
     },
+    "反转片直扫" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct scan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポジを直接スキャン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "슬라이드 직접 스캔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反转片直扫"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正片直掃"
+          }
+        }
+      }
+    },
     "取出" : {
       "localizations" : {
         "en" : {
@@ -2992,6 +3610,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取回膠捲"
+          }
+        }
+      }
+    },
+    "取景对焦" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus at center"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中央にピントを合わせる"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "중앙에 초점 맞추기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取景对焦"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取景對焦"
           }
         }
       }
@@ -3031,6 +3683,7 @@
       }
     },
     "另买的加急券留下，不过月，并跟 iCloud 走。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3335,6 +3988,74 @@
         }
       }
     },
+    "可用内存不足，请稍后重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory is low. Try again in a moment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモリ不足です。しばらくしてから再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메모리가 부족합니다. 잠시 후 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用内存不足，请稍后重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用記憶體不足，請稍後重試"
+          }
+        }
+      }
+    },
+    "可用加急券 %lld 张" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rush tickets remaining: %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お急ぎ券 残り%lld枚"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "남은 빠른 현상권 %lld장"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用加急券 %lld 张"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用加急券 %lld 張"
+          }
+        }
+      }
+    },
     "可选 12 / 24 / 36 格" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3366,6 +4087,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可選 12 / 24 / 36 格"
+          }
+        }
+      }
+    },
+    "可选 24 格和 36 格，少换几次卷" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change rolls less often with 24 or 36 frames"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24・36コマでフィルム交換の回数を減らせます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24컷과 36컷으로 필름 교체 횟수를 줄이세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选 24 格和 36 格，少换几次卷"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可選 24 格和 36 格，少換幾次卷"
+          }
+        }
+      }
+    },
+    "可选 54 格和 72 格，适合长途旅行" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take 54 or 72 frames per roll on longer trips"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長旅には54コマや72コマのロングロールを"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "긴 여행에는 54컷 또는 72컷 롤을"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选 54 格和 72 格，适合长途旅行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可選 54 格和 72 格，適合長途旅行"
           }
         }
       }
@@ -3404,6 +4193,40 @@
         }
       }
     },
+    "同图对比" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare looks"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ写真で比較"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "같은 사진 비교"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同图对比"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同圖對比"
+          }
+        }
+      }
+    },
     "商店不可用" : {
       "localizations" : {
         "en" : {
@@ -3434,6 +4257,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "購買服務暫時無法使用，請稍後再試"
+          }
+        }
+      }
+    },
+    "回到前台后继续显影" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to the app to resume development"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリに戻ると現像を再開します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱으로 돌아오면 현상이 재개됩니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到前台后继续显影"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到 App 後繼續顯影"
           }
         }
       }
@@ -3507,6 +4364,74 @@
         }
       }
     },
+    "图像加载失败" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to load image"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を読み込めません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지를 불러올 수 없습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图像加载失败"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "影像載入失敗"
+          }
+        }
+      }
+    },
+    "城市" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "City"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "街"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "도시"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "城市"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "城市"
+          }
+        }
+      }
+    },
     "声音" : {
       "localizations" : {
         "en" : {
@@ -3541,6 +4466,40 @@
         }
       }
     },
+    "复制显影诊断信息" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy development diagnostics"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現像の診断情報をコピー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현상 진단 정보 복사"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制显影诊断信息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "複製顯影診斷資訊"
+          }
+        }
+      }
+    },
     "好" : {
       "localizations" : {
         "en" : {
@@ -3571,6 +4530,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
+          }
+        }
+      }
+    },
+    "存储空间不足，请腾出空间后重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Storage is low. Free up space and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ストレージの空き容量を増やしてから再試行してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 공간을 확보한 후 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储空间不足，请腾出空间后重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存空間不足，請騰出空間後重試"
+          }
+        }
+      }
+    },
+    "完成" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "완료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
           }
         }
       }
@@ -3649,31 +4676,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wide latitude · B&W"
+            "value" : "Deep grays and bright faces for portraits on overcast days."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "広いラチチュード · 白黒"
+            "value" : "沈んだグレーと明るい顔。曇りの日の人物に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "넓은 관용도 · 흑백"
+            "value" : "짙은 회색과 밝은 얼굴이 흐린 날 인물에 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "宽容度高 · 黑白"
+            "value" : "深灰偏暗，脸部明亮。适合阴天拍人。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "寬容度高 · 黑白"
+            "value" : "深灰偏暗，臉部明亮。適合陰天拍人。"
           }
         }
       }
@@ -3683,31 +4710,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cool · cyan tones"
+            "value" : "Greener leaves and deeper shade than Endura."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "寒色 · シアン"
+            "value" : "Endura より葉の緑が鮮やかで、影は深め。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "차가운 색감 · 시안"
+            "value" : "Endura보다 잎이 선명하고 그늘이 짙어요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青冷 · 通透"
+            "value" : "绿叶更鲜明，背光处比 Endura 更深。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青冷 · 通透"
+            "value" : "綠葉更鮮明，背光處比 Endura 更深。"
           }
         }
       }
@@ -3748,6 +4775,7 @@
       }
     },
     "对照档，不用买" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3989,6 +5017,7 @@
       }
     },
     "已恢复" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4018,6 +5047,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "購買記錄檢查完成"
+          }
+        }
+      }
+    },
+    "已恢复%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ restored"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を復元しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 복원 완료"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢复%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已恢復%@"
           }
         }
       }
@@ -4052,6 +5115,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已拍 %1$lld 格。卸捲後，剩餘 %2$lld 格將作廢。"
+          }
+        }
+      }
+    },
+    "已拍满 · 转动左上倒片钮" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roll full · Turn the top-left knob"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撮影完了 · 左上のノブで巻き戻す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "촬영 완료 · 왼쪽 위 다이얼을 돌리세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拍满 · 转动左上倒片钮"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拍滿 · 轉動左上倒片鈕"
           }
         }
       }
@@ -4158,6 +5255,40 @@
         }
       }
     },
+    "已解锁不限装卷" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlimited rolls unlocked"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本数の制限がなくなりました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필름 무제한 장착이 활성화되었습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解锁不限装卷"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解鎖不限裝卷"
+          }
+        }
+      }
+    },
     "已送进暗房 · 约 %lld 分钟" : {
       "localizations" : {
         "en" : {
@@ -4260,6 +5391,40 @@
         }
       }
     },
+    "已选好 %lld 格，回到装卷页即可装入。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your %lld-frame roll is selected and ready to load."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldコマを選択しました。装填画面に戻って装填できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld컷을 선택했습니다. 장착 화면으로 돌아가 필름을 장착하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选好 %lld 格，回到装卷页即可装入。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已選好 %lld 格，回到裝卷頁即可裝入。"
+          }
+        }
+      }
+    },
     "年卡" : {
       "localizations" : {
         "en" : {
@@ -4295,6 +5460,7 @@
       }
     },
     "年卡 · %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4364,6 +5530,7 @@
       }
     },
     "年卡：一个月 9 卷，一卷最多 36 格。每月赠 3 张加急券。按年续订。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4433,6 +5600,7 @@
       }
     },
     "年卡按年自动续订，费用从 Apple ID 扣除。到期前 24 小时可在系统设置里取消。买断一次付清，之后不再扣费。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4771,6 +5939,7 @@
       }
     },
     "当前" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4805,6 +5974,7 @@
       }
     },
     "当前就是这一档" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4834,6 +6004,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目前使用的方案"
+          }
+        }
+      }
+    },
+    "当前搭配" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在の組み合わせ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 조합"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前搭配"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前搭配"
+          }
+        }
+      }
+    },
+    "当前方案不含 %lld 格，可返回选择其他格数。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your plan doesn’t include %lld frames. Go back to choose a different length."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプランでは%lldコマを利用できません。戻って別のコマ数を選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현재 이용권에는 %lld컷이 포함되지 않습니다. 돌아가서 다른 컷 수를 선택하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前方案不含 %lld 格，可返回选择其他格数。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目前方案不含 %lld 格，可返回選擇其他格數。"
           }
         }
       }
@@ -5005,6 +6243,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快門"
+          }
+        }
+      }
+    },
+    "恢复未完成，请检查网络后重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t restore purchases. Check your connection and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "復元できませんでした。通信環境を確認して再度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "복원하지 못했습니다. 네트워크를 확인한 후 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复未完成，请检查网络后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢復未完成，請檢查網路後再試。"
           }
         }
       }
@@ -5250,6 +6522,41 @@
         }
       }
     },
+    "投稿人：%@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contributor: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投稿者：%@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기여자: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投稿人：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "投稿人：%@"
+          }
+        }
+      }
+    },
     "拍摄" : {
       "localizations" : {
         "en" : {
@@ -5284,6 +6591,15 @@
         }
       }
     },
+    "相机准备中，请重试" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Camera getting ready. Try again." } },
+        "ja" : { "stringUnit" : { "state" : "translated", "value" : "カメラの準備中です。もう一度お試しください" } },
+        "ko" : { "stringUnit" : { "state" : "translated", "value" : "카메라 준비 중입니다. 다시 시도해 주세요." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "相机准备中，请重试" } },
+        "zh-Hant" : { "stringUnit" : { "state" : "translated", "value" : "相機準備中，請重試" } }
+      }
+    },
     "拍摄中" : {
       "localizations" : {
         "en" : {
@@ -5314,6 +6630,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拍攝中"
+          }
+        }
+      }
+    },
+    "拍摄未保存，请重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo not saved. Please try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真を保存できませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사진을 저장하지 못했습니다. 다시 시도해 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片未保存，请重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片未儲存，請重試"
           }
         }
       }
@@ -5628,6 +6978,40 @@
         }
       }
     },
+    "按年自动续订，可在 Apple 账户中取消。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renews annually. Cancel in your Apple Account settings."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎年自動更新。Apple Accountの設定で解約できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매년 자동 갱신됩니다. Apple 계정 설정에서 해지할 수 있습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按年自动续订，可在 Apple 账户中取消。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按年自動續訂，可在 Apple 帳號中取消。"
+          }
+        }
+      }
+    },
     "换成买断" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5704,31 +7088,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push +1"
+            "value" : "Pushed one stop for deeper shadows and orange-blue contrast on night streets."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プッシュ+1"
+            "value" : "1段増感。影が深まり、橙と青が際立つ。夜の街に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "푸시 +1"
+            "value" : "한 스톱 증감해 그늘이 짙고 주황과 파랑이 뚜렷해요. 밤거리에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "推一档"
+            "value" : "推一档，阴影加深，橙蓝分明。适合夜街。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "推一檔"
+            "value" : "增感一級，陰影加深，橙藍分明。適合夜街。"
           }
         }
       }
@@ -5739,31 +7123,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Push +2"
+            "value" : "Pushed two stops for orange skin tones and bold blues under stage lights."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プッシュ+2"
+            "value" : "2段増感。橙寄りの肌と濃い青。舞台照明に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "푸시 +2"
+            "value" : "두 스톱 증감해 피부는 주황빛, 파랑은 진하게 나와요. 무대 조명에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "推两档"
+            "value" : "推两档，肤色偏橙，蓝色浓。适合舞台灯光。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "推兩檔"
+            "value" : "增感兩級，膚色偏橙，藍色濃。適合舞台燈光。"
           }
         }
       }
@@ -5868,6 +7252,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收入 App 相簿"
+          }
+        }
+      }
+    },
+    "放大查看" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom in"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拡大表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "확대 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大查看"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大檢視"
           }
         }
       }
@@ -6051,31 +7469,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daylight · cinema"
+            "value" : "Restrained highlights and deeper reds for daylight street scenes."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デイライト · 映画"
+            "value" : "控えめな光とやや深い赤。日中の街の記録に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "데이라이트 · 시네마"
+            "value" : "밝은 부분은 차분하고 빨강은 깊어져요. 낮의 도시 기록에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日光 · 电影"
+            "value" : "亮处克制，红色稍深。适合白天的城市纪实。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日光 · 電影"
+            "value" : "亮處克制，紅色稍深。適合白天的城市紀實。"
           }
         }
       }
@@ -6086,31 +7504,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daylight · fine"
+            "value" : "Clear highlights and clean distant detail for daylight road trips."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "デイライト · 繊細"
+            "value" : "日差しが澄み、遠景もすっきり。昼のドライブに。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "데이라이트 · 섬세"
+            "value" : "햇빛이 맑고 먼 풍경도 깨끗해요. 낮 드라이브에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日光 · 细腻"
+            "value" : "日光下亮处清透，远景干净。适合公路旅行。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日光 · 細膩"
+            "value" : "日光下亮處清透，遠景乾淨。適合公路旅行。"
           }
         }
       }
@@ -6120,31 +7538,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Everyday · warm"
+            "value" : "Lighter pastels, warmer cheeks and detail in the shade."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日常 · 暖色"
+            "value" : "淡い色が明るく、頬は暖かく、影にも階調が残る。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "일상 · 온색"
+            "value" : "옅은 색이 밝아지고 볼은 따뜻해져요. 그늘의 결도 남아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日常 · 偏暖"
+            "value" : "提亮浅色，脸颊偏暖，阴影仍有层次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日常 · 偏暖"
+            "value" : "提亮淺色，臉頰偏暖，陰影仍有層次。"
           }
         }
       }
@@ -6251,6 +7669,142 @@
         }
       }
     },
+    "显影未完成，底片已保留" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Development incomplete. Please try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現像が完了していません。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현상이 완료되지 않았습니다. 다시 시도해 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显影未完成，请重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯影未完成，請重試"
+          }
+        }
+      }
+    },
+    "显影诊断" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Development diagnostics"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現像の診断情報"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현상 진단 정보"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显影诊断"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯影診斷"
+          }
+        }
+      }
+    },
+    "暂无价格" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Price unavailable"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "価格を取得できません"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가격 정보 없음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无价格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫無價格"
+          }
+        }
+      }
+    },
+    "暂时无法验证交易，请稍后查看购买记录，避免重复付款。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn’t verify this purchase yet. Check your purchase history before trying again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入をまだ確認できません。再購入の前に購入履歴をご確認ください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아직 결제를 확인할 수 없습니다. 다시 결제하기 전에 구매 내역을 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法验证交易，请稍后查看购买记录，避免重复付款。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法驗證交易，請稍後查看購買紀錄，避免重複付款。"
+          }
+        }
+      }
+    },
     "暖透 · 日常" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6321,6 +7875,40 @@
         }
       }
     },
+    "暗房水声" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Darkroom water sounds"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暗室の水音"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "암실 물소리"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暗房水声"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暗房水聲"
+          }
+        }
+      }
+    },
     "暗盒" : {
       "localizations" : {
         "en" : {
@@ -6385,6 +7973,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暗盒裡還沒有膠捲"
+          }
+        }
+      }
+    },
+    "曝光归零" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset exposure"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "露出をリセット"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노출 초기화"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曝光归零"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曝光歸零"
           }
         }
       }
@@ -6550,6 +8172,40 @@
         }
       }
     },
+    "未找到有效的年卡或买断记录。请确认购买时使用的 Apple 账户。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No active yearly plan or lifetime purchase found. Check which Apple Account you used."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有効な年額プランまたは買い切り購入が見つかりません。購入時のApple Accountをご確認ください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "유효한 연간 구독 또는 평생 구매 내역이 없습니다. 구매한 Apple 계정을 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到有效的年卡或买断记录。请确认购买时使用的 Apple 账户。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到有效的年卡或買斷紀錄。請確認購買時使用的 Apple 帳號。"
+          }
+        }
+      }
+    },
     "未能载入许可证文本" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -6689,6 +8345,40 @@
         }
       }
     },
+    "本月还可装 %lld 卷" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld rolls left this month"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今月あと%lld本"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 달 %lld롤 남음"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本月还可装 %lld 卷"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本月還可裝 %lld 卷"
+          }
+        }
+      }
+    },
     "本机占用" : {
       "localizations" : {
         "en" : {
@@ -6723,37 +8413,71 @@
         }
       }
     },
+    "本格未消耗。请检查存储空间或相机权限。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This frame is still available. Check storage and camera access."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このコマはまだ使えます。空き容量とカメラのアクセス権を確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 컷은 아직 사용할 수 있습니다. 저장 공간과 카메라 권한을 확인하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本格未消耗。请检查存储空间或相机权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本格未消耗。請檢查儲存空間或相機權限。"
+          }
+        }
+      }
+    },
     "柔和 · 人像" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soft tones · portraits"
+            "value" : "Soft, warm skin and open shadows for window portraits."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "やわらかな階調 · ポートレート"
+            "value" : "肌は柔らかく暖かく、影にも階調が残る。窓辺の人物に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "부드러운 톤 · 인물"
+            "value" : "따뜻한 피부색과 그늘의 결이 살아 있어 창가 인물에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "柔和 · 人像"
+            "value" : "肤色柔暖，阴影里还有层次。适合窗边人像。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "柔和 · 人像"
+            "value" : "膚色柔暖，陰影裡還有層次。適合窗邊人像。"
           }
         }
       }
@@ -6798,31 +8522,65 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Soft skin tones · portraits"
+            "value" : "Soft skin tones with more detail in dark hair."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "やわらかな肌色 · ポートレート"
+            "value" : "肌は柔らかく、暗い髪にも細部が残る。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "부드러운 피부 · 인물"
+            "value" : "피부가 부드럽고 어두운 머릿결도 보여요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "柔和肤色 · 人像"
+            "value" : "肤色柔和，暗处的发丝更容易看清。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "柔和膚色 · 人像"
+            "value" : "膚色柔和，暗處的髮絲更容易看清。"
+          }
+        }
+      }
+    },
+    "查看局部" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detail"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "부분 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看局部"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "檢視局部"
           }
         }
       }
@@ -6862,37 +8620,36 @@
         }
       }
     },
-    "投稿人：%@" : {
-      "extractionState" : "manual",
+    "标准" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Contributor: %@"
+            "value" : "Standard"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投稿者：%@"
+            "value" : "標準"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "기여자: %@"
+            "value" : "표준"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投稿人：%@"
+            "value" : "标准"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "投稿人：%@"
+            "value" : "標準"
           }
         }
       }
@@ -6927,6 +8684,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "樣片"
+          }
+        }
+      }
+    },
+    "样片采用各卷默认颗粒，未加黑白滤镜。灯点为模拟强光。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Examples use default grain and no B&W filter. The bright dot simulates a lamp."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各フィルムの標準粒状感で、白黒フィルターは未使用。光点は模擬光源です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 입자로 흑백 필터 없이 만든 예시예요. 밝은 점은 모의 광원이에요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "样片采用各卷默认颗粒，未加黑白滤镜。灯点为模拟强光。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "樣片採用各卷預設顆粒，未加黑白濾鏡。燈點為模擬強光。"
           }
         }
       }
@@ -7034,6 +8825,40 @@
         }
       }
     },
+    "正在保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saving…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在儲存"
+          }
+        }
+      }
+    },
     "正在倒出" : {
       "localizations" : {
         "en" : {
@@ -7098,6 +8923,142 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在恢復"
+          }
+        }
+      }
+    },
+    "正在获取价格" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading prices…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "価格を取得中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가격 불러오는 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在获取价格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在取得價格"
+          }
+        }
+      }
+    },
+    "正在购买" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchasing…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入手続き中…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구매 처리 중…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在购买…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在購買…"
+          }
+        }
+      }
+    },
+    "正在重试显影" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retrying development"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現像を再試行中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현상 다시 시도 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重试显影"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重試顯影"
+          }
+        }
+      }
+    },
+    "每张可跳过一卷的等待。购券后手动使用，显影仍需片刻。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use one ticket per roll after purchase to skip the wait. Processing still takes a moment."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入後に1本につき1枚使うと待ち時間を省けます。現像処理には少し時間がかかります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구매 후 직접 사용하세요. 한 장으로 한 롤의 대기를 건너뛸 수 있으며 현상에는 시간이 조금 걸려요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每张可跳过一卷的等待。购券后手动使用，显影仍需片刻。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每張可跳過一卷的等待。購券後手動使用，顯影仍需片刻。"
           }
         }
       }
@@ -7351,6 +9312,7 @@
       }
     },
     "每月赠的加急券，按你当时的档位发放：免费 1 张，年卡 3 张，买断 6 张。到下个月初清掉，用不完作废。" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -7800,31 +9762,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vivid · fine"
+            "value" : "Vivid cyan blues and deep shadows for coastal views and architecture."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "濃彩 · 繊細"
+            "value" : "鮮やかな青と締まった影。海辺や建築に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "진한 색감 · 섬세"
+            "value" : "청록빛 파랑과 짙은 그림자가 해변과 건물에 잘 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "浓彩 · 细腻"
+            "value" : "青蓝鲜明，暗处扎实。适合海边与建筑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "濃彩 · 細膩"
+            "value" : "青藍鮮明，暗處紮實。適合海邊與建築。"
           }
         }
       }
@@ -7835,31 +9797,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vivid · landscape"
+            "value" : "Rich blues and deep shade for landscapes and flowers."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "濃彩 · 風景"
+            "value" : "濃い青空と深い木陰。山や海、花に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "진한 색감 · 풍경"
+            "value" : "짙푸른 하늘과 깊은 그늘이 풍경과 꽃을 돋보이게 해요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "浓彩 · 风景"
+            "value" : "蓝天浓，树影深。适合山海与花卉。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "濃彩 · 風景"
+            "value" : "藍天濃，樹影深。適合山海與花卉。"
           }
         }
       }
@@ -8000,6 +9962,74 @@
         }
       }
     },
+    "灯光" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "灯り"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "조명"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "灯光"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "燈光"
+          }
+        }
+      }
+    },
+    "点选单格可单独导出" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a frame to export it separately"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1コマをタップして個別に書き出し"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "한 컷을 탭해 따로 내보내세요"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点选单格可单独导出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點選單格可單獨匯出"
+          }
+        }
+      }
+    },
     "独立半格相机应用，以 GNU GPL-3.0-or-later 发布。不是 SpektraLab，不使用其名称与图标。" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8111,31 +10141,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amber · everyday"
+            "value" : "Golden light and orange brick tones for afternoon walks."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "琥珀 · 日常"
+            "value" : "金色の日差しと橙色のレンガ。午後の散歩に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "앰버 톤 · 일상"
+            "value" : "햇빛은 금빛으로, 벽돌은 주황빛으로. 오후 산책에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "琥珀 · 日常"
+            "value" : "阳光偏金，红砖偏橙。适合午后散步。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "琥珀 · 日常"
+            "value" : "陽光偏金，紅磚偏橙。適合午後散步。"
           }
         }
       }
@@ -8208,36 +10238,70 @@
         }
       }
     },
-    "电影印片 · 低饱和" : {
+    "电影印片" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Print film · muted"
+            "value" : "Print film"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プリント · 低彩度"
+            "value" : "上映用フィルム"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프린트 · 낮은 채도"
+            "value" : "상영용 필름"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电影印片 · 低饱和"
+            "value" : "电影印片"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "電影印片 · 低飽和"
+            "value" : "電影印片"
+          }
+        }
+      }
+    },
+    "电影印片 · 低饱和" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slightly brighter than 2393 with more visible shadow detail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2393 より少し明るく、暗部が見やすい。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2393보다 조금 밝고 어두운 부분이 잘 보여요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比 2393 稍亮，暗处细节更容易看清。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比 2393 稍亮，暗處細節更容易看清。"
           }
         }
       }
@@ -8247,31 +10311,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Print film · high contrast"
+            "value" : "Faces and backgrounds darken while lights stay close to 2383."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "プリント · 硬調"
+            "value" : "2383 と比べ顔と背景はやや暗く、灯りはほぼ同じ。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "프린트 · 경조"
+            "value" : "2383보다 얼굴과 배경이 조금 어둡고 조명 밝기는 비슷해요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "电影印片 · 硬调"
+            "value" : "脸和背景稍暗，灯光亮度接近 2383。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "電影印片 · 硬調"
+            "value" : "臉和背景稍暗，燈光亮度接近 2383。"
           }
         }
       }
@@ -8306,6 +10370,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留更多影像細節，拍攝耗時更長，也更占儲存空間。"
+          }
+        }
+      }
+    },
+    "直接扫描胶片，颜色由胶片决定，无需选纸。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The slide is scanned directly. No print paper is needed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ポジを直接読み取るため、印画紙は不要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "슬라이드를 직접 스캔하므로 인화지가 필요 없어요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接扫描胶片，颜色由胶片决定，无需选纸。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直接掃描正片，顏色由底片決定，無需選紙。"
           }
         }
       }
@@ -8487,31 +10585,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "High contrast · saturated"
+            "value" : "Shadows deepen while white fabric stays much the same."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "硬調 · 高彩度"
+            "value" : "影は深まり、白い服の明るさはほぼ同じ。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "경조 · 고채도"
+            "value" : "그늘이 짙어지고 흰옷의 밝기는 거의 같아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "硬调 · 饱和"
+            "value" : "主要加深阴影，白衣亮度变化小。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "硬調 · 飽和"
+            "value" : "主要加深陰影，白衣亮度變化小。"
           }
         }
       }
@@ -8541,6 +10639,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "確認倒出全部"
+          }
+        }
+      }
+    },
+    "窗边" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Window"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窓"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "창가"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗边"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "窗邊"
           }
         }
       }
@@ -8614,6 +10746,142 @@
         }
       }
     },
+    "第 %lld 格" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frame %lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld コマ目"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld번째 컷"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 格"
+          }
+        }
+      }
+    },
+    "第 %lld 格 · 可拍" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frame %lld · Ready"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld コマ目 · 撮影できます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld번째 컷 · 촬영 가능"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 格 · 可拍"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 格 · 可拍"
+          }
+        }
+      }
+    },
+    "等待购买确认" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Awaiting confirmation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入の承認待ち"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구매 승인 대기 중"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待购买确认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待購買確認"
+          }
+        }
+      }
+    },
+    "管理年卡续订" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage subscription"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブスクリプションを管理"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구독 관리"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理年卡续订"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理年卡續訂"
+          }
+        }
+      }
+    },
     "粗" : {
       "localizations" : {
         "en" : {
@@ -8654,31 +10922,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gritty · street"
+            "value" : "Visible grain in gray tones and crisp contrasts for street photography."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粗粒 · スナップ"
+            "value" : "グレーに粒が浮き、明暗がくっきり。街の記録に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "거친 입자 · 스냅"
+            "value" : "회색에 입자가 도드라지고 명암이 뚜렷해 거리 사진에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粗粒 · 街拍"
+            "value" : "灰面颗粒醒目，明暗利落。适合街头纪实。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粗粒 · 街拍"
+            "value" : "灰面顆粒醒目，明暗俐落。適合街頭紀實。"
           }
         }
       }
@@ -8757,31 +11025,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fine · B&W"
+            "value" : "Skin and foliage turn light gray in soft portraits."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "繊細 · 白黒"
+            "value" : "肌や葉が明るいグレーに。柔らかな光の人物に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "섬세 · 흑백"
+            "value" : "피부와 잎이 밝은 회색으로 나와요. 부드러운 빛의 인물에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "细腻 · 黑白"
+            "value" : "肤色和绿叶化成明亮的灰。适合柔光人像。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "細膩 · 黑白"
+            "value" : "膚色和綠葉化成明亮的灰。適合柔光人像。"
           }
         }
       }
@@ -8827,31 +11095,133 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Classic · warm tones"
+            "value" : "Wine reds, muted blues and subdued highlights for old streets."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クラシック · 暖色"
+            "value" : "えんじ色とくすんだ青。光が穏やかな古い街並みに。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "클래식 · 따뜻한 톤"
+            "value" : "차분한 밝은 톤과 와인색, 회청색이 옛 거리에 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "经典 · 暖调"
+            "value" : "酒红配灰蓝，亮处收得住。适合老街。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "經典 · 暖調"
+            "value" : "酒紅配灰藍，亮處收得住。適合老街。"
+          }
+        }
+      }
+    },
+    "继续装卷 · %lld 格" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue with %lld frames"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lldコマで装填画面へ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld컷 장착 계속하기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续装卷 · %lld 格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "繼續裝卷 · %lld 格"
+          }
+        }
+      }
+    },
+    "缩小" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoom out"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "縮小"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "축소"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "縮小"
+          }
+        }
+      }
+    },
+    "肤色" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skin"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "肌"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "피부"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "肤色"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "膚色"
           }
         }
       }
@@ -8861,31 +11231,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your roll is ready to collect"
+            "value" : "The wait is over"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "フィルムを受け取れます"
+            "value" : "待ち時間が終わりました"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "필름을 찾을 수 있습니다"
+            "value" : "대기 시간이 끝났습니다"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "胶卷可以取件了"
+            "value" : "取件时间到了"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "膠捲可以取件了"
+            "value" : "取件時間到了"
           }
         }
       }
@@ -9372,6 +11742,40 @@
         }
       }
     },
+    "解锁后继续显影" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock to resume development"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロック解除後に現像を再開します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "잠금을 해제하면 현상이 재개됩니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁后继续显影"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解鎖後繼續顯影"
+          }
+        }
+      }
+    },
     "触感" : {
       "localizations" : {
         "en" : {
@@ -9406,6 +11810,142 @@
         }
       }
     },
+    "订阅年卡" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscribe"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年額プランを登録"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "연간 구독"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "订阅年卡"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "訂閱年卡"
+          }
+        }
+      }
+    },
+    "记录保存失败，请检查存储空间" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save app data. Check available storage."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データを保存できませんでした。空き容量を確認してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "데이터를 저장하지 못했습니다. 저장 공간을 확인해 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据未保存，请检查可用空间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料未儲存，請檢查可用空間"
+          }
+        }
+      }
+    },
+    "记录读取失败，请保留 App 并重试" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load your film library. Reopen the app; do not delete it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルムの記録を読み込めませんでした。Appを削除せず、開き直してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필름 기록을 불러오지 못했습니다. 앱을 삭제하지 말고 다시 실행해 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取胶卷记录。请重新打开 App，勿删除 App。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法讀取膠捲記錄。請重新開啟 App，勿刪除 App。"
+          }
+        }
+      }
+    },
+    "设备降温后继续显影" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Development will resume when your phone cools down"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端末が冷めたら現像を再開します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기기가 식으면 현상이 재개됩니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备降温后继续显影"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "裝置降溫後繼續顯影"
+          }
+        }
+      }
+    },
     "设置" : {
       "localizations" : {
         "en" : {
@@ -9436,6 +11976,108 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "設定"
+          }
+        }
+      }
+    },
+    "诊断信息已复制" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diagnostics copied"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "診断情報をコピーしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "진단 정보를 복사했습니다"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断信息已复制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已複製診斷資訊"
+          }
+        }
+      }
+    },
+    "试选搭配" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試す組み合わせ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "미리 보기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试选搭配"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試選搭配"
+          }
+        }
+      }
+    },
+    "试选胶片" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Try film"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルムを試す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "필름 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "试选胶片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "試選底片"
           }
         }
       }
@@ -9542,6 +12184,110 @@
         }
       }
     },
+    "购买买断不会自动取消现有年卡。请在系统设置中取消年卡续订，以免继续扣费。" : {
+      "comment" : "Shown only to existing yearly subscribers considering the separate lifetime product.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buying Lifetime does not cancel an existing yearly subscription. Cancel its renewal in Settings if you no longer need it."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買い切りを購入しても、年額プランは自動で解約されません。不要な場合は、設定で年額プランの自動更新を停止してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "평생권을 구매해도 기존 연간 구독은 자동으로 취소되지 않습니다. 더 이상 필요하지 않다면 설정에서 연간 구독 갱신을 취소해 주세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买买断不会自动取消现有年卡。如不再需要年卡，请在系统设置中取消续订，避免继续扣费。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購買買斷不會自動取消現有年卡。如不再需要年卡，請在系統設定中取消續訂，避免繼續扣款。"
+          }
+        }
+      }
+    },
+    "购买待处理，完成后将自动更新。" : {
+      "comment" : "StoreKit purchase result is pending, not failed or completed.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase pending. Access or tickets will update when it completes."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入は保留中です。完了すると利用権または券の残数が更新されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구매가 대기 중입니다. 완료되면 이용 권한이나 티켓 잔여 수량이 갱신됩니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买待处理，完成后会自动更新权益或加急券余量。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購買待處理，完成後會自動更新權益或加急券餘量。"
+          }
+        }
+      }
+    },
+    "购买未完成，请检查网络后重试。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purchase incomplete. Check your connection and try again."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入できませんでした。通信環境を確認して再度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "구매가 완료되지 않았습니다. 네트워크 확인 후 다시 시도하세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购买未完成，请检查网络后重试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購買未完成，請檢查網路後再試。"
+          }
+        }
+      }
+    },
     "赠 %lld · 购 %lld" : {
       "localizations" : {
         "en" : {
@@ -9572,6 +12318,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "贈 %1$lld · 購 %2$lld"
+          }
+        }
+      }
+    },
+    "赠券当月有效，另购的加急券不过期。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monthly tickets expire at month-end. Purchased tickets never expire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎月の特典券は月末まで有効です。購入分に期限はありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매달 받은 이용권은 이달 말까지 유효하며 별도로 구매한 이용권은 만료되지 않습니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "赠券当月有效，另购的加急券不过期。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "贈券當月有效，另購的加急券不會過期。"
           }
         }
       }
@@ -9782,37 +12562,71 @@
         }
       }
     },
+    "轻" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "弱"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "약하게"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕"
+          }
+        }
+      }
+    },
     "轻快 · 日常" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Light · everyday"
+            "value" : "Fresh greens and gentler shade for campus walks and the coast."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "軽快 · 日常"
+            "value" : "爽やかな青緑と軽い影。校庭や海辺に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "경쾌 · 일상"
+            "value" : "산뜻한 청록색과 옅은 그늘이 캠퍼스와 해변에 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻快 · 日常"
+            "value" : "青绿清爽，阴影稍浅。适合校园与海边。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輕快 · 日常"
+            "value" : "青綠清爽，陰影稍淺。適合校園與海邊。"
           }
         }
       }
@@ -9853,7 +12667,6 @@
       }
     },
     "返回" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -9883,6 +12696,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "返回"
+          }
+        }
+      }
+    },
+    "返回装卷页" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to film"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "装填画面へ戻る"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "장착 화면으로 돌아가기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回装卷页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回裝卷頁"
           }
         }
       }
@@ -10053,6 +12900,7 @@
       }
     },
     "这格已倒出" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -10217,37 +13065,71 @@
         }
       }
     },
+    "选用右侧搭配" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use right-hand look"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右の組み合わせを選ぶ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오른쪽 조합 선택"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选用右侧搭配"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選用右側搭配"
+          }
+        }
+      }
+    },
     "通透 · 万能" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear tones · everyday"
+            "value" : "Bright whites and clear skies for travel."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クリア · 日常"
+            "value" : "白い服が明るく、青空が澄む。旅のスナップに。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "맑은 톤 · 일상"
+            "value" : "흰옷은 밝게, 하늘은 맑게. 여행 사진에 잘 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通透 · 日常"
+            "value" : "白衣明亮，蓝天清透。适合旅行随拍。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通透 · 日常"
+            "value" : "白衣明亮，藍天清透。適合旅行隨拍。"
           }
         }
       }
@@ -10257,31 +13139,65 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear · highlights"
+            "value" : "Brighter window light, deeper shadows and richer colors."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "透明 · ハイライト"
+            "value" : "窓の光が明るく、影も色も濃くなる。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "투명 · 하이라이트"
+            "value" : "창가가 환해지고 그늘과 색이 짙어져요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通透 · 高光"
+            "value" : "窗光更亮，阴影更深，颜色更浓。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通透 · 高光"
+            "value" : "窗光更亮，陰影更深，顏色更濃。"
+          }
+        }
+      }
+    },
+    "部分底片无法读取，请保留 App" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some negatives could not be read. Keep the app installed."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部のネガを読み込めません。アプリを削除しないでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "일부 원본을 읽을 수 없습니다. 앱을 삭제하지 마세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分底片无法读取，请保留 App"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分底片無法讀取，請保留 App"
           }
         }
       }
@@ -10424,37 +13340,139 @@
         }
       }
     },
+    "重拍" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retake"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撮り直す"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다시 촬영"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重拍"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重拍"
+          }
+        }
+      }
+    },
+    "重新获取价格" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry loading prices"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "価格を再取得"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "가격 다시 불러오기"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新获取价格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新取得價格"
+          }
+        }
+      }
+    },
+    "重试显影" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry development"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現像を再試行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "현상 다시 시도"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试显影"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重試顯影"
+          }
+        }
+      }
+    },
     "钨灯 · 夜戏" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tungsten · night"
+            "value" : "Deep shadows and clean lamp edges for stations and streets at night."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タングステン · 夜景"
+            "value" : "深い夜色とすっきりした灯りの輪郭。駅や夜道に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "텅스텐 · 야경"
+            "value" : "깊은 어둠과 또렷한 조명 윤곽이 역과 밤거리에 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "钨灯 · 夜戏"
+            "value" : "夜色沉，灯光边缘干净。适合车站和夜街。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鎢燈 · 夜戲"
+            "value" : "夜色沉，燈光邊緣乾淨。適合車站和夜街。"
           }
         }
       }
@@ -10465,31 +13483,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tungsten · night"
+            "value" : "Bright lights bloom red-orange around headlights and neon."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タングステン · 夜"
+            "value" : "強い光に赤橙のにじみ。ヘッドライトやネオンに。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "텅스텐 · 밤"
+            "value" : "강한 빛 가장자리에 붉은 주황빛이 번져요. 전조등과 네온에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "钨灯 · 夜色"
+            "value" : "强光边缘泛红橙色光晕。适合车灯和霓虹。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鎢燈 · 夜色"
+            "value" : "強光邊緣泛紅橙色光暈。適合車燈和霓虹。"
           }
         }
       }
@@ -10500,31 +13518,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tungsten · cinema"
+            "value" : "Less red in skin and restrained light for restaurants and interiors."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "タングステン · 映画"
+            "value" : "肌の赤みは控えめで光は穏やか。食卓や室内に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "텅스텐 · 시네마"
+            "value" : "피부의 붉은 기가 줄고 조명이 차분해져 식당과 실내에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "钨灯 · 电影"
+            "value" : "肤色少些红，灯光沉静。适合餐厅与室内。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鎢燈 · 電影"
+            "value" : "膚色少些紅，燈光沉靜。適合餐廳與室內。"
           }
         }
       }
@@ -10535,31 +13553,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sharp · B&W"
+            "value" : "Bright skies and darker leaves define lines in architecture."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "シャープ · 白黒"
+            "value" : "明るい空と暗い葉で線が際立つ。建築に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "샤프 · 흑백"
+            "value" : "하늘은 밝게, 잎은 어둡게. 선이 또렷해 건축 사진에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "锐利 · 黑白"
+            "value" : "蓝天亮，树叶暗，线条分明。适合建筑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "銳利 · 黑白"
+            "value" : "藍天亮，樹葉暗，線條分明。適合建築。"
           }
         }
       }
@@ -10633,6 +13651,40 @@
         }
       }
     },
+    "隐私政策" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy Policy"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プライバシーポリシー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "개인정보 처리방침"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐私政策"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱私權政策"
+          }
+        }
+      }
+    },
     "随机" : {
       "localizations" : {
         "en" : {
@@ -10673,31 +13725,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cool tones · portraits"
+            "value" : "Fresh foliage and soft skin tones for portraits under trees."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "寒色 · ポートレート"
+            "value" : "みずみずしい緑と柔らかな肌。木陰の人物に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "한색 · 인물"
+            "value" : "싱그러운 초록과 부드러운 피부색이 나무 아래 인물에 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青冷 · 人像"
+            "value" : "绿叶清新，肤色柔和。适合树荫下的人像。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青冷 · 人像"
+            "value" : "綠葉清新，膚色柔和。適合樹蔭下的人像。"
           }
         }
       }
@@ -10708,31 +13760,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Green tones · everyday"
+            "value" : "Strong blues and greens set off warm skin on summer streets."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青緑 · 日常"
+            "value" : "濃い青と緑に暖かな肌が映える。夏の街に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "청록빛 · 일상"
+            "value" : "짙은 파랑과 초록이 따뜻한 피부색을 살려 줘요. 여름 거리에 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青绿 · 日常"
+            "value" : "蓝绿浓，暖肤突出。适合夏日街拍。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "青綠 · 日常"
+            "value" : "藍綠濃，暖膚突出。適合夏日街拍。"
           }
         }
       }
@@ -10847,31 +13899,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saturated · everyday"
+            "value" : "Bright cheeks and gentle blues for candid group shots."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高彩度 · 日常"
+            "value" : "明るい頬と穏やかな青。集まりのスナップに。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "고채도 · 일상"
+            "value" : "볼은 환하게, 파랑은 부드럽게. 모임에서 자연스럽게 담기 좋아요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "饱和 · 日常"
+            "value" : "脸颊明亮，蓝色柔和。适合聚会抓拍。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "飽和 · 日常"
+            "value" : "臉頰明亮，藍色柔和。適合聚會抓拍。"
           }
         }
       }
@@ -10881,31 +13933,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Punchy · vivid"
+            "value" : "Deep blacks, wine-red lips and blues that lean cyan."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高コントラスト · 鮮やか"
+            "value" : "深い黒、ワイン色の唇、シアン寄りの青。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "높은 대비 · 선명"
+            "value" : "검정은 깊게, 입술은 와인색으로, 파랑은 청록빛으로 나와요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高反差 · 鲜艳"
+            "value" : "黑色深，唇色偏酒红，蓝色偏青。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "高反差 · 鮮豔"
+            "value" : "黑色深，唇色偏酒紅，藍色偏青。"
           }
         }
       }
@@ -10916,31 +13968,31 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vivid · all-round"
+            "value" : "Deep reds and yellow greens for city architecture."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鮮やか · オールラウンド"
+            "value" : "深い赤と黄みのある緑。街の建物に。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "선명한 색감 · 다용도"
+            "value" : "짙은 빨강과 노란빛 녹색이 도시 건축물에 잘 어울려요."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鲜明 · 通用"
+            "value" : "红色偏深，绿叶略黄。适合城市建筑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "鮮明 · 通用"
+            "value" : "紅色偏深，綠葉略黃。適合城市建築。"
           }
         }
       }

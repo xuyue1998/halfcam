@@ -1,3 +1,4 @@
+import OSLog
 import SwiftUI
 import UIKit
 
@@ -10,16 +11,26 @@ struct CameraView: View {
     @State private var showUnload = false
     @State private var rewindProgress: CGFloat = 0
     @State private var rewindDoneFlash = false
-    @State private var ev: Float = 0
+    private var ev: Float { model.ev }
     @State private var evAtStart: Float = 0
     @State private var lastEVTick: Int = 0
     @State private var draggingEV = false
     @State private var emptyShutterFlash = false
     @State private var blackHintFlash = false
     @State private var shutterDown = false
-    @State private var sprocketWarm = false
+    @State private var saving = false
+    @State private var slowSave = false
+    @State private var captureFailed = false
+    @State private var cameraBusy = false
+    @State private var rewindHint = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var holeFrames: [TutorialHole: [CGRect]] = [:]
+    @Environment(\.metalLight) private var metalLight
     @Environment(\.scenePhase) private var scenePhase
+
+    private var showsMetalHighlights: Bool {
+        !showLoader && !showUnload && !model.showDarkbox && !model.showAlbum && !model.showSettings
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -42,12 +53,12 @@ struct CameraView: View {
                         .padding(.top, 6)
                     Spacer(minLength: 4)
                     finderStack(finderW: finderW, finderH: finderH)
-                        .allowsHitTesting(guideAllowsTouch())
+                        .allowsHitTesting(guideAllowsTouch() || model.camera.cameraDenied || tutorialHole == .load || tutorialHole == .shutter)
                     if model.manualMode, !extraLocked {
                         exposureStrip
                             .frame(width: finderW + 18)
                             .padding(.top, 8)
-                            .allowsHitTesting(guideAllowsTouch())
+                            .allowsHitTesting(!model.isCapturing && guideAllowsTouch())
                     }
                     Spacer(minLength: 4)
                     counterRow
@@ -56,7 +67,7 @@ struct CameraView: View {
                 bottomBar
                     .padding(.horizontal, 16)
                     .padding(.bottom, 10)
-                if showCoachMask, let hole = tutorialHole {
+                if showFirstRollMask, let hole = tutorialHole {
                     let frames = holeFrames[hole] ?? []
                     if !frames.isEmpty {
                         TutorialSpotlight(
@@ -66,35 +77,61 @@ struct CameraView: View {
                         )
                     }
                 }
-                if showCoachMask, !finderHint.isEmpty, let finder = holeFrames[.finder]?.first, !finder.isNull {
+                if showFirstRollMask, !finderHint.isEmpty, let finder = holeFrames[.finder]?.first, !finder.isNull {
                     ChromeToast(text: finderHint)
                         .position(x: finder.midX, y: finder.midY)
                         .allowsHitTesting(false)
                 }
             }
         }
+        .environment(\.metalLight, showsMetalHighlights ? metalLight : nil)
         .coordinateSpace(name: "cameraBody")
-        .onPreferenceChange(HoleFrameKey.self) { holeFrames = $0 }
+        .onPreferenceChange(HoleFrameKey.self) { if showFirstRollMask && holeFrames != $0 { holeFrames = $0 } }
         .statusBarHidden()
+        .task(id: saving) {
+            slowSave = false
+            guard saving else { return }
+            try? await Task.sleep(for: .milliseconds(400))
+            if !Task.isCancelled && saving { slowSave = true }
+        }
+        .task(id: cameraBusy) {
+            guard cameraBusy else { return }
+            try? await Task.sleep(for: .milliseconds(850))
+            if !Task.isCancelled { cameraBusy = false }
+        }
         .overlay {
             ZStack {
                 if model.showDarkbox {
                     DarkboxView()
+                        .environment(\.metalLight, model.showAlbum || model.showSettings ? nil : metalLight)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .transition(.move(edge: .bottom))
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                 }
                 if model.showAlbum {
                     AlbumView()
+                        .environment(\.metalLight, model.showSettings ? nil : metalLight)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .transition(.move(edge: .bottom))
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                 }
                 if model.showSettings {
                     SettingsPanel()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .transition(.move(edge: .bottom))
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom))
                 }
                 if showUnload {
                     unloadConfirm
+                }
+                if captureFailed {
+                    ChromeConfirm(
+                        title: L("拍摄未保存，请重试"),
+                        message: L("本格未消耗。请检查存储空间或相机权限。"),
+                        confirmTitle: L("重拍"),
+                        confirm: {
+                            captureFailed = false
+                            pressShutter(trace: PerformanceTrace.makeID())
+                        },
+                        cancel: { captureFailed = false }
+                    )
                 }
                 if !model.exportNotice.isEmpty {
                     VStack {
@@ -104,21 +141,10 @@ struct CameraView: View {
                     }
                     .allowsHitTesting(false)
                 }
-                if sprocketWarm {
-                    FilmSprocketFrame(rebates: ["1", "1A"]) {
-                        Color.clear.frame(width: 320, height: 120)
-                    }
-                    .frame(width: 320, height: 180)
-                    .opacity(0.01)
-                    .offset(y: 2000)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
             }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                model.camera.refreshPermission()
                 syncCamera()
                 UIApplication.shared.isIdleTimerDisabled = true
             } else if phase == .background {
@@ -128,40 +154,27 @@ struct CameraView: View {
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
-            model.camera.setFlash(model.flashOn)
-            model.camera.setProRAW(model.proRAW)
             syncCamera()
-            model.applyExposureMode()
             if model.pendingLoadRoll {
                 model.pendingLoadRoll = false
                 openLoaderIfAllowed()
             }
-            Task {
-                try? await Task.sleep(for: .milliseconds(800))
-                sprocketWarm = true
-                try? await Task.sleep(for: .milliseconds(400))
-                sprocketWarm = false
-            }
         }
         .onChange(of: model.camera.syncedFocusLens) { _, value in
-            guard let value else { return }
-            model.focusLens = value
+            guard let value, !model.focusAuto, model.focusLens == value.from else { return }
+            model.setFocusLens(value.to)
         }
-        .onChange(of: model.showDarkroom) { _, on in
-            if on {
-                model.camera.stop()
-            } else {
-                model.camera.start()
-            }
+        .onChange(of: model.showDarkroom) { _, _ in
+            syncCamera()
         }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             Soundboard.shared.stop("rewind")
-            Haptics.shared.grainStop(fade: false)
         }
         .fullScreenCover(isPresented: $showLoader) {
             LoadRollView()
                 .environment(model)
+                .environment(\.metalLight, metalLight)
                 .interactiveDismissDisabled()
         }
         .onChange(of: showLoader) { _, on in
@@ -207,27 +220,13 @@ struct CameraView: View {
     }
 
     private var showFirstRollMask: Bool {
-        model.tutorialLocked
+        extraLocked && !model.camera.cameraDenied
             && !showLoader
             && !model.showDarkbox
             && !model.showAlbum
             && !model.showSettings
             && !model.showDarkroom
     }
-
-    private var showSecondRollMask: Bool {
-        model.hasCompletedOnboarding
-            && !model.tutorialLocked
-            && !showLoader
-            && !model.showDarkbox
-            && !model.showAlbum
-            && !model.showSettings
-            && !model.showDarkroom
-            && (model.currentRoll?.canShoot == true || model.isCapturing)
-            && (!model.hasSeenFlashHint || !model.hasSeenManualHint || !model.hasSeenEVHint)
-    }
-
-    private var showCoachMask: Bool { showFirstRollMask || showSecondRollMask }
 
     private func guideAllowsTouch(_ holes: TutorialHole...) -> Bool {
         guard let tutorialHole else { return true }
@@ -242,12 +241,6 @@ struct CameraView: View {
             if needsLoad { return .load }
             if needsWind { return .wind }
             if needsShoot { return .shutter }
-            return nil
-        }
-        if showSecondRollMask {
-            if !model.hasSeenFlashHint { return .flash }
-            if !model.hasSeenManualHint { return .manual }
-            if !model.hasSeenEVHint { return .ev }
         }
         return nil
     }
@@ -275,19 +268,21 @@ struct CameraView: View {
     }
 
     private var shouldShowFlashCoach: Bool {
-        tutorialHole == .flash
+        needsShoot && model.hasCompletedOnboarding && !model.hasSeenFlashHint
     }
 
     private var shouldShowManualCoach: Bool {
-        tutorialHole == .manual
+        needsShoot && model.hasCompletedOnboarding && model.hasSeenFlashHint && !model.hasSeenManualHint
     }
 
     private var shouldShowEVCoach: Bool {
-        tutorialHole == .ev
+        needsShoot && model.hasCompletedOnboarding && !model.hasSeenEVHint
     }
 
     private var finderHint: String {
         if model.camera.cameraDenied { return "" }
+        if cameraBusy { return L("相机准备中，请重试") }
+        if slowSave { return L("正在保存") }
         if rewindDoneFlash { return L("已倒片") }
         if needsRewind { return L("请倒片") }
         if emptyShutterFlash { return L("先过片") }
@@ -304,24 +299,18 @@ struct CameraView: View {
             }
             return
         }
-        if model.isOnboarding {
-            Task {
-                let ok = await model.camera.ensureAuthorized()
-                if ok {
-                    showLoader = true
-                } else if let url = URL(string: UIApplication.openSettingsURLString) {
-                    await UIApplication.shared.open(url)
-                }
-            }
-            return
-        }
         if model.camera.cameraDenied {
             if let url = URL(string: UIApplication.openSettingsURLString) {
                 UIApplication.shared.open(url)
             }
             return
         }
-        showLoader = true
+        Task {
+            if await model.camera.ensureAuthorized() {
+                syncCamera()
+                showLoader = true
+            }
+        }
     }
 
     private var unloadConfirm: some View {
@@ -345,9 +334,9 @@ struct CameraView: View {
     }
 
     private func syncCamera() {
-        if model.showDarkroom {
+        if model.showDarkroom || scenePhase == .background {
             model.camera.stop()
-        } else {
+        } else if scenePhase == .active {
             model.camera.start()
         }
     }
@@ -364,17 +353,8 @@ struct CameraView: View {
                 )
                 .frame(width: finderW + 18, height: finderH + 18)
                 .shadow(color: .black.opacity(0.55), radius: 10, y: 4)
-                .overlay {
-                    HStack {
-                        BrassInlay()
-                            .padding(.vertical, 10)
-                            .padding(.leading, 5)
-                        Spacer(minLength: 0)
-                        BrassInlay()
-                            .padding(.vertical, 10)
-                            .padding(.trailing, 5)
-                    }
-                }
+                .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.finder, style: .continuous).inset(by: 3.5),
+                                lineWidth: 5, opacity: 0.36)
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(Color.black)
                 .frame(width: finderW + 2, height: finderH + 2)
@@ -384,7 +364,7 @@ struct CameraView: View {
                 hint: finderHint,
                 trail: trail,
                 curtain: curtain,
-                allowTapFocus: !model.manualMode || model.focusAuto,
+                allowTapFocus: !model.isCapturing && (!model.manualMode || model.focusAuto),
                 cameraDenied: model.camera.cameraDenied,
                     onEmptyTap: {
                     openLoaderIfAllowed()
@@ -403,6 +383,7 @@ struct CameraView: View {
                 if model.camera.lensStops.count > 1 || model.camera.macroControlVisible {
                     lensStops
                         .padding(.bottom, 10)
+                        .allowsHitTesting(!model.isCapturing)
                         .animation(nil, value: model.camera.macroControlVisible)
                 }
             }
@@ -428,8 +409,9 @@ struct CameraView: View {
             ForEach(model.camera.lensStops) { stop in
                 let on = abs(model.camera.currentZoom - stop.factor) < 0.08
                 Button {
+                    guard !on else { return }
                     model.camera.setZoom(stop.factor)
-                    Haptics.shared.chrome()
+                    Haptics.shared.tick()
                 } label: {
                     VStack(spacing: 1) {
                         Text(stop.zoomLabel)
@@ -444,13 +426,14 @@ struct CameraView: View {
                           Capsule()
                               .fill(on ? Color(white: 0.88) : Color.black.opacity(0.46))
                               .overlay(Capsule().stroke(Color.white.opacity(on ? 0 : 0.22), lineWidth: 0.6))
+                              .metalHighlight(Capsule().inset(by: 0.75), opacity: on ? 0.52 : 0.30)
                       }
                   }
                   .buttonStyle(.plain)
             }
             if model.camera.macroControlVisible {
                 Button {
-                    model.camera.toggleMacroControl()
+                    model.setAutoMacro(!model.autoMacro)
                     Haptics.shared.chrome()
                 } label: {
                     Image(systemName: model.camera.macroLocked ? "camera.macro.slash" : "camera.macro")
@@ -470,6 +453,7 @@ struct CameraView: View {
                                         : Color(red: 1, green: 0.84, blue: 0.18).opacity(0.7),
                                     lineWidth: 0.6
                                 ))
+                                .metalHighlight(Capsule(), opacity: 0.34)
                         }
                 }
                 .buttonStyle(.plain)
@@ -523,15 +507,20 @@ struct CameraView: View {
                         RoundedRectangle(cornerRadius: HalfRadius.latch, style: .continuous)
                             .stroke(Color.white.opacity(0.28), lineWidth: 0.6)
                     )
+                    .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.latch), opacity: 0.43)
                     .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
             )
             .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L("设置"))
+            .accessibilityValue(title)
+            .accessibilityAddTraits(.isButton)
             .onTapGesture {
                 guard !extraLocked else { return }
                 withAnimation(.easeOut(duration: 0.28)) {
                     model.showSettings = true
                 }
-                Soundboard.shared.play("back")
+                Soundboard.shared.play("back", rate: 1.16)
                 Haptics.shared.latch()
             }
     }
@@ -549,17 +538,14 @@ struct CameraView: View {
                 .rotationEffect(.degrees(-90))
             RewindKnobView(
                 enabled: active,
-                onTick: { speed in
-                    Soundboard.shared.play("tick")
-                    Haptics.shared.tooth(speed: speed)
-                },
                 onProgress: { p in
                     rewindProgress = p
                 },
                 onComplete: { finishRewind() }
             )
             .frame(width: 40, height: 40)
-            if active, rewindProgress < 0.02, showFirstRollMask || !model.hasSeenRewindHint {
+            .metalHighlight(Circle().inset(by: 2), lineWidth: 2, opacity: 0.50)
+            if active, rewindProgress < 0.02, showFirstRollMask || !model.hasSeenRewindHint || rewindHint {
                 WinderCoachMark(diameter: 54)
                     .allowsHitTesting(false)
             }
@@ -567,13 +553,19 @@ struct CameraView: View {
         .frame(width: 54, height: 54)
         .background(holeAnchor(.rewind))
         .frame(width: 56, height: 56, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("转动倒片"))
+        .accessibilityValue(Text(rewindProgress, format: .percent.precision(.fractionLength(0))))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if active { finishRewind() } }
+        .accessibilityHidden(!active)
     }
 
     private func finishRewind() {
-        Soundboard.shared.stop("rewind")
-        Haptics.shared.grainStop(fade: false)
-        Haptics.shared.thud()
-        Haptics.shared.swell()
+        guard needsRewind else { return }
+        rewindHint = false
+        Soundboard.shared.fadeOut("rewind")
+        Haptics.shared.rewindComplete()
         counterKick = 1
         rewindDoneFlash = true
         withAnimation(.spring(response: 0.22, dampingFraction: 0.86)) { counterKick = 0 }
@@ -589,9 +581,7 @@ struct CameraView: View {
 
     private var flashLamp: some View {
         Button {
-            model.flashOn.toggle()
-            model.camera.setFlash(model.flashOn)
-            model.applyFeel()
+            model.toggleFlash()
             model.markFlashHint()
             Haptics.shared.chrome()
         } label: {
@@ -615,6 +605,7 @@ struct CameraView: View {
                         lineWidth: 1.6
                     )
                     .frame(width: 30, height: 30)
+                    .metalHighlight(Circle(), lineWidth: 1.6, opacity: 0.48)
                 Circle()
                     .fill(
                         RadialGradient(
@@ -632,9 +623,11 @@ struct CameraView: View {
         }
         .buttonStyle(.plain)
         .opacity(extraLocked ? 0.45 : 1)
-        .allowsHitTesting(!extraLocked && guideAllowsTouch(.flash))
+        .allowsHitTesting(!model.isCapturing && !extraLocked && guideAllowsTouch(.flash))
         .background(holeAnchor(.flash))
-        .modifier(PulseScaleModifier(amount: 1.08, active: shouldShowFlashCoach, repeats: true))
+        .accessibilityLabel(L("补光"))
+        .accessibilityValue(model.flashOn ? L("开") : L("关"))
+        .modifier(PulseScaleModifier(amount: 1.06, active: shouldShowFlashCoach, pulses: 2))
     }
 
     private var counterRow: some View {
@@ -647,6 +640,10 @@ struct CameraView: View {
             Text(String(format: "%+.1f EV", ev))
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(Color(white: 0.62))
+                .onTapGesture {
+                    if !extraLocked && !model.isCapturing && ev != 0 { resetEV() }
+                }
+                .accessibilityHint(L("曝光归零"))
         }
     }
 
@@ -668,6 +665,7 @@ struct CameraView: View {
                 RoundedRectangle(cornerRadius: 3)
                     .stroke(Color(white: 0.38), lineWidth: 0.8)
                     .frame(width: 36, height: 38)
+                    .metalHighlight(RoundedRectangle(cornerRadius: 3), opacity: 0.34)
                 if filled {
                     RoundedRectangle(cornerRadius: 1)
                         .fill(
@@ -695,8 +693,9 @@ struct CameraView: View {
         .buttonStyle(.plain)
         .opacity(locked ? 0.45 : 1)
         .allowsHitTesting(!locked && guideAllowsTouch(.darkbox))
+        .accessibilityLabel(L("暗盒"))
         .background(holeAnchor(.darkbox))
-        .modifier(PulseScaleModifier(amount: 1.08, active: tutorialHole == .darkbox, repeats: true))
+        .modifier(PulseScaleModifier(amount: 1.06, active: tutorialHole == .darkbox))
     }
 
     private var albumWindow: some View {
@@ -717,6 +716,7 @@ struct CameraView: View {
                 RoundedRectangle(cornerRadius: 3)
                     .stroke(Color(white: 0.38), lineWidth: 0.8)
                     .frame(width: 36, height: 38)
+                    .metalHighlight(RoundedRectangle(cornerRadius: 3), opacity: 0.34)
                 HStack(spacing: 1) {
                     ForEach(0..<3, id: \.self) { _ in
                         Rectangle()
@@ -729,6 +729,7 @@ struct CameraView: View {
         .buttonStyle(.plain)
         .opacity(locked ? 0.45 : 1)
         .allowsHitTesting(!locked && guideAllowsTouch())
+        .accessibilityLabel(L("相册"))
     }
 
     private var counter: some View {
@@ -760,9 +761,12 @@ struct CameraView: View {
             RoundedRectangle(cornerRadius: 3)
                 .stroke(Color(white: 0.38), lineWidth: 1)
         )
+        .metalHighlight(RoundedRectangle(cornerRadius: 3), opacity: 0.32)
         .shadow(color: .black.opacity(0.4), radius: 3, y: 1)
-        .offset(y: counterKick * -5)
-        .scaleEffect(x: 1, y: 1 - counterKick * 0.08)
+        .offset(y: reduceMotion ? 0 : counterKick * -4)
+        .scaleEffect(x: 1, y: reduceMotion ? 1 : 1 - counterKick * 0.08)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.counterText + " / " + (cap ?? "–"))
     }
 
     private var bottomBar: some View {
@@ -792,27 +796,10 @@ struct CameraView: View {
             ZStack {
                 WinderView(
                     enabled: model.currentRoll?.canWind == true && !model.isCapturing,
-                    onTick: { speed in
-                        Soundboard.shared.play("tick")
-                        Haptics.shared.tooth(speed: speed)
-                    },
-                    onAdvanced: {
-                        model.wind()
-                        counterKick = 1
-                        withAnimation(.spring(response: 0.22, dampingFraction: 0.86)) { counterKick = 0 }
-                        var reset = Transaction()
-                        reset.disablesAnimations = true
-                        withTransaction(reset) { trail = 0 }
-                        withAnimation(.linear(duration: 0.08)) { trail = 1 }
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(80))
-                            var t = Transaction()
-                            t.disablesAnimations = true
-                            withTransaction(t) { trail = 0 }
-                        }
-                    }
+                    onAdvanced: advanceFilm
                 )
                 .frame(width: 88, height: 88)
+                .metalHighlight(Circle().inset(by: 2.5), lineWidth: 2.5, opacity: 0.55)
                 .opacity(needsWind ? 1 : (model.currentRoll == nil ? 0.28 : 0.42))
                 if shouldShowWinderCoach {
                     WinderCoachMark(diameter: 86)
@@ -822,7 +809,26 @@ struct CameraView: View {
             .frame(width: 88, height: 88)
             .background(holeAnchor(.wind))
             .allowsHitTesting(guideAllowsTouch(.wind))
-            .modifier(PulseScaleModifier(amount: 1.06, active: shouldShowWinderCoach, repeats: true))
+            .modifier(PulseScaleModifier(amount: 1.06, active: shouldShowWinderCoach))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L("转过片轮"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { advanceFilm() }
+            .accessibilityHidden(!needsWind)
+        }
+    }
+
+    private func advanceFilm() {
+        guard needsWind else { return }
+        model.wind()
+        guard !reduceMotion else { return }
+        counterKick = 1
+        withAnimation(.spring(response: 0.18, dampingFraction: 0.86)) { counterKick = 0 }
+        trail = 0
+        withAnimation(.linear(duration: 0.08)) { trail = 1 }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            trail = 0
         }
     }
 
@@ -830,7 +836,11 @@ struct CameraView: View {
         let empty = model.currentRoll == nil
         let hideUnload = model.tutorialLocked && !empty
         return Button {
-            if empty {
+            if needsRewind {
+                rewindHint = true
+                Haptics.shared.tick()
+                UIAccessibility.post(notification: .announcement, argument: L("已拍满 · 转动左上倒片钮"))
+            } else if empty {
                 openLoaderIfAllowed()
                 Haptics.shared.latch()
             } else if !hideUnload, model.currentRoll?.state == .shooting {
@@ -845,11 +855,13 @@ struct CameraView: View {
                 RoundedRectangle(cornerRadius: HalfRadius.plate, style: .continuous)
                     .stroke(HalfColor.strokeBright.opacity(0.7), lineWidth: HalfColor.hairline)
                     .frame(width: 64, height: 28)
+                    .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.plate), opacity: 0.39)
                 HStack(spacing: 8) {
                     Capsule()
                         .fill(HalfChrome.latchFill)
                         .frame(width: 20, height: 7)
                         .overlay(Capsule().stroke(Color.white.opacity(0.3), lineWidth: 0.5))
+                        .metalHighlight(Capsule(), lineWidth: 1)
                         .rotationEffect(.degrees(empty ? -32 : 0), anchor: .leading)
                     Text(empty ? L("装卷") : (hideUnload ? L("已装卷") : L("卸卷")))
                         .font(HalfType.mono(10, weight: .semibold))
@@ -858,10 +870,11 @@ struct CameraView: View {
             }
         }
         .buttonStyle(.plain)
+        .disabled(model.isCapturing)
         .frame(width: 72, height: 32)
         .modifier(PulseScaleModifier(amount: 1.04, active: empty && !model.tutorialInProgress, repeats: extraLocked))
         .opacity(hideUnload ? 0.55 : 1)
-        .allowsHitTesting((empty || !hideUnload) && guideAllowsTouch(.load))
+        .allowsHitTesting(needsRewind ? guideAllowsTouch(.rewind) : (empty || !hideUnload) && guideAllowsTouch(.load))
         .background(holeAnchor(.load))
     }
 
@@ -895,6 +908,7 @@ struct CameraView: View {
                     lineWidth: 3.5
                 )
                 .frame(width: 76, height: 76)
+                .metalHighlight(Circle(), lineWidth: 3.5, opacity: 0.48)
             Group {
                 if model.currentRoll?.canShoot == true {
                     Circle().fill(HalfChrome.enamelFill)
@@ -903,14 +917,15 @@ struct CameraView: View {
                 }
             }
             .frame(width: 58, height: 58)
+            .opacity(model.camera.readyToShoot || model.isCapturing || !needsShoot ? 1 : 0.65)
             .scaleEffect(shutterDown || model.isCapturing ? 0.9 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: shutterDown ? 0.07 : 0.12), value: shutterDown)
             ShutterHitView(
+                allowEV: !extraLocked && model.currentRoll != nil && !needsRewind,
                 onDown: {
                     shutterDown = true
                 },
-                onPress: {
-                    Task { await pressShutter() }
-                },
+                onPress: pressShutter,
                 onRelease: {
                     if !model.isCapturing { shutterDown = false }
                 },
@@ -927,34 +942,38 @@ struct CameraView: View {
                     next = min(2, max(-2, next))
                     if abs(next) < 0.12 { next = 0 }
                     let tick = Int((next * 3).rounded())
-                    if tick != lastEVTick {
-                        lastEVTick = tick
-                        Haptics.shared.detent(zero: next == 0)
-                    }
-                    ev = next
-                    model.setEV(ev, dragging: true)
+                    guard tick != lastEVTick else { return }
+                    lastEVTick = tick
+                    Haptics.shared.detent(zero: next == 0)
+                    model.setEV(next)
                 },
                 onEVEnded: {
                     guard draggingEV else { return }
                     draggingEV = false
                     model.markEVHint()
-                    if abs(ev) < 0.12 { ev = 0 }
-                    model.setEV(ev, dragging: false)
                 },
-                onResetEV: {
-                    ev = 0
-                    model.setEV(0)
-                    Haptics.shared.detent(zero: true)
-                }
+                canResetEV: { !extraLocked && ev != 0 && model.currentRoll?.canShoot != true },
+                onResetEV: resetEV
             )
             .frame(width: 76, height: 76)
             .allowsHitTesting(!model.isCapturing)
         }
         .background(holeAnchor(.shutter, .ev))
-        .modifier(PulseScaleModifier(amount: 1.08, active: shouldShowShutterCoach, repeats: true))
+        .modifier(PulseScaleModifier(amount: 1.06, active: shouldShowShutterCoach))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("按下快门"))
+        .accessibilityValue(L("第 \((model.currentRoll?.shotCount ?? 0) + 1) 格 · 可拍"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { if needsShoot { pressShutter(trace: PerformanceTrace.makeID()) } }
+        .accessibilityHidden(!needsShoot)
     }
 
-    private func pressShutter() async {
+    private func resetEV() {
+        model.setEV(0)
+        Haptics.shared.detent(zero: true)
+    }
+
+    private func pressShutter(trace: OSSignpostID) {
         guard !model.isCapturing else { return }
         guard let roll = model.currentRoll, roll.canShoot else {
             Soundboard.shared.play("empty")
@@ -968,44 +987,62 @@ struct CameraView: View {
             return
         }
         model.isCapturing = true
-        Soundboard.shared.play("shutter")
-        Haptics.shared.shutter()
+        saving = false
+        cameraBusy = false
+        model.camera.capture(trace: trace, onRejected: {
+            model.isCapturing = false
+            shutterDown = false
+            cameraBusy = true
+        }, onExposureBegan: {
+            var hard = Transaction()
+            hard.disablesAnimations = true
+            withTransaction(hard) { curtain = 1 }
+        }, onExposureEnded: {
+            openCurtain()
+            saving = true
+            Soundboard.shared.play("shutter")
+            Haptics.shared.shutter()
+        }, completion: { data in
+            openCurtain()
+            Task { await finishShutter(data, roll: roll, trace: trace) }
+        })
+    }
+
+    private func openCurtain() {
+        guard curtain > 0.001 else { return }
+        withAnimation(.easeOut(duration: 0.1)) { curtain = 0 }
+    }
+
+    private func finishShutter(_ data: Data?, roll: Roll, trace: OSSignpostID) async {
         let showBlack = !model.hasSeenBlackHint
         let willFill = roll.shotCount + 1 >= roll.capacity
-        var hard = Transaction()
-        hard.disablesAnimations = true
-        withTransaction(hard) {
-            curtain = 1
-            shutterDown = true
-        }
         var shotSaved = false
-        if let data = await model.camera.capture(onCommitted: {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(80))
-                withAnimation(.easeOut(duration: 0.1)) { curtain = 0 }
-            }
-        }), await model.commitShot(data, rollId: roll.id) {
+        if let data, await model.commitShot(data, rollId: roll.id) {
             shotSaved = true
             var kick = Transaction()
             kick.disablesAnimations = true
             withTransaction(kick) { counterKick = 1 }
             withAnimation(.spring(response: 0.22, dampingFraction: 0.86)) { counterKick = 0 }
-            if model.hasCompletedOnboarding, !showSecondRollMask {
+            if model.hasCompletedOnboarding {
                 model.markFlashHint()
                 model.markManualHint()
                 model.markEVHint()
             }
         } else {
-            model.reportCaptureFailure()
-        }
-        if curtain > 0.001 {
-            withAnimation(.easeOut(duration: 0.1)) { curtain = 0 }
+            if data != nil { PerformanceTrace.event("ShutterSaveFailed", id: trace) }
+            captureFailed = true
+            Haptics.shared.failure()
         }
         if willFill && shotSaved {
             Haptics.shared.detent()
         }
         model.isCapturing = false
+        saving = false
+        slowSave = false
         shutterDown = false
+        if shotSaved {
+            PerformanceTrace.event("ShutterRollUpdated", id: trace)
+        }
         if showBlack && shotSaved {
             blackHintFlash = true
             model.markBlackHint()
@@ -1031,6 +1068,7 @@ struct CameraView: View {
                 Capsule()
                     .stroke(Color(white: 0.32), lineWidth: 0.8)
                     .frame(width: 72, height: 32)
+                    .metalHighlight(Capsule(), opacity: 0.34)
                 HStack(spacing: 0) {
                     Text("A")
                         .frame(width: 30)
@@ -1050,15 +1088,18 @@ struct CameraView: View {
                     )
                     .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.5))
                     .frame(width: 24, height: 24)
+                    .metalHighlight(Capsule())
                     .offset(x: model.manualMode ? 16 : -16)
             }
             .frame(width: 72, height: 32)
         }
         .buttonStyle(.plain)
         .opacity(extraLocked ? 0.45 : 1)
-        .allowsHitTesting(!extraLocked && guideAllowsTouch(.manual))
+        .allowsHitTesting(!model.isCapturing && !extraLocked && guideAllowsTouch(.manual))
         .background(holeAnchor(.manual))
-        .modifier(PulseScaleModifier(amount: 1.06, active: shouldShowManualCoach, repeats: true))
+        .modifier(PulseScaleModifier(amount: 1.06, active: shouldShowManualCoach, pulses: 2))
+        .accessibilityLabel(Text(verbatim: "A / M"))
+        .accessibilityValue(model.manualMode ? "M" : "A")
     }
 
     private var exposureStrip: some View {
@@ -1157,6 +1198,7 @@ struct CameraView: View {
                     Capsule()
                         .fill(Color.white.opacity(model.focusAuto ? 0.25 : 0.7))
                         .frame(width: 10, height: 16)
+                        .metalHighlight(Capsule(), lineWidth: 1, opacity: model.focusAuto ? 0.16 : 0.44)
                         .offset(x: CGFloat(model.focusLens) * track)
                     ForEach(Array(ticks.enumerated()), id: \.offset) { _, tick in
                         Rectangle()
@@ -1186,13 +1228,15 @@ struct CameraView: View {
         .frame(height: 28)
     }
 
-    private func holeAnchor(_ holes: TutorialHole...) -> some View {
-        GeometryReader { geo in
-            let frame = geo.frame(in: .named("cameraBody"))
-            Color.clear.preference(
-                key: HoleFrameKey.self,
-                value: Dictionary(uniqueKeysWithValues: holes.map { ($0, [frame]) })
-            )
+    @ViewBuilder private func holeAnchor(_ holes: TutorialHole...) -> some View {
+        if showFirstRollMask {
+            GeometryReader { geo in
+                let frame = geo.frame(in: .named("cameraBody"))
+                Color.clear.preference(
+                    key: HoleFrameKey.self,
+                    value: Dictionary(uniqueKeysWithValues: holes.map { ($0, [frame]) })
+                )
+            }
         }
     }
 
@@ -1228,6 +1272,7 @@ struct DialRing: View {
                                                 )
                                             )
                                             .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.5))
+                                            .metalHighlight(Capsule(), opacity: 0.38)
                                     }
                                 }
                         }
@@ -1241,10 +1286,11 @@ struct DialRing: View {
                 Capsule()
                     .fill(Color.black.opacity(0.45))
                     .overlay(Capsule().stroke(Color(white: 0.32), lineWidth: 0.8))
+                    .metalHighlight(Capsule(), opacity: 0.26)
             )
             .onAppear { if selected >= 0 { proxy.scrollTo(selected, anchor: .center) } }
             .onChange(of: selected) { _, v in
-                if v >= 0 { withAnimation(.easeOut(duration: 0.18)) { proxy.scrollTo(v, anchor: .center) } }
+                if v >= 0 { proxy.scrollTo(v) }
             }
         }
     }
@@ -1277,7 +1323,7 @@ struct WinderCoachMark: View {
         .rotationEffect(.degrees(spin ? 360 : 0))
         .onAppear {
             guard !Haptics.reduceMotion else { return }
-            withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) {
+            withAnimation(.linear(duration: 1.4).repeatCount(2, autoreverses: false)) {
                 spin = true
             }
         }
@@ -1299,7 +1345,7 @@ struct EvCoachMark: View {
         .offset(y: lift ? -5 : 2)
         .onAppear {
             guard !Haptics.reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) {
+            withAnimation(.easeInOut(duration: 0.7).repeatCount(4, autoreverses: true)) {
                 lift = true
             }
         }
@@ -1450,7 +1496,7 @@ struct PulseScaleModifier: ViewModifier {
         guard active, task == nil else { return }
         if Haptics.reduceMotion { return }
         task = Task { @MainActor in
-            let count = repeats ? Int.max : pulses
+            let count = repeats ? 3 : pulses
             for _ in 0..<count {
                 if Task.isCancelled { return }
                 withAnimation(.easeInOut(duration: 0.45)) { on = true }

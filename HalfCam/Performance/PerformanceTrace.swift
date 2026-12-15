@@ -15,6 +15,18 @@ enum PerformanceTrace {
         poster.endInterval(name, state)
     }
 
+    static func makeID() -> OSSignpostID {
+        poster.makeSignpostID()
+    }
+
+    static func event(_ name: StaticString, id: OSSignpostID) {
+        poster.emitEvent(name, id: id)
+    }
+
+    static func shutterSensorOffset(_ milliseconds: Double, id: OSSignpostID) {
+        poster.emitEvent("ShutterSensorTime", id: id, "from_touch_up_ms=\(milliseconds, privacy: .public)")
+    }
+
     static func measure<Value>(_ name: StaticString, _ work: () throws -> Value) rethrows -> Value {
         let state = begin(name)
         defer { end(name, state) }

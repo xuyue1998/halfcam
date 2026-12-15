@@ -24,11 +24,11 @@ class CrashSafetyChecks(unittest.TestCase):
         self.assertIn("format.scale = 1", renderer)
         self.assertIn("format.opaque = true", renderer)
         self.assertIn("format.preferredRange = .standard", renderer)
-        for name in ("stitch", "strip"):
-            body = method(source, name)
-            self.assertIn("exportRenderer(size: canvas)", body)
-            self.assertNotIn("UIGraphicsImageRenderer(size:", body)
-        self.assertIn("autoreleasepool {", method(source, "composeJPEG"))
+        self.assertIn("exportRenderer(size: canvas)", method(source, "stitch"))
+        strip = method(source, "makeStripJPEG")
+        self.assertIn("width: width, height: height, bitsPerComponent: 8", strip)
+        self.assertIn("UIImage(cgImage: image).draw(in: rect)", strip)
+        self.assertIn("autoreleasepool {", method(source, "compose"))
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("clang"), "macOS clang required")
     def test_native_aperture_invocation(self):

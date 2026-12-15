@@ -1,37 +1,36 @@
+import OSLog
 import SwiftUI
 import UIKit
 
 struct WinderView: UIViewRepresentable {
     var enabled: Bool
-    var onTick: (CGFloat) -> Void
     var onAdvanced: () -> Void
 
     func makeUIView(context: Context) -> WinderKnob {
         let view = WinderKnob()
-        view.onTick = onTick
         view.onAdvanced = onAdvanced
         view.isKnobEnabled = enabled
         return view
     }
 
     func updateUIView(_ uiView: WinderKnob, context: Context) {
-        uiView.onTick = onTick
         uiView.onAdvanced = onAdvanced
         uiView.isKnobEnabled = enabled
     }
 }
 
 final class WinderKnob: UIView {
-    var onTick: ((CGFloat) -> Void)?
     var onAdvanced: (() -> Void)?
     var isKnobEnabled = true {
         didSet {
-            if oldValue && !isKnobEnabled {
+            guard oldValue != isKnobEnabled else { return }
+            if !isKnobEnabled {
                 speed = 0
                 accumulated = 0
                 springing = false
             }
             pin.backgroundColor = (isKnobEnabled ? UIColor(red: 0.72, green: 0.12, blue: 0.14, alpha: 1) : UIColor(white: 0.22, alpha: 1)).cgColor
+            updateDisplayLink()
         }
     }
 
@@ -116,12 +115,24 @@ final class WinderKnob: UIView {
             l.add(to: .main, forMode: .common)
             link = l
             lastStamp = CACurrentMediaTime()
+            updateDisplayLink()
         }
     }
 
     deinit { link?.invalidate() }
 
+    private func updateDisplayLink() {
+        guard let link else { return }
+        let returning = isKnobEnabled && accumulated > 0.002 && accumulated < threshold
+        let moving = !panning && (springing || abs(speed) > 0.002 || returning)
+        let needsFrame = moving || flash.opacity > 0.02
+        guard link.isPaused == needsFrame else { return }
+        if needsFrame { lastStamp = CACurrentMediaTime() }
+        link.isPaused = !needsFrame
+    }
+
     @objc private func handlePan(_ g: UIPanGestureRecognizer) {
+        defer { updateDisplayLink() }
         if g.state == .ended || g.state == .cancelled || g.state == .failed {
             panning = false
         }
@@ -166,8 +177,9 @@ final class WinderKnob: UIView {
     }
 
     @objc private func step(_ link: CADisplayLink) {
+        defer { updateDisplayLink() }
         let now = link.timestamp
-        let dt = CGFloat(min(0.024, now - lastStamp))
+        let dt = CGFloat(min(0.024, max(0, now - lastStamp)))
         lastStamp = now
         if flash.opacity > 0.02 {
             CATransaction.begin()
@@ -199,7 +211,8 @@ final class WinderKnob: UIView {
                 tryAdvance()
                 if !isKnobEnabled { return }
             }
-            speed *= exp(-friction * dt)
+            let resistance = 1 + max(0, accumulated / threshold - 0.8) * 2
+            speed *= exp(-friction * resistance * dt)
             if abs(speed) < 0.01 { speed = 0 }
             if isKnobEnabled { checkTeeth() }
             applyAngle()
@@ -213,7 +226,7 @@ final class WinderKnob: UIView {
         let tooth = Int((angle / (2 * .pi) * CGFloat(teeth)).rounded(.down))
         if tooth != lastTooth {
             lastTooth = tooth
-            if isKnobEnabled { onTick?(abs(speed)) }
+            if isKnobEnabled { Soundboard.shared.tooth(speed: abs(speed), load: accumulated / threshold) }
         }
     }
 
@@ -227,7 +240,7 @@ final class WinderKnob: UIView {
         isKnobEnabled = false
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        flash.opacity = 0.28
+        flash.opacity = Haptics.reduceMotion ? 0 : 0.20
         CATransaction.commit()
         applyAngle()
         onAdvanced?()
@@ -293,13 +306,11 @@ final class WinderKnob: UIView {
 
 struct RewindKnobView: UIViewRepresentable {
     var enabled: Bool
-    var onTick: (CGFloat) -> Void
     var onProgress: (CGFloat) -> Void
     var onComplete: () -> Void
 
     func makeUIView(context: Context) -> RewindKnob {
         let view = RewindKnob()
-        view.onTick = onTick
         view.onProgress = onProgress
         view.onComplete = onComplete
         view.isKnobEnabled = enabled
@@ -307,7 +318,6 @@ struct RewindKnobView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: RewindKnob, context: Context) {
-        uiView.onTick = onTick
         uiView.onProgress = onProgress
         uiView.onComplete = onComplete
         uiView.isKnobEnabled = enabled
@@ -315,20 +325,20 @@ struct RewindKnobView: UIViewRepresentable {
 }
 
 final class RewindKnob: UIView {
-    var onTick: ((CGFloat) -> Void)?
     var onProgress: ((CGFloat) -> Void)?
     var onComplete: (() -> Void)?
     var isKnobEnabled = false {
         didSet {
+            guard oldValue != isKnobEnabled else { return }
             if !isKnobEnabled {
                 accumulated = 0
                 speed = 0
-                sounding = false
-                Soundboard.shared.stop("rewind")
-                Haptics.shared.grainStop(fade: true)
+                panning = false
+                Soundboard.shared.fadeOut("rewind")
             }
             pin.backgroundColor = (isKnobEnabled ? UIColor(red: 0.72, green: 0.12, blue: 0.14, alpha: 1) : UIColor(white: 0.22, alpha: 1)).cgColor
             alpha = 1
+            updateDisplayLink()
         }
     }
 
@@ -341,7 +351,6 @@ final class RewindKnob: UIView {
     private var lastPanTime: CFTimeInterval = 0
     private var panning = false
     private var lastTooth = 0
-    private var sounding = false
     private var link: CADisplayLink?
     private var lastStamp: CFTimeInterval = 0
     private let teeth = 12
@@ -358,7 +367,7 @@ final class RewindKnob: UIView {
         layer.addSublayer(disc)
         pin.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         pin.cornerRadius = 4
-        pin.backgroundColor = UIColor(white: 0.22, alpha: 1).cgColor
+        pin.backgroundColor = UIColor(white: 0.88, alpha: 1).cgColor
         disc.addSublayer(pin)
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
         pan.maximumNumberOfTouches = 1
@@ -397,13 +406,23 @@ final class RewindKnob: UIView {
             l.add(to: .main, forMode: .common)
             link = l
             lastStamp = CACurrentMediaTime()
+            updateDisplayLink()
         }
     }
 
     deinit { link?.invalidate() }
 
+    private func updateDisplayLink() {
+        guard let link else { return }
+        let needsFrame = isKnobEnabled && !panning && accumulated < threshold && speed > 0.4
+        guard link.isPaused == needsFrame else { return }
+        if needsFrame { lastStamp = CACurrentMediaTime() }
+        link.isPaused = !needsFrame
+    }
+
     @objc private func handlePan(_ g: UIPanGestureRecognizer) {
         guard isKnobEnabled else { return }
+        defer { updateDisplayLink() }
         let p = g.location(in: self)
         let c = CGPoint(x: bounds.midX, y: bounds.midY)
         let dist = hypot(p.x - c.x, p.y - c.y)
@@ -414,11 +433,6 @@ final class RewindKnob: UIView {
             lastPoint = p
             lastPanTime = now
             speed = 0
-            if !sounding {
-                sounding = true
-                Soundboard.shared.play("rewind")
-                Haptics.shared.grainStart(duration: 2.4)
-            }
         case .changed:
             if dist < dead {
                 lastPoint = p
@@ -432,6 +446,7 @@ final class RewindKnob: UIView {
                 angle += signed
                 accumulated += signed
                 speed = signed / dt
+                Soundboard.shared.followRewind(speed: speed)
                 onProgress?(min(1, accumulated / threshold))
                 checkTeeth()
                 applyAngle()
@@ -441,17 +456,14 @@ final class RewindKnob: UIView {
             }
         default:
             panning = false
-            if accumulated < threshold {
-                sounding = false
-                Soundboard.shared.stop("rewind")
-                Haptics.shared.grainStop()
-            }
+            if now - lastPanTime > 0.08 || g.state != .ended { speed = 0 }
         }
     }
 
     @objc private func step(_ link: CADisplayLink) {
+        defer { updateDisplayLink() }
         let now = link.timestamp
-        let dt = CGFloat(min(0.024, now - lastStamp))
+        let dt = CGFloat(min(0.024, max(0, now - lastStamp)))
         lastStamp = now
         guard !panning, isKnobEnabled else { return }
         if accumulated >= threshold { return }
@@ -460,21 +472,11 @@ final class RewindKnob: UIView {
             angle += da
             accumulated += da
             speed *= exp(-2.4 * dt)
+            Soundboard.shared.followRewind(speed: speed)
             onProgress?(min(1, accumulated / threshold))
             checkTeeth()
             applyAngle()
             tryComplete()
-        } else if accumulated > 0.002 {
-            let next = accumulated * exp(-7.5 * dt)
-            let da = next - accumulated
-            accumulated = next
-            angle += da
-            if accumulated < 0.01 {
-                accumulated = 0
-                speed = 0
-            }
-            onProgress?(min(1, accumulated / threshold))
-            applyAngle()
         }
     }
 
@@ -482,14 +484,13 @@ final class RewindKnob: UIView {
         let tooth = Int((angle / (2 * .pi) * CGFloat(teeth)).rounded(.down))
         if tooth != lastTooth {
             lastTooth = tooth
-            onTick?(max(speed, 1))
+            if accumulated < threshold { Soundboard.shared.tooth(speed: max(speed, 1)) }
         }
     }
 
     private func tryComplete() {
         guard isKnobEnabled, accumulated >= threshold else { return }
         isKnobEnabled = false
-        sounding = false
         applyAngle()
         onProgress?(1)
         onComplete?()
@@ -548,47 +549,60 @@ enum WinderKnobDelta {
 }
 
 struct ShutterHitView: UIViewRepresentable {
+    var allowEV: Bool
     var onDown: () -> Void
-    var onPress: () -> Void
+    var onPress: (OSSignpostID) -> Void
     var onRelease: () -> Void
     var onEVChanged: (CGFloat) -> Void
     var onEVEnded: () -> Void
+    var canResetEV: () -> Bool
     var onResetEV: () -> Void
 
     func makeUIView(context: Context) -> ShutterHit {
         let view = ShutterHit()
+        view.allowEV = allowEV
         view.onDown = onDown
         view.onPress = onPress
         view.onRelease = onRelease
         view.onEVChanged = onEVChanged
         view.onEVEnded = onEVEnded
+        view.canResetEV = canResetEV
         view.onResetEV = onResetEV
         return view
     }
 
     func updateUIView(_ uiView: ShutterHit, context: Context) {
+        uiView.allowEV = allowEV
         uiView.onDown = onDown
         uiView.onPress = onPress
         uiView.onRelease = onRelease
         uiView.onEVChanged = onEVChanged
         uiView.onEVEnded = onEVEnded
+        uiView.canResetEV = canResetEV
         uiView.onResetEV = onResetEV
     }
 }
 
+enum ShutterGesture {
+    static func adjustsExposure(dx: CGFloat, dy: CGFloat) -> Bool {
+        abs(dy) >= 16 && abs(dy) >= abs(dx) * 1.6
+    }
+}
+
 final class ShutterHit: UIView {
+    var allowEV = true
     var onDown: (() -> Void)?
-    var onPress: (() -> Void)?
+    var onPress: ((OSSignpostID) -> Void)?
     var onRelease: (() -> Void)?
     var onEVChanged: ((CGFloat) -> Void)?
     var onEVEnded: (() -> Void)?
+    var canResetEV: (() -> Bool)?
     var onResetEV: (() -> Void)?
-    private var lastTap: CFTimeInterval = 0
-    private var down = false
+    private var lastTap: TimeInterval?
+    private var touchTrace: OSSignpostID?
     private var draggingEV = false
-    private var resetting = false
+    private var cancelled = false
     private var start: CGPoint = .zero
-    private var fired = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -601,62 +615,66 @@ final class ShutterHit: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesBegan(touches, with: event)
-        guard let touch = touches.first else { return }
-        down = true
+        guard touchTrace == nil, let touch = touches.first else { return }
         draggingEV = false
-        fired = false
-        resetting = false
+        cancelled = false
         start = touch.location(in: self)
-        let now = CACurrentMediaTime()
-        if now - lastTap < 0.28 {
-            resetting = true
-            down = false
-            lastTap = 0
-            onResetEV?()
-            return
-        }
-        lastTap = now
+        let trace = PerformanceTrace.makeID()
+        touchTrace = trace
+        PerformanceTrace.event("ShutterTouchDown", id: trace)
         onDown?()
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesMoved(touches, with: event)
-        guard down, !resetting, let touch = touches.first else { return }
+        guard touchTrace != nil, let touch = touches.first else { return }
         let p = touch.location(in: self)
         let dy = p.y - start.y
-        if !draggingEV, abs(dy) >= 10 {
+        let dx = p.x - start.x
+        guard !cancelled else { return }
+        if !draggingEV, allowEV, ShutterGesture.adjustsExposure(dx: dx, dy: dy) {
             draggingEV = true
         }
         if draggingEV {
-            onEVChanged?(dy)
+            onEVChanged?(dy - (dy > 0 ? 12 : -12))
+        } else if !bounds.contains(p) || abs(dx) > 32 {
+            cancelled = true
+            onRelease?()
         }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesEnded(touches, with: event)
-        finish(press: !draggingEV && down && !resetting)
+        let touch = touches.first
+        let inside = touch.map { bounds.contains($0.location(in: self)) } ?? false
+        finish(tapAt: inside && !cancelled ? touch?.timestamp : nil)
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesCancelled(touches, with: event)
-        finish(press: false)
+        finish(tapAt: nil)
     }
 
-    private func finish(press: Bool) {
-        if resetting {
-            resetting = false
-            down = false
-            draggingEV = false
-            return
-        }
-        if draggingEV {
-            onEVEnded?()
-        } else if press, !fired {
-            fired = true
-            onPress?()
-        }
-        if down { onRelease?() }
-        down = false
+    private func finish(tapAt: TimeInterval?) {
+        guard let trace = touchTrace else { return }
+        touchTrace = nil
+        let wasDragging = draggingEV
         draggingEV = false
+        if wasDragging {
+            lastTap = nil
+            onEVEnded?()
+        } else if let tapAt {
+            if let lastTap, tapAt >= lastTap, tapAt - lastTap < 0.28, canResetEV?() == true {
+                self.lastTap = nil
+                onResetEV?()
+            } else {
+                lastTap = tapAt
+                PerformanceTrace.event("ShutterTouchUp", id: trace)
+                onPress?(trace)
+            }
+        } else {
+            lastTap = nil
+        }
+        onRelease?()
     }
 }

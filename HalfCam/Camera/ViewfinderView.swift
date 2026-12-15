@@ -13,16 +13,17 @@ struct ViewfinderView: View {
     var onPermissionTap: (() -> Void)? = nil
     @State private var localFocus: CGPoint?
     @State private var focusOpacity: CGFloat = 0
+    @State private var preview = PreviewReference()
 
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                if session.hasCamera {
-                    PreviewLayerView(session: session, smear: trail)
-                        .id(ObjectIdentifier(session))
-                } else {
-                    SimulatorPreview()
-                }
+                #if targetEnvironment(simulator)
+                SimulatorPreview()
+                #else
+                PreviewLayerView(session: session, smear: trail, reference: preview)
+                    .id(ObjectIdentifier(session))
+                #endif
                 RadialGradient(
                     colors: [
                         Color.clear,
@@ -107,6 +108,18 @@ struct ViewfinderView: View {
             }
             .clipped()
             .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(cameraDenied ? L("打开相机权限") : (hasFilm ? L("取景对焦") : L("装卷")))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                if cameraDenied { onPermissionTap?() }
+                else if !hasFilm { onEmptyTap?() }
+                else if allowTapFocus {
+                    let center = CGPoint(x: 0.5, y: 0.5)
+                    session.focus(at: center, indicator: center)
+                    Haptics.shared.focus()
+                }
+            }
             .gesture(
                 SpatialTapGesture().onEnded { event in
                     if cameraDenied {
@@ -123,7 +136,8 @@ struct ViewfinderView: View {
                     let ny = min(1, max(0, event.location.y / geo.size.height))
                     let point = CGPoint(x: nx, y: ny)
                     localFocus = point
-                    session.focus(at: point)
+                    let devicePoint = preview.layer?.captureDevicePointConverted(fromLayerPoint: event.location) ?? point
+                    session.focus(at: devicePoint, indicator: point)
                     Haptics.shared.focus()
                     var hard = Transaction()
                     hard.disablesAnimations = true
@@ -141,9 +155,14 @@ struct ViewfinderView: View {
     }
 }
 
+final class PreviewReference {
+    weak var layer: AVCaptureVideoPreviewLayer?
+}
+
 struct PreviewLayerView: UIViewRepresentable {
     var session: CameraSession
     var smear: CGFloat = 0
+    let reference: PreviewReference
 
     func makeCoordinator() -> Coordinator { Coordinator(session: session) }
 
@@ -151,6 +170,16 @@ struct PreviewLayerView: UIViewRepresentable {
         let v = PreviewUIView()
         v.preview.videoGravity = .resizeAspectFill
         v.smear = smear
+        reference.layer = v.preview
+        context.coordinator.observation = v.preview.observe(\.isPreviewing, options: [.new]) { [weak session, weak reference] layer, _ in
+            DispatchQueue.main.async { [weak layer] in
+                guard let layer, reference?.layer === layer, let session else { return }
+                let live = layer.isPreviewing
+                guard session.previewing != live else { return }
+                session.previewing = live
+                if live { PerformanceTrace.event("CameraPreviewLive", id: PerformanceTrace.makeID()) }
+            }
+        }
         session.attachPreviewLayer(v.preview)
         return v
     }
@@ -162,11 +191,13 @@ struct PreviewLayerView: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ uiView: PreviewUIView, coordinator: Coordinator) {
+        coordinator.observation = nil
         coordinator.session.detachPreviewLayer(uiView.preview)
     }
 
     final class Coordinator {
         let session: CameraSession
+        var observation: NSKeyValueObservation?
 
         init(session: CameraSession) {
             self.session = session

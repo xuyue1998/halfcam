@@ -4,6 +4,9 @@
 #include <TargetConditionals.h>
 #include <stdlib.h>
 #include <string.h>
+#import <Metal/Metal.h>
+#include <os/lock.h>
+#include <stdatomic.h>
 
 #ifndef SPEKTRA_ENGINE
 
@@ -185,12 +188,59 @@ const char *spk_build_info(void) { return "halfcam-stub"; }
 
 #endif
 
+// This lock only serializes submission with scene changes, never full renders.
+static os_unfair_lock submission_lock = OS_UNFAIR_LOCK_INIT;
+static _Atomic uint64_t generation;
+static __weak id<MTLCommandBuffer> latest;
+static _Thread_local uint64_t work_generation;
+static _Thread_local int metal_error;
+static _Thread_local int last_status;
+
+void hc_spk_set_active(int active) {
+    os_unfair_lock_lock(&submission_lock);
+    if ((generation & 1) != !!active) ++generation;
+    id<MTLCommandBuffer> submitted = active ? nil : latest;
+    os_unfair_lock_unlock(&submission_lock);
+    if (submitted && submitted.status == MTLCommandBufferStatusCommitted) {
+        [submitted waitUntilScheduled];
+    }
+}
+
+uint64_t hc_spk_generation(void) { return generation; }
+int hc_spk_begin_work(uint64_t ticket) {
+    metal_error = last_status = 0;
+    work_generation = ticket;
+    return (ticket & 1) && generation == ticket;
+}
+
+// Called from the iOS Metal backend for every flush, including warm-up and solve.
+int hc_spk_commit(void *buffer) {
+    id<MTLCommandBuffer> command = (__bridge id<MTLCommandBuffer>)buffer;
+    os_unfair_lock_lock(&submission_lock);
+    int allowed = (work_generation & 1) && generation == work_generation;
+    if (allowed) {
+        [command commit];
+        latest = command;
+    }
+    os_unfair_lock_unlock(&submission_lock);
+    if (!allowed) metal_error = MTLCommandBufferErrorNotPermitted;
+    return allowed;
+}
+
+void hc_spk_note_metal_error(int code) { metal_error = code; }
+int hc_spk_metal_error(void) { return metal_error; }
+int hc_spk_status(void) { return last_status; }
+
+// Engine operations, including reset, are serialized by SpektraEngine.lock.
 static spk_engine *g_engine = NULL;
-static int g_tried = 0;
+
+void hc_spk_reset(void) {
+    if (g_engine) spk_engine_destroy(g_engine);
+    g_engine = NULL;
+}
 
 static spk_engine *engine_handle(const char *resources_dir, void *device) {
-    if (g_tried) return g_engine;
-    g_tried = 1;
+    if (g_engine) return g_engine;
     const char *dir = resources_dir && resources_dir[0] ? resources_dir : "engine";
     g_engine = spk_engine_create(dir, device);
     return g_engine;
@@ -204,6 +254,7 @@ int hc_spk_warm_up(const char *film_stock, const char *print_stock) {
     if (!g_engine) return -1;
     char *json = NULL;
     spk_status st = spk_warm_up(g_engine, film_stock, print_stock, &json);
+    last_status = st;
     if (json) spk_string_free(json);
     return st == SPK_OK ? 0 : -1;
 }
@@ -231,6 +282,7 @@ void *hc_spk_open(
     if (!session) return NULL;
     char *solved = NULL;
     spk_status st = spk_solve(session, "both", &solved);
+    last_status = st;
     if (solved) spk_string_free(solved);
     if (st != SPK_OK) {
         spk_session_release(session);
@@ -256,6 +308,7 @@ int hc_spk_reprint(
     spk_result *result = (spk_result *)calloc(1, sizeof(spk_result));
     if (!result) return -1;
     spk_status st = spk_reprint((spk_session *)session, tier, result);
+    last_status = st;
     if (st != SPK_OK || !result->rgba16 || !result->width || !result->height) {
         spk_result_free(result);
         free(result);

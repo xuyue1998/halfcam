@@ -1,4 +1,14 @@
 {
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
   "identifier" : "E05EB6D0-9D9A-4784-9655-9D71770AB574",
   "nonRenewingSubscriptions" : [
 
@@ -17,12 +27,12 @@
         {
           "description" : "不限装卷，每卷最多 72 格，每月赠 6 张加急券。一次性购买。",
           "displayName" : "买断",
-          "locale" : "zh_CN"
+          "locale" : "zh_Hans"
         },
         {
           "description" : "不限裝捲，每捲最多 72 格，每月贈 6 張加急券。一次性購買。",
           "displayName" : "買斷",
-          "locale" : "zh_TW"
+          "locale" : "zh_Hant"
         },
         {
           "description" : "本数無制限、1本最大72コマ。毎月お急ぎ券6枚。一度の購入で利用可能。",
@@ -52,12 +62,12 @@
         {
           "description" : "3 张加急券，每张可跳过一卷的等待时间。",
           "displayName" : "加急券 ×3",
-          "locale" : "zh_CN"
+          "locale" : "zh_Hans"
         },
         {
           "description" : "3 張加急券，每張可跳過一捲的等待時間。",
           "displayName" : "加急券 ×3",
-          "locale" : "zh_TW"
+          "locale" : "zh_Hant"
         },
         {
           "description" : "お急ぎ券3枚。1枚でフィルム1本の待ち時間をスキップ。",
@@ -77,14 +87,23 @@
   ],
   "settings" : {
     "_applicationInternalID" : "0",
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
     "_developerTeamID" : "",
+    "_disableDialogs" : false,
     "_failTransactionsEnabled" : false,
-    "_locale" : "zh_CN",
+    "_locale" : "zh_Hans",
+    "_renewalBillingIssuesEnabled" : false,
     "_storefront" : "CHN",
     "_storeKitErrors" : [
 
-    ]
+    ],
+    "_timeRate" : 0
   },
+  "subscriptionBundleGroups" : [
+
+  ],
   "subscriptionGroups" : [
     {
       "id" : "933D622A-B647-4149-9030-CE31E1E12543",
@@ -97,12 +116,12 @@
         {
           "description" : "HALF CAM 会员",
           "displayName" : "HALF CAM",
-          "locale" : "zh_CN"
+          "locale" : "zh_Hans"
         },
         {
           "description" : "HALF CAM 會員",
           "displayName" : "HALF CAM",
-          "locale" : "zh_TW"
+          "locale" : "zh_Hant"
         },
         {
           "description" : "HALF CAM メンバーシップ",
@@ -121,6 +140,15 @@
           "adHocOffers" : [
 
           ],
+          "billingPlans" : [
+            {
+              "billingPlanType" : "BILLED_UPFRONT",
+              "commitmentDisplayPrice" : "28.00",
+              "displayPrice" : "28.00",
+              "internalID" : "A96B734D",
+              "isEnabled" : true
+            }
+          ],
           "codeOffers" : [
 
           ],
@@ -128,7 +156,9 @@
           "familyShareable" : true,
           "groupNumber" : 1,
           "internalID" : "7240B3D2-B7A4-4973-99F4-61DF6EAF05C1",
-          "introductoryOffer" : null,
+          "introductoryOffers" : [
+
+          ],
           "localizations" : [
             {
               "description" : "9 rolls/month, up to 36 frames per roll.",
@@ -138,12 +168,12 @@
             {
               "description" : "每月 9 卷，每卷最多 36 格，每月赠 3 张加急券。按年自动续订。",
               "displayName" : "年卡",
-              "locale" : "zh_CN"
+              "locale" : "zh_Hans"
             },
             {
               "description" : "每月 9 捲，每捲最多 36 格，每月贈 3 張加急券。按年自動續訂。",
               "displayName" : "年卡",
-              "locale" : "zh_TW"
+              "locale" : "zh_Hant"
             },
             {
               "description" : "毎月9本、1本最大36コマ。毎月お急ぎ券3枚。1年ごとに自動更新。",
@@ -168,8 +198,11 @@
       ]
     }
   ],
+  "subscriptionSuiteGroups" : [
+
+  ],
   "version" : {
-    "major" : 4,
-    "minor" : 0
+    "major" : 6,
+    "minor" : 3
   }
 }

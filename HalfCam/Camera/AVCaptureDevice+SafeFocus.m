@@ -12,4 +12,15 @@
     }
 }
 
+- (BOOL)hc_setExposureDuration:(CMTime)duration
+                          ISO:(float)iso
+            completionHandler:(void (^)(CMTime syncTime))handler {
+    @try {
+        [self setExposureModeCustomWithDuration:duration ISO:iso completionHandler:handler];
+        return YES;
+    } @catch (NSException *exception) {
+        return NO;
+    }
+}
+
 @end

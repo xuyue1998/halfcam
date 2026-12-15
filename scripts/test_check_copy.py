@@ -43,6 +43,11 @@ class CopyChecks(unittest.TestCase):
     def test_meter_markings_are_exempt(self):
         self.assertFalse(check_copy.is_copy("ISO %lld", {}))
 
+    def test_brand_names_are_exempt(self):
+        for name in ("HALF CAM", "HALFCAM"):
+            with self.subTest(name=name):
+                self.assertFalse(check_copy.is_copy(name, {}))
+
     def test_reordered_placeholders_keep_argument_types(self):
         self.assertEqual(
             check_copy.placeholders("%lld · %@"),

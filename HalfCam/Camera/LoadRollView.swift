@@ -3,6 +3,7 @@ import SwiftUI
 struct LoadRollView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.metalLight) private var metalLight
     @State private var selected = "kodak_portra_400"
     @State private var grain: GrainLevel = .medium
     @State private var dateStamp = false
@@ -13,6 +14,7 @@ struct LoadRollView: View {
     @State private var inserting = false
     @State private var cassetteY: CGFloat = -80
     @State private var sampleIndex: Int? = nil
+    @State private var comparing = false
 
     private var film: FilmRecipe { FilmCatalog.recipe(id: selected) }
     private var groupFilms: [FilmRecipe] { FilmCatalog.films(in: group) }
@@ -29,11 +31,12 @@ struct LoadRollView: View {
                 fullBody
             }
         }
+        .environment(\.metalLight, model.showPaywall || sampleIndex != nil || comparing ? nil : metalLight)
         .statusBarHidden()
         .preferredColorScheme(.dark)
         .onAppear {
             model.presentingLoadRoll = true
-            Soundboard.shared.play("back")
+            Soundboard.shared.play("back", rate: 1.16)
             syncFilmDefaults()
             if !tutorial {
                 capacity = model.defaultCapacity
@@ -48,16 +51,24 @@ struct LoadRollView: View {
                 capacity = model.defaultCapacity
             }
         }
-        .onChange(of: selected) { _, _ in
-            sampleIndex = nil
-            syncFilmDefaults()
-        }
         .onChange(of: group) { _, newGroup in
             pickGroup(newGroup)
         }
+        .sheet(isPresented: $comparing) {
+            FilmComparison(original: film, paper: paperId) { choice, paper in
+                selectFilm(choice)
+                paperId = paper
+                comparing = false
+            }
+            .preferredColorScheme(.dark)
+        }
         .overlay {
             if model.showPaywall {
-                PaywallView()
+                PaywallView { requested in
+                    if let requested, model.canUseCapacity(requested) {
+                        capacity = requested
+                    }
+                }
                     .environment(model)
                     .environment(\.locale, model.language.locale)
             }
@@ -65,6 +76,7 @@ struct LoadRollView: View {
                 FilmSampleLightbox(urls: FilmSamples.urls(for: selected), index: $sampleIndex)
             }
         }
+        .overlay(alignment: .bottom) { StoreFeedback() }
     }
 
     private var cavity: some View {
@@ -112,8 +124,7 @@ struct LoadRollView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     personality
                         .padding(.horizontal, 20)
-                    FilmSampleStrip(filmId: selected) { sampleIndex = $0 }
-                        .padding(.horizontal, 20)
+                    paperRow.padding(.horizontal, 20)
                     VStack(alignment: .leading, spacing: 14) {
                         capacityRow
                         temperRow(L("颗粒")) {
@@ -123,9 +134,6 @@ struct LoadRollView: View {
                             ) { i in
                                 grain = GrainLevel.allCases[i]
                             }
-                        }
-                        if film.papers.count > 1 {
-                            paperRow
                         }
                         if film.process == .bw {
                             temperRow(L("滤镜")) {
@@ -148,6 +156,8 @@ struct LoadRollView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
+                    FilmSampleStrip(filmId: selected) { sampleIndex = $0 }
+                        .padding(.horizontal, 20)
                 }
             }
             Button {
@@ -181,16 +191,30 @@ struct LoadRollView: View {
     }
 
     private var packRow: some View {
+        ScrollViewReader { reader in
+            packs.onChange(of: selected, initial: true) { _, id in
+                reader.scrollTo(id, anchor: .center)
+            }
+        }
+    }
+
+    private var packs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 14) {
                 ForEach(groupFilms) { item in
-                    FilmPackView(film: item, selected: selected == item.id)
-                        .onTapGesture {
-                            withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
-                                selected = item.id
-                            }
-                            Haptics.shared.chrome()
+                    Button {
+                        guard selected != item.id else { return }
+                        withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
+                            selectFilm(item)
                         }
+                        Haptics.shared.chrome()
+                    } label: {
+                        FilmPackView(film: item, selected: selected == item.id)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.name)
+                    .accessibilityAddTraits(selected == item.id ? .isSelected : [])
+                    .id(item.id)
                 }
             }
             .padding(.horizontal, 20)
@@ -200,21 +224,31 @@ struct LoadRollView: View {
     }
 
     private var personality: some View {
-        HStack(spacing: 10) {
-            FilmPackChip(film: film, width: 10, height: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(film.name)
-                    .font(.system(size: 16, weight: .semibold, design: .serif))
-                    .foregroundStyle(Color.white.opacity(0.9))
+        Button { comparing = true } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                HStack {
+                    FilmPackChip(film: film, width: 10, height: 22)
+                    Text(film.name).font(HalfType.serif(16))
+                    Spacer(minLength: 4)
+                    Text("ISO \(film.iso)").font(HalfType.mono(11)).foregroundStyle(HalfColor.fog)
+                }
                 Text(LKey(film.subtitle))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(white: 0.55))
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Text(film.printName(paperId))
+                    Spacer()
+                    Label(L("同图对比"), systemImage: "rectangle.split.2x1")
+                    Image(systemName: "chevron.right")
+                }
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(HalfColor.brassInk)
             }
-            Spacer()
-            Text("ISO \(film.iso)")
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
-                .foregroundStyle(Color(white: 0.5))
+            .multilineTextAlignment(.leading)
+            .foregroundStyle(HalfColor.ink)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
     private var capacityRow: some View {
@@ -227,10 +261,11 @@ struct LoadRollView: View {
                     let on = capacity == n
                     let allowed = model.canUseCapacity(n)
                     Button {
+                        guard !on else { return }
                         if allowed {
                             capacity = n
                         } else {
-                            model.showPaywall = true
+                            model.openMembership(capacity: n)
                         }
                         Haptics.shared.chrome()
                     } label: {
@@ -251,6 +286,7 @@ struct LoadRollView: View {
                                     RoundedRectangle(cornerRadius: 6, style: .continuous)
                                         .stroke(Color.white.opacity(on ? 0.42 : 0.14), lineWidth: 0.8)
                                 )
+                                .metalHighlight(RoundedRectangle(cornerRadius: 6), opacity: on ? 0.42 : 0.21)
                         )
                     }
                     .buttonStyle(.plain)
@@ -261,41 +297,46 @@ struct LoadRollView: View {
 
     private var paperRow: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 10) {
-                Text(L("相纸"))
-                    .font(.system(size: 14, design: .monospaced))
-                    .foregroundStyle(Color(white: 0.78))
-                Spacer()
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(film.papers, id: \.self) { id in
-                            let on = paperId == id
-                            Button {
-                                paperId = id
-                                Haptics.shared.chrome()
-                            } label: {
-                                Text(PaperCatalog.name(id))
-                                    .font(.system(size: 10, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(on ? Color.white : Color(white: 0.5))
-                                    .padding(.horizontal, 10)
-                                    .frame(height: 26)
-                                    .background(
-                                        Capsule()
-                                            .fill(Color.white.opacity(on ? 0.18 : 0.06))
-                                            .overlay(Capsule().stroke(Color.white.opacity(on ? 0.42 : 0.14), lineWidth: 0.8))
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                        }
+            if film.papers.count > 1 {
+                ScrollViewReader { reader in
+                    paperChoices.onChange(of: paperId, initial: true) { _, id in
+                        reader.scrollTo(id, anchor: .center)
                     }
                 }
             }
-            let blurb = PaperCatalog.blurb(paperId)
-            if !blurb.isEmpty {
-                Text(blurb)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Color(white: 0.42))
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            Text(film.printNote(paperId))
+                .font(.footnote)
+                .foregroundStyle(Color(white: 0.76))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var paperChoices: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(film.papers, id: \.self) { id in
+                    let on = paperId == id
+                    Button {
+                        guard !on else { return }
+                        paperId = id
+                        Haptics.shared.chrome()
+                    } label: {
+                        Text(PaperCatalog.name(id))
+                            .font(HalfType.mono(12))
+                            .foregroundStyle(on ? Color.white : Color(white: 0.7))
+                            .padding(.horizontal, 10)
+                            .frame(height: 34)
+                            .background(
+                                Capsule()
+                                    .fill(Color.white.opacity(on ? 0.18 : 0.06))
+                                    .overlay(Capsule().stroke(Color.white.opacity(on ? 0.42 : 0.14), lineWidth: 0.8))
+                                    .metalHighlight(Capsule(), opacity: on ? 0.42 : 0.21)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .id(id)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
             }
         }
     }
@@ -321,6 +362,7 @@ struct LoadRollView: View {
                         RoundedRectangle(cornerRadius: 8, style: .continuous)
                             .stroke(Color.white.opacity(0.12), lineWidth: 1)
                     )
+                    .metalHighlight(RoundedRectangle(cornerRadius: 8), opacity: 0.27)
                 Image("FilmCassette")
                     .resizable()
                     .scaledToFit()
@@ -348,8 +390,15 @@ struct LoadRollView: View {
         let films = FilmCatalog.films(in: newGroup)
         guard !films.contains(where: { $0.id == selected }), let first = films.first else { return }
         withAnimation(.spring(response: 0.38, dampingFraction: 0.86)) {
-            selected = first.id
+            selectFilm(first)
         }
+    }
+
+    private func selectFilm(_ choice: FilmRecipe) {
+        guard selected != choice.id else { return }
+        sampleIndex = nil
+        selected = choice.id
+        syncFilmDefaults()
     }
 
     private func syncFilmDefaults() {
@@ -364,15 +413,19 @@ struct LoadRollView: View {
     }
 
     private var insertTitle: String {
-        model.canLoadRoll ? L("装入 · \(capacity) 格") : L("本月卷已用尽")
+        if model.quotaExhausted { return L("本月卷已用尽") }
+        if !model.canLoadRoll { return L("记录读取失败，请保留 App 并重试") }
+        return L("装入 · \(capacity) 格")
     }
 
     private func tapInsert() {
-        if !model.canLoadRoll || !model.canUseCapacity(capacity) {
-            model.showPaywall = true
+        model.rolloverMonth()
+        if model.quotaExhausted || !model.canUseCapacity(capacity) {
+            model.openMembership(capacity: capacity)
             Haptics.shared.chrome()
             return
         }
+        guard model.canLoadRoll else { return }
         beginInsert()
     }
 

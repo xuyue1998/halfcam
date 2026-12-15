@@ -77,10 +77,18 @@ class ReleaseQualityChecks(unittest.TestCase):
         self.assertTrue("dispatchThreadgroups_threadsPerThreadgroup_" in result.stdout)
         self.assertFalse("dispatchThreads_threadsPerThreadgroup_" in result.stdout)
 
+    @unittest.skipUnless(shutil.which("nm"), "Apple tools required")
+    def test_each_bundled_gpu_backend_calls_the_foreground_gate(self):
+        for platform in ("iphoneos", "iphonesimulator"):
+            archive = ROOT / "vendor/spektralab/ios" / platform / "libspektrafilm_engine.a"
+            symbols = subprocess.check_output(["nm", "-u", str(archive)], text=True, timeout=15)
+            self.assertIn("_hc_spk_commit", symbols)
+            self.assertIn("_hc_spk_note_metal_error", symbols)
+
     def test_photo_counter_changes_only_after_successful_write(self):
         body = method(source("AppModel.swift"), "commitShot")
-        self.assertLess(body.index("await Task.detached"), body.index("guard saved else"))
-        self.assertLess(body.index("guard saved else"), body.index("live.frames.append"))
+        self.assertLess(body.index("await Task.detached"), body.index("guard let saved else"))
+        self.assertLess(body.index("guard let saved else"), body.index("live.frames.append"))
         self.assertIn("live.id == rollId", body)
         self.assertIn("live.shotCount == roll.shotCount", body)
         self.assertNotIn("pendingWrites", source("AppModel.swift"))
@@ -103,35 +111,55 @@ class ReleaseQualityChecks(unittest.TestCase):
 
     def test_real_devices_do_not_save_simulator_photos(self):
         body = method(source("Camera/CameraSession.swift"), "capture")
-        self.assertIn("#if targetEnvironment(simulator)", body)
-        self.assertIn("#else\n                    cont.resume(returning: nil)", body)
+        simulator, device = body.split("#if targetEnvironment(simulator)", 1)[1].split("#else", 1)
+        self.assertIn("Self.mockJPEG()", simulator)
+        self.assertIn("reject()", device.split("#endif", 1)[0])
+        self.assertIn("DispatchQueue.main.async { onRejected() }", body)
+
+    def test_shutter_submits_directly_and_expires_before_capture(self):
+        view = source("Camera/CameraView.swift")
+        self.assertIn("onPress: pressShutter", block(view, "private var shutterButton:"))
+        press = method(view, "pressShutter")
+        self.assertLess(press.index("model.camera.capture("), press.index('play("shutter")'))
+        self.assertIn("onExposureEnded: {", press)
+        self.assertNotIn("milliseconds(80)", press)
+        capture = method(source("Camera/CameraSession.swift"), "capture")
+        self.assertLess(capture.index("DispatchTime.now() <= submitBy"), capture.index("photoOutput.capturePhoto("))
+        self.assertIn("let submitBy = DispatchTime.now() +", capture)
 
     def test_failed_development_does_not_become_success(self):
         text = source("AppModel.swift")
         body = method(text, "runDevelop")
         self.assertNotIn("developProgress = 1", body)
-        self.assertIn("developFailedRollIDs.insert(id)", body)
+        self.assertIn("stopDevelop(id, issue:", body)
+        self.assertLess(body.index("verified.count == roll.frames.count"), body.index(".phase = .completed"))
         self.assertIn("frameId: frame.id", body)
         self.assertNotIn("frames[i]", body)
         self.assertIn("finished.frames.allSatisfy", method(text, "finishRitual"))
-        engine = method(source("Film/SpektraEngine.swift"), "develop")
+        engine = method(source("Film/SpektraEngine.swift"), "render")
         self.assertNotIn("positive: thumb", engine)
-        self.assertIn('guard let positive = reprint(session, tier: "full") else { return nil }', engine)
+        self.assertIn('let positive = try reprint(session, tier: "full"', engine)
+        self.assertIn("developRuns[id]?.phase == .completed", method(text, "finishRitual"))
 
     def test_export_generation_is_bounded_and_checks_missing_frames(self):
         text = source("AppModel.swift")
         body = method(text, "flushDumpGroups")
         self.assertIn("jobs.count == PhotoExport.batchSize", body)
+        self.assertIn("batchBytes >= PhotoExport.batchByteLimit", body)
         self.assertIn("jobs.removeAll(keepingCapacity: true)", body)
         self.assertIn("urls.count == ready.count", body)
         self.assertIn("if failed { return .failed }", body)
-        self.assertIn("images.count == urls.count", source("Album/PhotoExport.swift"))
+        compose = method(source("Album/PhotoExport.swift"), "compose")
+        self.assertIn("images.count == urls.count", compose)
+        self.assertIn("sources.count == urls.count", compose)
+        self.assertIn("!hasJPEGEndMarker(url)", method(source("Album/PhotoExport.swift"), "readSource"))
 
     def test_limited_library_and_new_exports_are_not_treated_as_deleted(self):
         body = method(source("AppModel.swift"), "reconcileExportedPrints")
         self.assertNotIn("requestAuthorization", body)
-        self.assertIn("authorizationStatus(for: .readWrite) == .authorized", body)
-        self.assertIn("!checked.contains($0) || live.contains($0)", body)
+        self.assertEqual(body.count("authorizationStatus(for: .readWrite) == .authorized"), 2)
+        self.assertIn("ids.subtracting(PhotoExport.liveAssetIds(Array(ids)))", body)
+        self.assertEqual(body.count("filter { !missing.contains($0) }"), 2)
 
     def test_crypto_never_replaces_an_inaccessible_key(self):
         text = source("Film/FrameCrypto.swift")
@@ -143,7 +171,9 @@ class ReleaseQualityChecks(unittest.TestCase):
 
     def test_unreadable_store_is_preserved_and_backed_up(self):
         text = source("AppModel.swift")
-        self.assertIn("guard !persistenceReadFailed else { return }", method(text, "persist"))
+        persist = method(text, "persist")
+        self.assertLess(persist.index("guard !persistenceReadFailed else"), persist.index("indexWriter.submit"))
+        self.assertIn("return", persist.split("guard !persistenceReadFailed else")[1].split("}")[0])
         self.assertIn("store.backup.json", method(text, "persist"))
         self.assertIn("store.backup.json", method(text, "load"))
         self.assertIn("persistenceReadFailed = true", method(text, "load"))
@@ -186,6 +216,95 @@ class NativeReleaseRegressions(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
+
+    def test_develop_queue_unlock_preemption_and_repeated_retry(self):
+        model = source("AppModel.swift")
+        work = source("Develop/DevelopWork.swift")
+        code = """
+        import Foundation
+        import Metal
+        func hc_spk_last_error() -> UnsafePointer<CChar>? { nil }
+        func hc_spk_status() -> Int32 { 0 }
+        func hc_spk_metal_error() -> Int32 { 0 }
+        var generation: UInt64 = 0
+        func hc_spk_generation() -> UInt64 { generation }
+        func hc_spk_set_active(_ on: Int) {
+            if Int(generation & 1) != on { generation += 1 }
+        }
+        enum DevelopError: String, Error { ERROR_BODY }
+        struct DevelopRun { RUN_BODY }
+        enum State { case waiting, developing, ready }
+        struct Roll { let id: UUID; let state: State }
+        final class Model {
+            var activeDevelopID: UUID?
+            var ritualRollId: UUID?
+            var showDarkroom = false
+            var waitingForFirstUnlock = true
+            var persistenceReadFailed = true
+            var rolls: [Roll] = []
+            var developRuns = [UUID: DevelopRun]()
+            var developQueue = [UUID]()
+            var opens = 0
+            func openLibrary() { opens += 1 }
+            func wakeDevelop() {}
+            func setDevelopActive(_ active: Bool, unlocked: Bool) { CHANGE }
+            func yieldDevelop(_ id: UUID, ticket: UInt64) -> Bool { YIELD }
+            func enqueueDevelop(_ id: UUID) { ENQUEUE }
+            func retryDevelop(_ id: UUID) { RETRY }
+            func requestDevelop(_ id: UUID) { REQUEST }
+        }
+        let model = Model(), a = UUID(), b = UUID(), c = UUID()
+        model.rolls = [Roll(id: a, state: .waiting), Roll(id: b, state: .developing), Roll(id: c, state: .ready)]
+        model.setDevelopActive(true, unlocked: false)
+        assert(model.opens == 0 && model.developQueue.isEmpty)
+        model.setDevelopActive(true, unlocked: true)
+        assert(model.opens == 1 && model.developQueue == [a, b])
+        model.activeDevelopID = model.developQueue.removeFirst()
+        let old = generation
+        model.setDevelopActive(false, unlocked: false)
+        assert(model.developRuns[a]?.phase == .locked)
+        model.setDevelopActive(true, unlocked: true)
+        model.setDevelopActive(true, unlocked: true)
+        assert(model.yieldDevelop(a, ticket: old))
+        assert(model.opens == 1 && model.developQueue == [b, a])
+        model.activeDevelopID = nil
+        model.developQueue.removeAll()
+        model.developRuns[a]?.phase = .stopped(.storage)
+        model.developRuns[b]?.phase = .stopped(.storage)
+        model.ritualRollId = b
+        model.showDarkroom = true
+        for _ in 0..<20 { model.retryDevelop(b) }
+        assert(model.developQueue == [b, a])
+        assert(DevelopError.io(CocoaError(.fileWriteOutOfSpace), fallback: .write) == .storage)
+        assert(DevelopError.io(POSIXError(.ENOSPC), fallback: .write) == .storage)
+        assert(!DevelopError.storage.retryable && !DevelopError.paused.retryable)
+        print("queue recovery passed")
+        """.replace("ERROR_BODY", block(work, "enum DevelopError:")).replace("RUN_BODY", block(work, "struct DevelopRun"))
+        for key, name in (("CHANGE", "setDevelopActive"), ("YIELD", "yieldDevelop"),
+                          ("ENQUEUE", "enqueueDevelop"), ("RETRY", "retryDevelop"), ("REQUEST", "requestDevelop")):
+            code = code.replace(key, method(model, name))
+        self.assertIn("queue recovery passed", self.swift(code))
+
+    def test_export_rejects_truncated_jpeg_even_if_imageio_can_decode_it(self):
+        body = method(source("Album/PhotoExport.swift"), "hasJPEGEndMarker")
+        code = """
+        import Foundation
+        func hasJPEGEndMarker(_ url: URL) -> Bool { BODY }
+        let url = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("partial.jpg")
+        assert(!hasJPEGEndMarker(url))
+        try Data([0xff, 0xd8, 0xff, 0xd9]).write(to: url)
+        assert(hasJPEGEndMarker(url))
+        try Data([0xff, 0xd8, 0x11, 0x22, 0xff]).write(to: url)
+        assert(!hasJPEGEndMarker(url))
+        print("JPEG end marker passed")
+        """.replace("BODY", body)
+        TEMP_ROOT.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="jpeg-end-", dir=TEMP_ROOT) as directory:
+            result = subprocess.run(
+                ["swift", "-", directory], input=code, text=True, capture_output=True, timeout=60,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("JPEG end marker passed", result.stdout)
 
     def test_tutorial_touch_routing(self):
         text = source("Camera/CameraView.swift")
@@ -254,40 +373,95 @@ class NativeReleaseRegressions(unittest.TestCase):
         body = method(source("Camera/CameraSession.swift"), "finishCapture")
         code = """
         import Foundation
-        final class Completion {
-            var count = 0
-            var data: Data?
-            func resume(returning data: Data?) { count += 1; self.data = data }
+        enum PerformanceTrace {
+            static func event(_ name: StaticString, id: Int) {}
+        }
+        struct Callbacks {
+            let trace: Int
+            let completion: @MainActor @Sendable (Data?) -> Void
+        }
+        @MainActor final class Deliveries {
+            var data = [Data?]()
         }
         final class Harness {
             let queue = DispatchQueue(label: "test.capture")
             var activeCaptureID: Int64?
-            var continuation: Completion?
-            var committed: (@MainActor @Sendable () -> Void)?
+            var captureCallbacks: Callbacks?
             var capturedPhotoData: Data?
             var captureTimeout: DispatchWorkItem?
             func finishCapture(_ data: Data?, id: Int64) { BODY }
         }
         let h = Harness()
+        let first = Deliveries()
+        let second = Deliveries()
         h.queue.sync {
-            let first = Completion()
-            h.activeCaptureID = 1; h.continuation = first
+            h.activeCaptureID = 1
+            h.captureCallbacks = Callbacks(trace: 1) { first.data.append($0) }
             h.finishCapture(nil, id: 999)
-            assert(first.count == 0 && h.activeCaptureID == 1)
+            assert(h.activeCaptureID == 1)
             h.finishCapture(Data([1, 2]), id: 1)
-            assert(first.count == 1 && first.data == Data([1, 2]))
             h.finishCapture(nil, id: 1)
-            assert(first.count == 1)
-            let second = Completion()
-            h.activeCaptureID = 2; h.continuation = second
+            h.activeCaptureID = 2
+            h.captureCallbacks = Callbacks(trace: 2) { second.data.append($0) }
             h.finishCapture(nil, id: 1)
-            assert(second.count == 0 && h.activeCaptureID == 2)
+            assert(h.activeCaptureID == 2)
             h.finishCapture(nil, id: 2)
-            assert(second.count == 1 && h.activeCaptureID == nil)
+            assert(h.activeCaptureID == nil)
+        }
+        await withCheckedContinuation { (finished: CheckedContinuation<Void, Never>) in
+            DispatchQueue.main.async {
+                assert(first.data == [Data([1, 2])] && second.data == [nil])
+                finished.resume()
+            }
         }
         print("capture passed")
         """.replace("BODY", body)
         self.assertIn("capture passed", self.swift(code))
+
+    def test_shutter_gesture_does_not_swallow_a_quick_tap_when_reset_is_disabled(self):
+        body = method(source("Camera/WinderView.swift"), "finish")
+        code = """
+        import Foundation
+        enum PerformanceTrace {
+            static func event(_ name: StaticString, id: Int) {}
+        }
+        final class Shutter {
+            var lastTap: TimeInterval?
+            var touchTrace: Int?
+            var draggingEV = false
+            var resets = 0
+            var presses = 0
+            var evEdits = 0
+            var releases = 0
+            var canResetEV: (() -> Bool)?
+            lazy var onResetEV: (() -> Void)? = { [unowned self] in resets += 1 }
+            lazy var onPress: ((Int) -> Void)? = { [unowned self] _ in presses += 1 }
+            lazy var onEVEnded: (() -> Void)? = { [unowned self] in evEdits += 1 }
+            lazy var onRelease: (() -> Void)? = { [unowned self] in releases += 1 }
+            func finish(tapAt: TimeInterval?) { BODY }
+            func gesture(_ time: TimeInterval?, resetAllowed: Bool = false, dragged: Bool = false) {
+                touchTrace = 1
+                draggingEV = dragged
+                canResetEV = { resetAllowed }
+                finish(tapAt: time)
+            }
+        }
+        let shutter = Shutter()
+        shutter.gesture(1)
+        shutter.gesture(1.1)
+        assert(shutter.presses == 2 && shutter.resets == 0)
+        shutter.gesture(1.2, resetAllowed: true, dragged: true)
+        shutter.gesture(1.3, resetAllowed: true)
+        shutter.gesture(1.4, resetAllowed: true)
+        assert(shutter.presses == 3 && shutter.resets == 1 && shutter.evEdits == 1)
+        shutter.gesture(2)
+        shutter.gesture(nil)
+        shutter.gesture(2.1, resetAllowed: true)
+        shutter.finish(tapAt: 2.1)
+        assert(shutter.presses == 5 && shutter.resets == 1 && shutter.releases == 8)
+        print("shutter gestures passed")
+        """.replace("BODY", body)
+        self.assertIn("shutter gestures passed", self.swift(code))
 
     def test_cancelled_export_wait_does_not_spin_or_acquire_the_lock(self):
         body = method(source("AppModel.swift"), "beginExport")
@@ -379,7 +553,7 @@ class NativeReleaseRegressions(unittest.TestCase):
         text = source("Film/SpektraEngine.swift")
         ready = method(text, "readyLocked")
         warmup = method(text, "warmUp")
-        available = block(text, "var isAvailable: Bool")
+        prepare = method(text, "prepare")
         code = """
         import Foundation
         final class Counter: @unchecked Sendable {
@@ -395,30 +569,41 @@ class NativeReleaseRegressions(unittest.TestCase):
             counter.enter(); defer { counter.leave() }
             counter.lock.withLock { counter.creates += 1 }
             Thread.sleep(forTimeInterval: 0.025)
-            return 1
+            return counter.creates == 1 ? 0 : 1
         }
         func hc_spk_warm_up(_ f: UnsafePointer<CChar>, _ p: UnsafePointer<CChar>) -> Int32 {
             counter.enter(); defer { counter.leave() }
             Thread.sleep(forTimeInterval: 0.002)
             return 0
         }
+        func hc_spk_begin_work(_ ticket: UInt64) -> Int32 { 1 }
+        func hc_spk_generation() -> UInt64 { 1 }
+        func MTLCreateSystemDefaultDevice() -> NSObject? { NSObject() }
+        enum DevelopError: Error {
+            case paused, engine, solve
+            static func native(_ e: Self) -> Self { e }
+        }
+        enum DevelopDiagnostics {
+            static func record(_ e: DevelopError, film: String, attempt: Int) {}
+        }
         final class Engine: @unchecked Sendable {
             let lock = NSLock()
             var cachedReady: Bool?
-            let metalDevice: NSObject? = nil
+            var metalDevice: NSObject?
             func resourcesDir() -> String { "/unused" }
-            var isAvailable: Bool { AVAILABLE }
+            func resetLocked() { cachedReady = nil }
+            func prepare(_ ticket: UInt64) throws { PREPARE }
             func readyLocked() -> Bool { READY }
-            func warmUp(film: String, paper: String) { WARMUP }
+            func warmUp(film: String, paper: String, ticket: UInt64) { WARMUP }
         }
         let engine = Engine()
-        DispatchQueue.concurrentPerform(iterations: 32) { i in
-            if i % 2 == 0 { engine.warmUp(film: "f", paper: "p") }
-            else { assert(engine.isAvailable) }
+        assert(!engine.readyLocked())
+        DispatchQueue.concurrentPerform(iterations: 32) { _ in
+            engine.warmUp(film: "f", paper: "p", ticket: 1)
         }
-        assert(counter.creates == 1 && counter.peak == 1)
+        assert(engine.cachedReady == true && counter.creates == 2 && counter.peak == 1)
         print("engine passed")
-        """.replace("AVAILABLE", available).replace("READY", ready).replace("WARMUP", warmup)
+        """.replace("PREPARE", prepare).replace("READY", ready).replace("WARMUP", warmup)
         self.assertIn("engine passed", self.swift(code))
 
 

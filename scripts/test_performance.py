@@ -42,11 +42,13 @@ class PerformanceSourceChecks(unittest.TestCase):
         body = method(source("AppModel.swift"), "trimMemory")
         self.assertNotIn(".cancel()", body)
         self.assertNotIn("inflight.remove", body)
-        self.assertIn("trimMemory()", source("HalfCamApp.swift"))
+        self.assertIn("model?.developMemoryWarning()", source("HalfCamApp.swift"))
+        self.assertIn("trimMemory()", method(source("AppModel.swift"), "developMemoryWarning"))
 
     def test_export_reads_metadata_by_url_without_a_full_source_data_copy(self):
-        body = method(source("Album/PhotoExport.swift"), "composeJPEG")
+        body = method(source("Album/PhotoExport.swift"), "compose")
         self.assertIn("likeURL: urls[0]", body)
+        self.assertEqual(body.count("includeGPS: urls.count == 1"), 2)
         self.assertNotIn("let source = try? Data(contentsOf:", body)
         metadata = method(source("Film/FilmRenderer.swift"), "metadata")
         self.assertIn("CGImageSourceCreateWithURL", metadata)
@@ -60,7 +62,7 @@ class PerformanceSourceChecks(unittest.TestCase):
     def test_recovery_image_validation_is_not_repeated_on_main(self):
         body = method(source("AppModel.swift"), "runDevelop")
         self.assertIn("let completed = await Task.detached", body)
-        self.assertIn("if completed.contains(frame.id)", body)
+        self.assertIn("if completed[frame.id] != nil", body)
         self.assertNotIn("positiveExists(", body)
 
     def test_quality_limits_and_durability_are_unchanged(self):
@@ -83,6 +85,288 @@ class NativePerformanceTests(unittest.TestCase):
                                 capture_output=True, timeout=60)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result.stdout
+
+    def test_macro_requires_a_fresh_approach_and_suppressed_icon_tracks_distance(self):
+        code = """
+        import Foundation
+        struct MacroGate { GATE }
+        var gate = MacroGate()
+        var suppressed = false
+        func sample(_ t: Double, _ lens: Float, ultra: Bool = false, hunting: Bool = false) {
+            _ = gate.update(now: t, onUltra: ultra, lens: lens, hunting: hunting, suppressed: suppressed)
+        }
+        sample(0, 0.1)
+        sample(0.2, 0.6)
+        sample(0.4, 0.1)
+        sample(0.6, 0.15)
+        assert(!gate.allowed)
+        sample(0.71, 0.15)
+        assert(gate.allowed)
+        sample(1, 0.9, ultra: true)
+        sample(2, 0.9, ultra: true)
+        sample(3, 0.6, hunting: true)
+        assert(!gate.allowed && !gate.near)
+        sample(3.1, 0.1)
+        sample(3.39, 0.1)
+        assert(!gate.allowed)
+        sample(3.41, 0.1)
+        assert(gate.allowed)
+        sample(3.5, 0.6, ultra: true)
+        suppressed = true
+        sample(3.55, 0.6, ultra: true)
+        sample(3.6, 0.12)
+        assert(!gate.allowed && gate.near)
+        sample(3.7, 0.55)
+        assert(!gate.near && !gate.allowed)
+        sample(5, 0.1)
+        sample(5.31, 0.1)
+        assert(gate.near && !gate.allowed)
+        suppressed = false
+        sample(5.32, 0.1)
+        assert(gate.allowed && gate.near)
+        gate.reset()
+        assert(!gate.allowed && !gate.near)
+        print("macro gate passed")
+        """.replace("GATE", block(source("Camera/CameraSession.swift"), "struct MacroGate "))
+        self.assertIn("macro gate passed", self.swift(code))
+
+    def test_legacy_meter_releases_slow_shutter_and_tracks_scene_changes(self):
+        code = """
+        import Foundation
+        struct PriorityExposure { PAIR }
+        func target(_ t: Double, _ iso: Float, _ offset: Float,
+                    gain: Float? = 400, time: Double? = nil, ev: Float = 0) -> PriorityExposure {
+            PriorityExposure.metered(seconds: t, iso: iso, offset: offset, bias: 0, ev: ev,
+                                     fixedSeconds: time, fixedISO: gain)!
+        }
+        let released = target(1, 400, 0)
+        assert(released.seconds <= 1.0/24 && released.iso == 400)
+        let normal = target(1, 400, 7)
+        assert(abs(normal.seconds - 1.0/128) < 0.00001)
+        let newISO = target(normal.seconds, 400, 0, gain: 800)
+        assert(newISO.iso == 800 && newISO.seconds == normal.seconds / 2)
+        assert(target(normal.seconds, 400, -1).seconds == normal.seconds * 2)
+        let faster = target(normal.seconds, 400, 0, gain: nil, time: 1.0/256)
+        assert(faster.iso == 800 && faster.seconds == 1.0/256)
+        assert(target(normal.seconds, 400, 0, ev: 1).seconds == normal.seconds * 2)
+        print("meter passed")
+        """.replace("PAIR", block(source("Camera/CameraSession.swift"), "struct PriorityExposure "))
+        self.assertIn("meter passed", self.swift(code))
+
+    def test_manual_changes_submit_one_complete_value_and_auto_releases_all_locks(self):
+        app = source("AppModel.swift")
+        camera = source("Camera/CameraSession.swift")
+        code = """
+        import Foundation
+        import CoreMedia
+        final class CameraSession {
+            struct Controls: Equatable { CONTROLS }
+            var values: [Controls] = []
+            static func clampLens(_ pos: Float) -> Float { CLAMP }
+            func setControls(_ controls: Controls) { values.append(controls) }
+        }
+        struct ShutterSpeed { var denominator: Int32 = 125 }
+        struct Roll { var iso = 400 }
+        final class Model {
+            var currentRoll: Roll? = Roll()
+            let camera = CameraSession()
+            var shutter = ShutterSpeed()
+            var ev: Float = 1, focusLens: Float = 1
+            var manualMode = false, isoAuto = true, shutterAuto = true, focusAuto = true
+            var isoValue = 400
+            var aperture: Float?
+            func persistSoon() {}
+            func applyExposureMode(restoring: Bool = false) { APPLY }
+            func setManualMode(_ on: Bool) { MODE }
+            func setISO(_ value: Int) { PICK }
+            func setFocusLens(_ value: Float) { FOCUS }
+        }
+        let m = Model()
+        m.setManualMode(true)
+        m.setISO(800)
+        m.setFocusLens(0.25)
+        m.setFocusLens(0.25)
+        assert(m.camera.values.count == 3)
+        assert(m.camera.values.last == .init(iso: 800, lens: 0.25, ev: 1))
+        m.shutterAuto = false
+        m.applyExposureMode()
+        assert(m.camera.values.last?.shutter == CMTime(value: 1, timescale: 125))
+        m.setManualMode(false)
+        assert(m.isoAuto && m.shutterAuto && m.focusAuto)
+        assert(m.camera.values.last == .init(ev: 1))
+        print("controls passed")
+        """.replace("CONTROLS", block(camera, "struct Controls:")).replace(
+            "CLAMP", method(camera, "clampLens")).replace("APPLY", method(app, "applyExposureMode")).replace(
+            "MODE", method(app, "setManualMode")).replace("PICK", method(app, "setISO")).replace(
+            "FOCUS", method(app, "setFocusLens"))
+        self.assertIn("controls passed", self.swift(code))
+
+    def test_shutter_waiting_for_manual_settings_completes_once_or_cancels(self):
+        camera = source("Camera/CameraSession.swift")
+        code = """
+        import Foundation
+        enum Readiness { case ready, busy }
+        final class Output { var captureReadiness = Readiness.busy }
+        final class Camera: @unchecked Sendable {
+            let queue = DispatchQueue(label: "camera-test")
+            let photoOutput = Output()
+            struct WaitingShutter { WAITING }
+            var waitingShutter: WaitingShutter?
+            var controlsFailed = false, exposurePending = true, lensLockInFlight = true
+            var shots = 0, rejected = 0
+            func submitIfReady() { READY }
+            func cancelWaitingShutter() { CANCEL }
+            func tap() {
+                waitingShutter = WaitingShutter(deadline: .now() + 1, submit: { self.shots += 1 },
+                                                reject: { self.rejected += 1 })
+            }
+        }
+        let c = Camera()
+        c.queue.sync {
+            c.tap()
+            c.photoOutput.captureReadiness = .ready
+            c.submitIfReady()
+            c.exposurePending = false
+            c.submitIfReady()
+            assert(c.shots == 0)
+            c.lensLockInFlight = false
+            c.submitIfReady()
+            c.submitIfReady()
+            c.cancelWaitingShutter()
+            assert(c.shots == 1 && c.rejected == 0)
+            c.tap()
+            c.photoOutput.captureReadiness = .busy
+            c.submitIfReady()
+            c.cancelWaitingShutter()
+            c.photoOutput.captureReadiness = .ready
+            c.submitIfReady()
+            c.cancelWaitingShutter()
+            assert(c.shots == 1 && c.rejected == 1)
+        }
+        print("ready gate passed")
+        """.replace("WAITING", block(camera, "struct WaitingShutter ")).replace(
+            "READY", method(camera, "submitIfReady")).replace("CANCEL", method(camera, "cancelWaitingShutter"))
+        self.assertIn("ready gate passed", self.swift(code))
+
+    def test_lost_control_callbacks_verify_readback_and_retry_only_once(self):
+        camera = source("Camera/CameraSession.swift")
+        code = """
+        import Foundation
+        import CoreMedia
+        enum PerformanceTrace {
+            static func makeID() -> Int { 0 }
+            static func event(_ name: StaticString, id: Int) {}
+        }
+        final class Scheduler {
+            var expired: (() -> Void)?
+            func asyncAfter(deadline: DispatchTime, execute: @escaping () -> Void) { expired = execute }
+        }
+        final class AVCaptureDevice {
+            enum Mode { case locked, custom }
+            var focusMode = Mode.locked, exposureMode = Mode.custom
+            var exposureDuration = CMTime(value: 1, timescale: 125)
+            var iso: Float = 400, lensPosition: Float = 0.5, exposureTargetBias: Float = 0
+        }
+        final class Camera {
+            enum PendingControl { PENDING }
+            struct Controls { var lens: Float? }
+            let queue = Scheduler()
+            let session = (isInterrupted: false, running: true)
+            var device: AVCaptureDevice? = AVCaptureDevice()
+            var requested = Controls(lens: 0.5), applied: Controls? = nil
+            var activeCaptureID: Int?
+            var exposureTicket = 1, focusTicket = 1
+            var exposurePending = true, lensLockInFlight = false, wantsRunning = true
+            var controlsFailed = false, retriedMissingCallback = false
+            var retries = 0, cancelled = 0, ready = 0
+            func publishControlReadiness() {
+                if !controlsFailed && !exposurePending && !lensLockInFlight { ready += 1 }
+            }
+            func scheduleMeterUpdate() {}
+            func cancelWaitingShutter() { cancelled += 1 }
+            func invalidateControls() {
+                exposurePending = false; lensLockInFlight = false
+                exposureTicket += 1; focusTicket += 1
+            }
+            func applyControls() { retries += 1 }
+            func completeFocus(ticket: Int, position: Float) { FOCUS }
+            func completeExposure(ticket: Int) { EXPOSURE }
+            func watchControl(_ control: PendingControl, ticket: Int, device: AVCaptureDevice) { WATCH }
+        }
+        let c = Camera()
+        let target = Camera.PendingControl.custom(seconds: 0.008, iso: 400)
+        c.watchControl(target, ticket: 1, device: c.device!)
+        c.queue.expired!()
+        c.completeExposure(ticket: 1)
+        assert(c.ready == 1 && !c.exposurePending && c.retries == 0)
+        c.lensLockInFlight = true
+        c.watchControl(.focus(0.5), ticket: 1, device: c.device!)
+        c.queue.expired!()
+        assert(!c.lensLockInFlight && c.ready == 2)
+        c.lensLockInFlight = true
+        c.watchControl(.focus(0.7), ticket: 1, device: c.device!)
+        c.focusTicket += 1
+        c.queue.expired!()
+        assert(c.lensLockInFlight && c.retries == 0)
+        c.watchControl(.focus(0.7), ticket: 2, device: c.device!)
+        c.queue.expired!()
+        assert(c.cancelled == 1 && c.retries == 1 && !c.lensLockInFlight)
+        c.exposurePending = true
+        c.watchControl(.bias(1), ticket: c.exposureTicket, device: c.device!)
+        c.queue.expired!()
+        assert(c.cancelled == 2 && c.retries == 1 && !c.exposurePending && c.controlsFailed)
+        print("watchdog passed")
+        """.replace("PENDING", block(camera, "enum PendingControl ")).replace(
+            "FOCUS", method(camera, "completeFocus")).replace("EXPOSURE", method(camera, "completeExposure")).replace(
+            "WATCH", method(camera, "watchControl"))
+        self.assertIn("watchdog passed", self.swift(code))
+
+    def test_index_writer_handles_reordered_and_changed_rolls_and_failed_commits(self):
+        code = source("Models.swift") + """
+        func L(_ key: String) -> String { key }
+        struct FilmRecipe { let name: String }
+        """ + source("Performance/PerformanceTrace.swift") + source("Performance/LibraryIndexWriter.swift") + """
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: root) }
+        let primary = root.appendingPathComponent("store.json")
+        let backup = root.appendingPathComponent("backup.json")
+        var roll = Roll(id: UUID(), filmId: "测试 / 🎞", iso: 400, capacity: 36, shotCount: 0,
+            state: .shooting, grain: .fine, leak: .off, diffusion: .off, dateStamp: false,
+            rollSeed: 12, loadedAt: Date(), rewindAt: nil, developedAt: nil,
+            leaderConsumed: true, armed: false, frames: [])
+        var store = PersistStore(rolls: [roll], currentRollId: roll.id, flashOn: false,
+            soundOn: false, hapticOn: false, hasSeenHint: true)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        encoder.dateEncodingStrategy = .secondsSince1970
+        let writer = LibraryIndexWriter()
+        func disk(_ url: URL) -> Data { try! Data(contentsOf: url) }
+        let first = try encoder.encode(store)
+        let a = writer.submit(store, url: primary, backup: backup)
+        store.rolls[0].armed = true
+        let second = try encoder.encode(store)
+        let b = writer.submit(store, url: primary, backup: backup)
+        assert(a.wait() == nil && b.wait() == nil)
+        assert(disk(primary) == second && disk(backup) == first)
+        roll.id = UUID()
+        store.rolls.insert(roll, at: 0)
+        store.rolls[1].frames = [Frame(id: UUID(), index: 1, shotAt: Date(),
+            fileName: "001.neg", posFileName: nil, leakStrength: 0, leakAngle: 0, leakHue: 0, developed: false)]
+        let third = try encoder.encode(store)
+        assert(writer.submit(store, url: root, backup: backup).wait() != nil)
+        assert(disk(primary) == second)
+        assert(writer.submit(store, url: primary, backup: backup).wait() == nil)
+        assert(disk(primary) == third && disk(backup) == second)
+        writer.trim()
+        store.rolls.removeAll()
+        let empty = try encoder.encode(store)
+        assert(writer.submit(store, url: primary, backup: backup).wait() == nil)
+        assert(disk(primary) == empty && disk(backup) == third)
+        print("ordered commits passed")
+        """
+        self.assertIn("ordered commits passed", self.swift(code))
 
     def test_reader_stops_after_primary_and_recovers_corrupt_or_missing_primary(self):
         code = source("Performance/StoreReader.swift") + """
@@ -372,6 +656,12 @@ class NativePerformanceTests(unittest.TestCase):
                     kCGImagePropertyExifISOSpeedRatings: [400],
                     kCGImagePropertyExifExposureTime: 0.008
                 ],
+                kCGImagePropertyGPSDictionary: [
+                    kCGImagePropertyGPSLatitude: 35.25,
+                    kCGImagePropertyGPSLatitudeRef: "N",
+                    kCGImagePropertyGPSLongitude: 117.75,
+                    kCGImagePropertyGPSLongitudeRef: "E"
+                ],
                 kCGImageDestinationLossyCompressionQuality: 0.92
             ]
             CGImageDestinationAddImage(destination, image, properties as CFDictionary)
@@ -392,6 +682,13 @@ class NativePerformanceTests(unittest.TestCase):
             let a = CGImageSourceCopyPropertiesAtIndex(old, 0, nil)! as NSDictionary
             let b = CGImageSourceCopyPropertiesAtIndex(new, 0, nil)! as NSDictionary
             assert(a.isEqual(b))
+            assert(b[kCGImagePropertyGPSDictionary] != nil)
+            let withoutGPS = FilmRenderer.stampExport(original, likeURL: url, includeGPS: false)
+            let stripped = CGImageSourceCreateWithData(withoutGPS as CFData, nil)!
+            let c = CGImageSourceCopyPropertiesAtIndex(stripped, 0, nil)! as NSDictionary
+            assert(c[kCGImagePropertyGPSDictionary] == nil)
+            assert(c[kCGImagePropertyExifDictionary] as? NSDictionary == b[kCGImagePropertyExifDictionary] as? NSDictionary)
+            assert(pixels(withoutGPS) == pixels(optimized))
             print("quality passed")
             """.replace("DIRECTORY", json.dumps(directory))
             self.assertIn("quality passed", self.swift(code))

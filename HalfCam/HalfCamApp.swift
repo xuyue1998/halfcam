@@ -15,7 +15,7 @@ final class NotifyAdaptor: NSObject, UIApplicationDelegate, UNUserNotificationCe
     private var pendingDarkboxOpen = false
 
     func applicationDidReceiveMemoryWarning(_ application: UIApplication) {
-        ImageStore.shared.trimMemory()
+        model?.developMemoryWarning()
     }
 
     func application(
@@ -64,18 +64,39 @@ struct HalfCamApp: App {
                         model.openDarkboxFromNotify()
                     }
                 }
-                .onChange(of: scenePhase) { _, phase in
+                .onReceive(NotificationCenter.default.publisher(for: UIScene.willDeactivateNotification)) { _ in
+                    model.setDevelopActive(false, unlocked: UIApplication.shared.isProtectedDataAvailable)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIScene.didActivateNotification)) { _ in
+                    model.setDevelopActive(true, unlocked: UIApplication.shared.isProtectedDataAvailable)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
+                    model.setDevelopActive(false, unlocked: false)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) { _ in
+                    model.setDevelopActive(scenePhase == .active, unlocked: true)
+                }
+                .onReceive(NotificationCenter.default.publisher(for: ProcessInfo.thermalStateDidChangeNotification)) { _ in
+                    model.wakeDevelop()
+                }
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    model.setDevelopActive(phase == .active, unlocked: UIApplication.shared.isProtectedDataAvailable)
                     if phase == .active {
-                        Haptics.shared.resume()
+                        Soundboard.shared.active = true
                         UIApplication.shared.isIdleTimerDisabled = true
-                        model.refreshLiveActivities()
                         model.rolloverMonth()
-                        Task { await model.membership.refresh() }
-                        Task { await model.reconcileExportedPrints() }
-                    } else if phase == .background {
+                    } else {
+                        Soundboard.shared.active = false
+                        Haptics.shared.suspend()
+                    }
+                    if phase == .background {
                         UIApplication.shared.isIdleTimerDisabled = false
                         model.flushPersistence()
                     }
+                }
+                .task(id: scenePhase) {
+                    guard scenePhase == .active else { return }
+                    await model.resumeAfterPreview()
                 }
         }
     }

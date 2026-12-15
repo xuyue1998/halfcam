@@ -168,6 +168,7 @@ struct DarkboxView: View {
                             lineWidth: 0.8
                         )
                 )
+                .metalHighlight(RoundedRectangle(cornerRadius: 4), opacity: 0.23)
         )
     }
 
@@ -226,11 +227,12 @@ struct DarkboxView: View {
                 model.resumeRitual(roll.id)
             } label: {
                 let film = FilmCatalog.recipe(id: roll.filmId)
+                let progress = model.developProgress(for: roll)
                 ChromePlate(
-                    title: developStageTitle(
+                    title: model.developRuns[roll.id]?.error != nil ? L("重试显影") : developStageTitle(
                         process: film.process,
-                        phase: CGFloat(model.developProgress),
-                        progress: model.developProgress
+                        phase: CGFloat(progress),
+                        progress: progress
                     ),
                     prominent: true
                 )
@@ -263,14 +265,7 @@ struct DarkboxView: View {
                         }
                         .buttonStyle(.plain)
                     } else if canBuySkip(roll) {
-                        Button {
-                            Haptics.shared.chrome()
-                            Task { await model.membership.buySkipPack() }
-                        } label: {
-                            ChromePlate(title: skipBuyTitle, prominent: false)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(model.membership.purchasing)
+                        TicketPurchaseButton(inDarkbox: true)
                     }
                 }
             }
@@ -310,13 +305,6 @@ struct DarkboxView: View {
 
     private func canBuySkip(_ roll: Roll) -> Bool {
         !roll.isTutorial && model.skipTickets == 0
-    }
-
-    private var skipBuyTitle: String {
-        if let product = model.membership.skipPack3 {
-            return L("买加急券 · \(product.displayPrice)")
-        }
-        return L("买加急券")
     }
 
     private func isHandingOff(_ roll: Roll) -> Bool {

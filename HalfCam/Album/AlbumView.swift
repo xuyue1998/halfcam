@@ -26,21 +26,16 @@ struct AlbumView: View {
 
     private var openedRoll: Roll? {
         guard let openedRollId else { return nil }
-        return model.albumRolls.first { $0.id == openedRollId }
-    }
-
-    private var capTitle: String {
-        if let roll = openedRoll {
-            return FilmCatalog.recipe(id: roll.filmId).name
-        }
-        return L("相册")
+        return model.rolls.first { $0.id == openedRollId && $0.state == .ready }
     }
 
     var body: some View {
+        let openedRoll = openedRoll
+        let title = openedRoll.map { FilmCatalog.recipe(id: $0.filmId).name } ?? L("相册")
         ZStack(alignment: .top) {
             Color(red: 0.07, green: 0.06, blue: 0.055).ignoresSafeArea()
             VStack(spacing: 0) {
-                HatchBar(title: capTitle, close: closeCap) {
+                HatchBar(title: title, close: closeCap) {
                     HStack(spacing: 8) {
                         if let roll = openedRoll, model.hasUnexportedPrints(roll) {
                             dumpRollButton(roll)
@@ -56,17 +51,20 @@ struct AlbumView: View {
                 ZStack {
                     if let roll = openedRoll {
                         rollStrip(roll)
-                    } else if model.albumRolls.isEmpty {
-                        emptyState
                     } else {
-                        rollList
+                        let rolls = model.albumRolls
+                        if rolls.isEmpty {
+                            emptyState
+                        } else {
+                            rollList(rolls)
+                        }
                     }
                     toastLayer
                 }
             }
 
             if let item = viewingPair {
-                let live = model.albumRolls.first(where: { $0.id == item.roll.id }) ?? item.roll
+                let live = model.rolls.first { $0.id == item.roll.id && $0.state == .ready } ?? item.roll
                 PairViewer(
                     roll: live,
                     startIndex: item.index,
@@ -158,12 +156,14 @@ struct AlbumView: View {
                         lineWidth: 1.2
                     )
                     .frame(width: 28, height: 28)
+                    .metalHighlight(Circle())
                 Circle()
                     .fill(Color(white: 0.72))
                     .frame(width: 6, height: 6)
             }
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(L("设置"))
         .padding(.trailing, 6)
     }
 
@@ -186,10 +186,10 @@ struct AlbumView: View {
         }
     }
 
-    private var rollList: some View {
+    private func rollList(_ rolls: [Roll]) -> some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(model.albumRolls) { roll in
+                ForEach(rolls) { roll in
                     AlbumRollCard(roll: roll, pendingDelete: $pendingDelete) {
                         openedRollId = roll.id
                         Haptics.shared.tick()
@@ -279,21 +279,22 @@ struct AlbumView: View {
 
     private func collapsedCard(_ roll: Roll) -> some View {
         let film = FilmCatalog.recipe(id: roll.filmId)
-        let pairs = filmPairs(roll.frames)
+        let pairCount = (roll.frames.count + 1) / 2
+        let firstPair = Array(roll.frames.prefix(2))
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 FilmPackChip(film: film, width: 10, height: 14)
                 Text(film.name)
                     .font(.system(size: 14, weight: .semibold, design: .serif))
                     .foregroundStyle(Color(white: 0.88))
-                Text(L("\(pairs.count) 对"))
+                Text(L("\(pairCount) 对"))
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundStyle(Color(white: 0.45))
                 Spacer()
                 DumpChip(roll: roll)
             }
-            if let first = pairs.first {
-                previewStrip(roll, first)
+            if !firstPair.isEmpty {
+                previewStrip(roll, firstPair)
             }
         }
         .padding(14)
@@ -382,6 +383,7 @@ struct AlbumView: View {
                         lineWidth: 0.8
                     )
             )
+            .metalHighlight(RoundedRectangle(cornerRadius: 4), opacity: 0.23)
     }
 
     private func thumb(_ roll: Roll, _ frame: Frame) -> some View {
@@ -427,9 +429,7 @@ struct AlbumView: View {
     private func exportFrames(_ roll: Roll, _ frames: [Frame]) async -> String {
         let live = liveFrames(roll, frames)
         let asPair = live.count >= 2
-        let targets = asPair
-            ? (model.isPairDumped(live) ? [] : live)
-            : live.filter { !$0.exported }
+        let targets = live
         guard !targets.isEmpty else { return "" }
         guard !exporting else { return "" }
         exporting = true
@@ -446,16 +446,14 @@ struct AlbumView: View {
         let ids = targets.map(\.id)
         let bordered = model.exportFilmBorder
         let rebates = bordered ? targets.map { filmRebate($0.index) } : []
-        let payload = await Task.detached(priority: .userInitiated) {
-            PhotoExport.composeJPEG(urls: urls, rebates: rebates, filmBorder: bordered)
-        }.value
-        guard let payload else {
-            let text = L("没有成片")
+        guard urls.count == targets.count,
+              let payload = await PhotoExport.composeJPEG(urls: urls, rebates: rebates, filmBorder: bordered) else {
+            let text = PhotoExport.toast(.failed)
             toast = text
             clearToast()
             return text
         }
-        let outcome = await model.exportJPEGPayload(payload, rollId: roll.id, frameIds: ids, asPair: asPair)
+        let outcome = await model.exportJPEGPayload(payload, rollId: roll.id, frameIds: ids, asPair: asPair, copy: true)
         if case .saved = outcome {
             Haptics.shared.latch()
         }
@@ -516,6 +514,7 @@ private struct AlbumRollCard<Content: View>: View {
                         )
                         .frame(width: 18, height: 6)
                         .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.5))
+                        .metalHighlight(Capsule(), lineWidth: 1)
                     Text(L("清掉"))
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .foregroundStyle(Color(white: 0.82))
@@ -601,6 +600,7 @@ private struct PairViewer: View {
     @State private var page: Int
     @State private var selectedId: UUID?
     @State private var notice = ""
+    @State private var zoomedFrame: Frame?
 
     init(
         roll: Roll,
@@ -619,7 +619,7 @@ private struct PairViewer: View {
     }
 
     private var live: Roll {
-        model.albumRolls.first(where: { $0.id == roll.id }) ?? roll
+        model.rolls.first { $0.id == roll.id && $0.state == .ready } ?? roll
     }
 
     private var pairs: [[Frame]] { filmPairs(live.frames) }
@@ -636,15 +636,9 @@ private struct PairViewer: View {
         }
     }
 
-    private var pairPending: [Frame] {
-        model.isPairDumped(current) ? [] : current
-    }
-
     private var framedPending: [Frame] {
-        if let frame = framedFrame {
-            return frameDumped(frame) ? [] : [frame]
-        }
-        return pairPending
+        if let frame = framedFrame { return [frame] }
+        return current
     }
 
     private func frameDumped(_ frame: Frame) -> Bool {
@@ -653,10 +647,10 @@ private struct PairViewer: View {
 
     private var dumpTitle: String {
         if let frame = framedFrame {
-            return frameDumped(frame) ? L("这格已倒出") : L("倒出这格")
+            return frameDumped(frame) ? L("再次保存") : L("倒出这格")
         }
         if model.isPairDumped(current) {
-            return current.count == 1 ? L("这格已倒出") : L("这对已倒出")
+            return L("再次保存")
         }
         if current.count == 1 { return L("倒出这格") }
         return L("倒出这对")
@@ -686,6 +680,26 @@ private struct PairViewer: View {
                         repeats: true
                     ))
                 }
+                HStack(spacing: 12) {
+                    if current.count > 1 {
+                        Text(L("点选单格可单独导出"))
+                            .font(.footnote)
+                            .foregroundStyle(HalfColor.fog)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    Button {
+                        zoomedFrame = framedFrame ?? current.first
+                    } label: {
+                        Label(L("放大查看"), systemImage: "plus.magnifyingglass")
+                            .font(.footnote.weight(.medium))
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .foregroundStyle(HalfColor.paper)
+                    .disabled(current.isEmpty)
+                }
+                .padding(.horizontal, 16)
                 TabView(selection: $page) {
                     ForEach(Array(pairs.enumerated()), id: \.offset) { i, pair in
                         pairPage(pair)
@@ -707,6 +721,11 @@ private struct PairViewer: View {
             }
         }
         .statusBarHidden()
+        .sheet(item: $zoomedFrame) { frame in
+            FrameLightbox(roll: live, frame: frame)
+                .environment(model)
+                .presentationDetents([.large])
+        }
     }
 
     private func pairPage(_ pair: [Frame]) -> some View {
@@ -738,10 +757,34 @@ private struct PairViewer: View {
                             if on { CarrierWindow() }
                         }
                         .opacity(selectedId == nil || on ? 1 : 0.82)
+                        .onTapGesture(count: 2) { zoomedFrame = liveFrame }
                         .onTapGesture {
                             guard pair.count >= 2 else { return }
                             selectedId = on ? nil : liveFrame.id
                             Haptics.shared.tick()
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(L("第 \(liveFrame.index) 格"))
+                        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityAction {
+                            selectedId = on ? nil : liveFrame.id
+                            Haptics.shared.tick()
+                        }
+                        .accessibilityAction(named: L("放大查看")) { zoomedFrame = liveFrame }
+                        .overlay(alignment: .bottomLeading) {
+                            if on {
+                                Button {
+                                    zoomedFrame = liveFrame
+                                } label: {
+                                    Image(systemName: "plus.magnifyingglass")
+                                        .frame(width: 44, height: 44)
+                                        .background(.black.opacity(0.7), in: Circle())
+                                }
+                                .buttonStyle(.plain)
+                                .foregroundStyle(.white)
+                                .padding(6)
+                                .accessibilityLabel(L("放大查看"))
+                            }
                         }
                 }
             }
@@ -773,6 +816,127 @@ private struct PairViewer: View {
     }
 }
 
+private struct FrameLightbox: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    var roll: Roll
+    var frame: Frame
+    @State private var image: UIImage?
+    @State private var failed = false
+    @State private var scale: CGFloat = 1
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HatchBar(title: L("第 \(frame.index) 格"), close: { dismiss() }) {
+                Button {
+                    scale = scale > 1 ? 1 : 2.5
+                } label: {
+                    Image(systemName: scale > 1 ? "minus.magnifyingglass" : "plus.magnifyingglass")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .foregroundStyle(HalfColor.paper)
+                .disabled(image == nil)
+                .accessibilityLabel(scale > 1 ? L("缩小") : L("放大查看"))
+            }
+            if let image {
+                ZoomPhoto(image: image, scale: $scale)
+                    .accessibilityLabel(L("双指缩放或双击放大"))
+            } else if failed {
+                Text(L("图像加载失败")).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            Text(L("双指缩放或双击放大"))
+                .font(.footnote)
+                .foregroundStyle(HalfColor.fog)
+                .padding(12)
+        }
+        .background(Color.black)
+        .task(id: frame.id) {
+            image = await model.loadDisplay(roll: roll, frame: frame)
+            failed = image == nil
+        }
+    }
+}
+
+private struct ZoomPhoto: UIViewRepresentable {
+    var image: UIImage
+    @Binding var scale: CGFloat
+
+    func makeCoordinator() -> Coordinator { Coordinator(scale: $scale) }
+
+    func makeUIView(context: Context) -> PhotoScroll {
+        let scroll = PhotoScroll()
+        scroll.delegate = context.coordinator
+        scroll.minimumZoomScale = 1
+        scroll.maximumZoomScale = 5
+        scroll.showsHorizontalScrollIndicator = false
+        scroll.showsVerticalScrollIndicator = false
+        scroll.contentInsetAdjustmentBehavior = .never
+        scroll.photo.image = image
+        scroll.photo.contentMode = .scaleAspectFit
+        scroll.photo.isAccessibilityElement = true
+        scroll.addSubview(scroll.photo)
+        let tap = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleTap(_:)))
+        tap.numberOfTapsRequired = 2
+        scroll.addGestureRecognizer(tap)
+        return scroll
+    }
+
+    func updateUIView(_ scroll: PhotoScroll, context: Context) {
+        context.coordinator.scale = $scale
+        if scroll.photo.image !== image { scroll.photo.image = image }
+        if !scroll.isZooming && abs(scroll.zoomScale - scale) > 0.01 {
+            scroll.setZoomScale(scale, animated: !Haptics.reduceMotion)
+        }
+    }
+
+    final class PhotoScroll: UIScrollView {
+        let photo = UIImageView()
+        private var fittedSize: CGSize = .zero
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard !isZooming, bounds.size != fittedSize else { return }
+            fittedSize = bounds.size
+            let savedScale = zoomScale
+            setZoomScale(1, animated: false)
+            photo.frame = CGRect(origin: .zero, size: bounds.size)
+            contentSize = bounds.size
+            setZoomScale(savedScale, animated: false)
+        }
+    }
+
+    final class Coordinator: NSObject, UIScrollViewDelegate {
+        var scale: Binding<CGFloat>
+        init(scale: Binding<CGFloat>) { self.scale = scale }
+        func viewForZooming(in scrollView: UIScrollView) -> UIView? {
+            (scrollView as? PhotoScroll)?.photo
+        }
+        func scrollViewDidZoom(_ scrollView: UIScrollView) {
+            let value = scrollView.zoomScale
+            // A gesture owns its scale. The external button updates after layout.
+            if scrollView.isZooming {
+                DispatchQueue.main.async { self.scale.wrappedValue = value }
+            }
+        }
+        @objc func doubleTap(_ recognizer: UITapGestureRecognizer) {
+            guard let scroll = recognizer.view as? PhotoScroll else { return }
+            let next: CGFloat = scroll.zoomScale > 1.1 ? 1 : 2.5
+            scale.wrappedValue = next
+            if next == 1 {
+                scroll.setZoomScale(1, animated: !Haptics.reduceMotion)
+            } else {
+                let point = recognizer.location(in: scroll.photo)
+                let size = CGSize(width: scroll.bounds.width / next, height: scroll.bounds.height / next)
+                scroll.zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2,
+                                      width: size.width, height: size.height), animated: !Haptics.reduceMotion)
+            }
+        }
+    }
+}
+
 private struct CarrierWindow: View {
     var body: some View {
         GeometryReader { geo in
@@ -787,6 +951,7 @@ private struct CarrierWindow: View {
                         ),
                         lineWidth: 1.1
                     )
+                    .metalHighlight(Rectangle(), opacity: 0.29)
                     .padding(2.5)
                 Path { path in
                     let w = geo.size.width
@@ -1113,32 +1278,15 @@ struct SettingsView: View {
     var dumpNote: String
     @Binding var confirmDumpAll: Bool
     @State private var storageText = "—"
+    @State private var copiedReport = false
+    @State private var diagnosticReport = ""
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 26) {
                 QuotaPlate()
                 infoRow(L("加急券"), L("赠 \(model.skipGranted) · 购 \(model.skipPurchased)"))
-                ForEach(model.membership.skipProducts, id: \.id) { product in
-                    Button {
-                        Haptics.shared.chrome()
-                        Task { await model.membership.buySkipPack(product) }
-                    } label: {
-                        HStack {
-                            Text(skipTitle(product))
-                                .font(.system(size: 14, design: .monospaced))
-                                .foregroundStyle(Color(white: 0.78))
-                            Spacer()
-                            Text("›")
-                                .font(.system(size: 18, design: .monospaced))
-                                .foregroundStyle(Color(white: 0.42))
-                        }
-                        .padding(.vertical, 4)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(model.membership.purchasing)
-                }
+                TicketPurchaseButton(inDarkbox: false)
                 note(L("每月赠券过月清掉。买的留下，并跟 iCloud 走。"))
                 Button {
                     Task { await model.membership.restore() }
@@ -1154,22 +1302,28 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.membership.purchasing)
-                if !model.membership.note.isEmpty {
-                    note(model.membership.note)
-                }
                 group(L("手感")) {
                     feelRow(L("声音"), on: model.soundOn) {
                         model.soundOn.toggle()
                         model.applyFeel()
+                        if model.soundOn { Soundboard.shared.play("back") }
                     }
-                    feelRow(L("触感"), on: model.hapticOn) {
-                        if model.hapticOn {
-                            model.hapticOn = false
+                    if model.soundOn {
+                        feelRow(L("暗房水声"), on: model.ambientSound) {
+                            model.ambientSound.toggle()
                             model.applyFeel()
-                        } else {
-                            model.hapticOn = true
+                        }
+                    }
+                    HStack {
+                        Text(L("触感"))
+                            .font(.system(size: 14, design: .monospaced))
+                            .foregroundStyle(Color(white: 0.78))
+                        Spacer()
+                        MetalSelector(labels: [L("关"), L("轻"), L("标准")],
+                                      selected: model.hapticOn ? (model.softHaptics ? 1 : 2) : 0) { choice in
+                            model.hapticOn = choice != 0
+                            model.softHaptics = choice == 1
                             model.applyFeel()
-                            Haptics.shared.chrome()
                         }
                     }
                 }
@@ -1179,12 +1333,19 @@ struct SettingsView: View {
                     }
                     note(L("拍过就不能中途卸卷"))
                 }
-                if model.camera.proRAWSupported {
+                if model.camera.proRAWSupported || model.camera.macroAvailable {
                     group(L("拍摄")) {
-                        feelRow("ProRAW", on: model.proRAW) {
-                            model.setProRAW(!model.proRAW)
+                        if model.camera.macroAvailable {
+                            feelRow(L("自动微距"), on: model.autoMacro) {
+                                model.setAutoMacro(!model.autoMacro)
+                            }
                         }
-                        note(L("画质更好，快门更慢，文件更大"))
+                        if model.camera.proRAWSupported {
+                            feelRow("ProRAW", on: model.proRAW) {
+                                model.setProRAW(!model.proRAW)
+                            }
+                            note(L("画质更好，快门更慢，文件更大"))
+                        }
                     }
                 }
                 group(L("底片")) {
@@ -1222,6 +1383,32 @@ struct SettingsView: View {
                     if !dumpNote.isEmpty {
                         note(dumpNote)
                     }
+                    DisclosureGroup(L("显影诊断")) {
+                        Text(verbatim: diagnosticReport)
+                            .font(.system(size: 11, design: .monospaced))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .task {
+                                diagnosticReport = await Task.detached { DevelopDiagnostics.report() }.value
+                            }
+                        Button {
+                            UIPasteboard.general.setItems([["public.utf8-plain-text": diagnosticReport]],
+                                options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(300)])
+                            copiedReport = true
+                        } label: {
+                            Text(copiedReport ? L("诊断信息已复制") : L("复制显影诊断信息"))
+                                .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(diagnosticReport.isEmpty)
+                        .task(id: copiedReport) {
+                            guard copiedReport else { return }
+                            try? await Task.sleep(for: .seconds(3))
+                            if !Task.isCancelled { copiedReport = false }
+                        }
+                    }
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(Color(white: 0.78))
+                    .tint(.gray)
                 }
                 group(L("语言")) {
                     VStack(spacing: 0) {
@@ -1250,6 +1437,7 @@ struct SettingsView: View {
                                                         )
                                                     )
                                                     .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.5))
+                                                    .metalHighlight(Capsule(), lineWidth: 1)
                                                     .padding(2)
                                             }
                                         }
@@ -1339,11 +1527,6 @@ struct SettingsView: View {
         return 0
     }
 
-    private func skipTitle(_ product: Product) -> String {
-        let n = Entitlements.skipCount(for: product.id)
-        return L("加急券 \(n) 张 · \(product.displayPrice)")
-    }
-
     private var unexportedLabel: String {
         let rolls = model.unexportedRollCount
         let frames = model.unexportedFrameCount
@@ -1392,15 +1575,13 @@ struct SettingsView: View {
                 .font(.system(size: 14, design: .monospaced))
                 .foregroundStyle(Color(white: 0.78))
             Spacer()
-            MetalSelector(labels: [L("关"), L("开")], selected: on ? 1 : 0) { _ in
-                toggle()
+            MetalSelector(labels: [L("关"), L("开")], selected: on ? 1 : 0) { index in
+                if (index == 1) != on { toggle() }
             }
-            .allowsHitTesting(false)
         }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            Haptics.shared.chrome()
-            toggle()
+        .accessibilityElement(children: .combine)
+        .accessibilityRepresentation {
+            Toggle(title, isOn: Binding(get: { on }, set: { if $0 != on { toggle() } }))
         }
     }
 }
