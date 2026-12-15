@@ -4,6 +4,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ENG="$ROOT/vendor/spektralab/src/engine"
 METAL_AVAILABILITY_PATCH="$ROOT/vendor/spektralab/patches/ios-metal-availability.patch"
 SIMULATOR_METAL_PATCH="$ROOT/vendor/spektralab/patches/ios-simulator-metal.patch"
+FOREGROUND_METAL_PATCH="$ROOT/vendor/spektralab/patches/ios-foreground-metal.patch"
 DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 export DEVELOPER_DIR
 IOS_MIN=17.0
@@ -61,6 +62,31 @@ collect_cpp() {
   shopt -u nullglob
 }
 
+prepare_gpu() {
+  cp "$ENG/src/gpu/metal_gpu.cpp" "$work/metal_gpu.cpp"
+  if [[ "$1" == iphonesimulator ]]; then
+    patch -s -F 0 -d "$work" -p1 < "$SIMULATOR_METAL_PATCH"
+  fi
+  patch -s -F 0 -d "$work" -p1 < "$FOREGROUND_METAL_PATCH"
+}
+
+if [[ "${1:-}" == --gpu-only ]]; then
+  for sdk in iphoneos iphonesimulator; do
+    prepare_gpu "$sdk"
+    out="$ROOT/vendor/spektralab/ios/$sdk"
+    triple="arm64-apple-ios$IOS_MIN"
+    if [[ "$sdk" == iphonesimulator ]]; then triple+="-simulator"; fi
+    xcrun --sdk "$sdk" clang++ "${CXXFLAGS[@]}" -I"$work/metal-cpp" "${INCLUDES[@]}" \
+      -I"$ENG/src/gpu" -target "$triple" -isysroot "$(xcrun --sdk "$sdk" --show-sdk-path)" \
+      -c "$work/metal_gpu.cpp" -o "$work/metal_gpu.o"
+    cp "$out/libspektrafilm_engine.a" "$work/"
+    xcrun ar rcs "$work/libspektrafilm_engine.a" "$work/metal_gpu.o"
+    mv "$work/libspektrafilm_engine.a" "$out/"
+    cp "$work/metal_gpu.o" "$out/obj/"
+  done
+  exit
+fi
+
 build_one() {
   local sdk="$1" triple="$2" dest="$3"
   local sysroot out airs m air src obj
@@ -81,15 +107,9 @@ build_one() {
   xcrun --sdk "$sdk" metallib "${airs[@]}" -o "$out/spektrafilm.metallib"
 
   local objs=()
-  local includes=(-I"$work/metal-cpp" "${INCLUDES[@]}")
-  local gpu_src="$ENG/src/gpu/metal_gpu.cpp"
-  if [[ "$sdk" == iphonesimulator ]]; then
-    cp "$gpu_src" "$work/metal_gpu.cpp"
-    patch -s -F 0 -d "$work" -p1 < "$SIMULATOR_METAL_PATCH"
-    gpu_src="$work/metal_gpu.cpp"
-    includes+=(-I"$ENG/src/gpu")
-  fi
-  collect_cpp "$gpu_src"
+  local includes=(-I"$work/metal-cpp" "${INCLUDES[@]}" -I"$ENG/src/gpu")
+  prepare_gpu "$sdk"
+  collect_cpp "$work/metal_gpu.cpp"
   for src in "${cpp[@]}"; do
     obj="$out/obj/$(basename "$src" .cpp).o"
     xcrun --sdk "$sdk" clang++ "${CXXFLAGS[@]}" "${includes[@]}" \

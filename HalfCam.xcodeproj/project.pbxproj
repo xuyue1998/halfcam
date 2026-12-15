@@ -54,6 +54,9 @@
 		B15900000000000000000001 /* BoundedWorkQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15900000000000000000001 /* BoundedWorkQueue.swift */; };
 		B16000000000000000000001 /* StoreReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16000000000000000000001 /* StoreReader.swift */; };
 		B16100000000000000000001 /* PerformanceTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16100000000000000000001 /* PerformanceTrace.swift */; };
+		B16200000000000000000002 /* LibraryIndexWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16200000000000000000002 /* LibraryIndexWriter.swift */; };
+		B19100000000000000000001 /* DevelopWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19100000000000000000001 /* DevelopWork.swift */; };
+		B19A00000000000000000001 /* docs/film-guide/prints in Resources */ = {isa = PBXBuildFile; fileRef = F19A00000000000000000001 /* docs/film-guide/prints */; };
 		B20100000000000000000001 /* shutter.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20100000000000000000001 /* shutter.wav */; };
 		B20200000000000000000001 /* empty.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20200000000000000000001 /* empty.wav */; };
 		B20300000000000000000001 /* wind.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20300000000000000000001 /* wind.wav */; };
@@ -146,6 +149,9 @@
 		F15900000000000000000001 /* BoundedWorkQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoundedWorkQueue.swift; sourceTree = "<group>"; };
 		F16000000000000000000001 /* StoreReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreReader.swift; sourceTree = "<group>"; };
 		F16100000000000000000001 /* PerformanceTrace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceTrace.swift; sourceTree = "<group>"; };
+		F16200000000000000000002 /* LibraryIndexWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryIndexWriter.swift; sourceTree = "<group>"; };
+		F19100000000000000000001 /* DevelopWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopWork.swift; sourceTree = "<group>"; };
+		F19A00000000000000000001 /* docs/film-guide/prints */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "docs/film-guide/prints"; sourceTree = SOURCE_ROOT; };
 		F20100000000000000000001 /* shutter.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = shutter.wav; sourceTree = "<group>"; };
 		F20200000000000000000001 /* empty.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = empty.wav; sourceTree = "<group>"; };
 		F20300000000000000000001 /* wind.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wind.wav; sourceTree = "<group>"; };
@@ -265,6 +271,7 @@
 			children = (
 				F11200000000000000000001 /* DarkroomView.swift */,
 				F13300000000000000000001 /* DevelopNotify.swift */,
+				F19100000000000000000001 /* DevelopWork.swift */,
 				F13400000000000000000001 /* DevelopActivityAttributes.swift */,
 				F13500000000000000000001 /* DevelopLive.swift */,
 			);
@@ -296,6 +303,7 @@
 				G08000000000000000000000 /* Sounds */,
 				F13100000000000000000001 /* engine */,
 				F15400000000000000000001 /* samples */,
+				F19A00000000000000000001 /* docs/film-guide/prints */,
 				F14200000000000000000001 /* LICENSE.txt */,
 				F14300000000000000000001 /* LICENSE-SPEKTRAFILM.txt */,
 			);
@@ -352,6 +360,7 @@
 			children = (
 				F15900000000000000000001 /* BoundedWorkQueue.swift */,
 				F16000000000000000000001 /* StoreReader.swift */,
+				F16200000000000000000002 /* LibraryIndexWriter.swift */,
 				F16100000000000000000001 /* PerformanceTrace.swift */,
 			);
 			path = Performance;
@@ -458,6 +467,7 @@
 				B20800000000000000000001 /* reveal.wav in Resources */,
 				B13100000000000000000001 /* engine in Resources */,
 				B15400000000000000000001 /* samples in Resources */,
+				B19A00000000000000000001 /* docs/film-guide/prints in Resources */,
 				B14200000000000000000001 /* LICENSE.txt in Resources */,
 				B14300000000000000000001 /* LICENSE-SPEKTRAFILM.txt in Resources */,
 				B14400000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
@@ -519,6 +529,7 @@
 				B15700000000000000000001 /* HCSafeInvocation.m in Sources */,
 				B15900000000000000000001 /* BoundedWorkQueue.swift in Sources */,
 				B16000000000000000000001 /* StoreReader.swift in Sources */,
+				B16200000000000000000002 /* LibraryIndexWriter.swift in Sources */,
 				B16100000000000000000001 /* PerformanceTrace.swift in Sources */,
 				B10800000000000000000001 /* CameraView.swift in Sources */,
 				B10900000000000000000001 /* WinderView.swift in Sources */,
@@ -527,6 +538,7 @@
 				B11700000000000000000001 /* FilmPackView.swift in Sources */,
 				B11200000000000000000001 /* DarkroomView.swift in Sources */,
 				B13300000000000000000001 /* DevelopNotify.swift in Sources */,
+				B19100000000000000000001 /* DevelopWork.swift in Sources */,
 				B13400000000000000000001 /* DevelopActivityAttributes.swift in Sources */,
 				B13500000000000000000001 /* DevelopLive.swift in Sources */,
 				B11300000000000000000001 /* AlbumView.swift in Sources */,
@@ -620,7 +632,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -656,7 +668,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -697,7 +709,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -733,7 +745,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -771,7 +783,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -781,7 +793,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -799,7 +811,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -809,7 +821,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.0.2;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

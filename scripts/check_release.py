@@ -62,7 +62,8 @@ def check_privacy(manifest):
         item["NSPrivacyAccessedAPIType"]: set(item["NSPrivacyAccessedAPITypeReasons"])
         for item in manifest["NSPrivacyAccessedAPITypes"]
     }
-    for category, reason in (("UserDefaults", "CA92.1"), ("FileTimestamp", "C617.1")):
+    for category, reason in (("UserDefaults", "CA92.1"), ("FileTimestamp", "C617.1"),
+                             ("DiskSpace", "E174.1"), ("DiskSpace", "7D9E.1")):
         if reason not in reasons.get("NSPrivacyAccessedAPICategory" + category, set()):
             errors.append(f"Missing reviewed required-reason declaration: {category} / {reason}")
     return errors

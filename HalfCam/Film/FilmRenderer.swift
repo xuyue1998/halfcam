@@ -4,16 +4,19 @@ import UIKit
 enum FilmRenderer {
     struct Output {
         var positive: Data
-        var thumb: Data
+        var thumb: Data?
     }
 
     static func stampExport(_ jpeg: Data, like source: Data) -> Data {
         stamp(jpeg, original: source, frame: nil, recipe: nil)
     }
 
-    static func stampExport(_ jpeg: Data, likeURL sourceURL: URL) -> Data {
+    static func stampExport(
+        _ jpeg: Data, likeURL sourceURL: URL, useOutputDimensions: Bool = false, includeGPS: Bool = true
+    ) -> Data {
         let captured = metadata(at: sourceURL)
-        return writeMetadata(jpeg, captured: captured, frame: nil, recipe: nil)
+        return writeMetadata(jpeg, captured: captured, frame: nil, recipe: nil,
+                             useOutputDimensions: useOutputDimensions, includeGPS: includeGPS)
     }
 
     static func metadata(at url: URL) -> [CFString: Any] {
@@ -31,12 +34,17 @@ enum FilmRenderer {
     }
 
     private static func writeMetadata(
-        _ jpeg: Data, captured: [CFString: Any], frame: Frame?, recipe: FilmRecipe?
+        _ jpeg: Data, captured: [CFString: Any], frame: Frame?, recipe: FilmRecipe?,
+        useOutputDimensions: Bool = false, includeGPS: Bool = true
     ) -> Data {
         guard let src = CGImageSourceCreateWithData(jpeg as CFData, nil),
               let uti = CGImageSourceGetType(src) else { return jpeg }
         var all = (CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]) ?? [:]
-        merge(&all, captured, kCGImagePropertyGPSDictionary)
+        if includeGPS {
+            merge(&all, captured, kCGImagePropertyGPSDictionary)
+        } else {
+            all[kCGImagePropertyGPSDictionary] = kCFNull
+        }
         merge(&all, captured, kCGImagePropertyMakerAppleDictionary)
         merge(&all, captured, kCGImagePropertyIPTCDictionary)
         merge(&all, captured, kCGImagePropertyExifAuxDictionary)
@@ -64,6 +72,10 @@ enum FilmRenderer {
         if let recipe {
             exif[kCGImagePropertyExifUserComment] = recipe.name
         }
+        if useOutputDimensions {
+            exif[kCGImagePropertyExifPixelXDimension] = all[kCGImagePropertyPixelWidth]
+            exif[kCGImagePropertyExifPixelYDimension] = all[kCGImagePropertyPixelHeight]
+        }
         all[kCGImagePropertyExifDictionary] = exif
         var tiff = dict(all, kCGImagePropertyTIFFDictionary)
         merge(&tiff, dict(captured, kCGImagePropertyTIFFDictionary))
@@ -73,6 +85,9 @@ enum FilmRenderer {
         }
         if tiff[kCGImagePropertyTIFFDateTime] == nil, let shotAt = frame?.shotAt {
             tiff[kCGImagePropertyTIFFDateTime] = stampDate.string(from: shotAt)
+        }
+        if useOutputDimensions {
+            tiff[kCGImagePropertyTIFFOrientation] = 1
         }
         all[kCGImagePropertyTIFFDictionary] = tiff
         all[kCGImagePropertyOrientation] = 1

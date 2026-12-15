@@ -35,22 +35,36 @@ enum Ingest {
         }
     }()
 
-    private static let context: CIContext = {
+    // Accessed only under SpektraEngine's render lock.
+    private static var cachedContext: CIContext?
+    static func clearCaches() {
+        cachedContext?.clearCaches()
+        cachedContext = nil
+    }
+
+    private static var context: CIContext {
+        if let cachedContext { return cachedContext }
         let options: [CIContextOption: Any] = [
             .workingColorSpace: CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3) as Any,
             .outputColorSpace: linearProPhoto as Any,
             .cacheIntermediates: false
         ]
-        if let device = SpektraEngine.shared.metalDevice {
-            return CIContext(mtlDevice: device, options: options)
-        }
-        return CIContext(options: options)
-    }()
+        let context = SpektraEngine.shared.metalDevice.map { CIContext(mtlDevice: $0, options: options) }
+            ?? CIContext(options: options)
+        cachedContext = context
+        return context
+    }
 
-    static func linearRGB(data: Data, longEdge: CGFloat) -> LinearFrame? {
+    static func linearRGB(data: Data, longEdge: CGFloat, ticket: UInt64) throws -> LinearFrame? {
         guard longEdge.isFinite, longEdge > 0, longEdge <= 8192 else { return nil }
-        if isRAW(data), let raw = rawLinear(data: data, longEdge: longEdge) { return raw }
-        return displayLinear(data: data, longEdge: longEdge)
+        let image: CIImage?
+        if isRAW(data), let raw = rawLinear(data: data, longEdge: longEdge) {
+            image = raw
+        } else {
+            image = CIImage(data: data, options: [.applyOrientationProperty: true])
+        }
+        guard let image, let scaled = scaled(image, longEdge: longEdge) else { return nil }
+        return try raster(scaled, ticket: ticket)
     }
 
     private static func isRAW(_ data: Data) -> Bool {
@@ -62,7 +76,7 @@ enum Ingest {
         return true
     }
 
-    private static func rawLinear(data: Data, longEdge: CGFloat) -> LinearFrame? {
+    private static func rawLinear(data: Data, longEdge: CGFloat) -> CIImage? {
         guard let filter = CIRAWFilter(imageData: data, identifierHint: nil) else { return nil }
         filter.boostAmount = 0
         filter.boostShadowAmount = 0
@@ -72,9 +86,7 @@ enum Ingest {
         if let native = nativeLongEdge(data), native > longEdge, native > 0 {
             filter.scaleFactor = Float(longEdge / native)
         }
-        guard let image = filter.outputImage else { return nil }
-        guard let scaled = scaled(image, longEdge: longEdge) else { return nil }
-        return raster(scaled)
+        return filter.outputImage
     }
 
     private static func nativeLongEdge(_ data: Data) -> CGFloat? {
@@ -84,12 +96,6 @@ enum Ingest {
         let h = props[kCGImagePropertyPixelHeight] as? CGFloat ?? CGFloat((props[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue ?? 0)
         let long = max(w, h)
         return long > 0 ? long : nil
-    }
-
-    private static func displayLinear(data: Data, longEdge: CGFloat) -> LinearFrame? {
-        guard let image = CIImage(data: data, options: [.applyOrientationProperty: true]) else { return nil }
-        guard let scaled = scaled(image, longEdge: longEdge) else { return nil }
-        return raster(scaled)
     }
 
     private static func scaled(_ image: CIImage, longEdge: CGFloat) -> CIImage? {
@@ -114,22 +120,31 @@ enum Ingest {
         return (w, h)
     }
 
-    private static func raster(_ image: CIImage) -> LinearFrame? {
+    private static func raster(_ image: CIImage, ticket: UInt64) throws -> LinearFrame? {
         let rect = image.extent.integral
         guard let (w, h) = rasterSize(rect), let space = linearProPhoto else { return nil }
         let pixels = w * h
         var rgb = [Float](repeating: 0, count: pixels * 4)
-        let ok = rgb.withUnsafeMutableBytes { raw in
+        let ok = try rgb.withUnsafeMutableBytes { raw in
             guard let base = raw.baseAddress else { return false }
-            context.render(
-                image,
-                toBitmap: base,
-                rowBytes: w * MemoryLayout<Float>.size * 4,
-                bounds: rect,
-                format: .RGBAf,
-                colorSpace: space
-            )
-            return true
+            // render(toBitmap:) has no error result. A failed GPU submission
+            // must never turn the zero-filled destination into a black photo.
+            let target = CIRenderDestination(bitmapData: base, width: w, height: h,
+                bytesPerRow: w * MemoryLayout<Float>.size * 4, format: .RGBAf)
+            target.colorSpace = space
+            target.isFlipped = true
+            guard hc_spk_generation() == ticket else { throw DevelopError.paused }
+            do {
+                let task = try context.startTask(toRender: image, from: rect, to: target, at: .zero)
+                _ = try task.waitUntilCompleted()
+                return true
+            } catch let error as NSError {
+                if error.domain == MTLCommandBufferErrorDomain {
+                    if error.code == MTLCommandBufferError.Code.notPermitted.rawValue { throw DevelopError.permission }
+                    if error.code == MTLCommandBufferError.Code.outOfMemory.rawValue { throw DevelopError.memory }
+                }
+                throw DevelopError.ingest
+            }
         }
         guard ok else { return nil }
         rgb.withUnsafeMutableBufferPointer { buf in

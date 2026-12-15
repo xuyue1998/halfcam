@@ -1,24 +1,41 @@
+import ImageIO
+import os
 import Photos
+import UniformTypeIdentifiers
 import UIKit
 
 enum PhotoExport {
     static let batchSize = 6
+    static let batchByteLimit = 24 * 1024 * 1024
+    private static let composeWork = BoundedWorkQueue(name: "halfcam.export.compose", maximumConcurrentOperations: 1)
+    private static let maximumSourcePixels = 4096 * 4096
+    private static let maximumCanvasPixels = 32 * 1024 * 1024
 
-    static func composeJPEG(urls: [URL], rebates: [String] = [], filmBorder: Bool = false) -> Data? {
+    static func composeJPEG(urls: [URL], rebates: [String] = [], filmBorder: Bool = false) async -> Data? {
         let trace = PerformanceTrace.begin("ComposeExport")
         defer { PerformanceTrace.end("ComposeExport", trace) }
+        return await composeWork.run {
+            compose(urls: urls, rebates: rebates, filmBorder: filmBorder)
+        } ?? nil
+    }
+
+    private static func compose(urls: [URL], rebates: [String], filmBorder: Bool) -> Data? {
         return autoreleasepool {
             guard !urls.isEmpty, urls.count <= 2 else { return nil }
-            if !filmBorder, urls.count == 1, let data = try? Data(contentsOf: urls[0]), !data.isEmpty {
-                return data
+            if filmBorder {
+                let sources = urls.compactMap(readSource)
+                guard sources.count == urls.count,
+                      let layout = stripLayout(sources.map(\.size)),
+                      let jpeg = makeStripJPEG(sources, layout: layout, rebates: rebates) else { return nil }
+                return FilmRenderer.stampExport(jpeg, likeURL: urls[0], useOutputDimensions: true,
+                                                includeGPS: urls.count == 1)
             }
+            if urls.count == 1, let data = try? Data(contentsOf: urls[0]), !data.isEmpty { return data }
             let images = urls.compactMap { ImageStore.decodeExport($0, maxSide: 1600) }
             guard images.count == urls.count else { return nil }
-            let composed = filmBorder
-                ? strip(images, rebates: rebates)
-                : stitch(images)
+            let composed = stitch(images)
             guard let jpeg = composed.jpegData(compressionQuality: 0.92) else { return nil }
-            return FilmRenderer.stampExport(jpeg, likeURL: urls[0])
+            return FilmRenderer.stampExport(jpeg, likeURL: urls[0], includeGPS: urls.count == 1)
         }
     }
 
@@ -46,26 +63,116 @@ enum PhotoExport {
         }
     }
 
-    private static func strip(_ images: [UIImage], rebates: [String]) -> UIImage {
-        let photoH: CGFloat = 1600
-        let photoW: CGFloat = photoH * 3 / 4
+    private struct Source {
+        let image: CGImageSource
+        let size: CGSize
+    }
+
+    private static func readSource(_ url: URL) -> Source? {
+        let options = [kCGImageSourceShouldCache: false] as CFDictionary
+        guard let image = CGImageSourceCreateWithURL(url as CFURL, options),
+              CGImageSourceGetCount(image) == 1,
+              CGImageSourceGetStatus(image) == .statusComplete,
+              let properties = CGImageSourceCopyPropertiesAtIndex(image, 0, nil) as? [CFString: Any],
+              let width = properties[kCGImagePropertyPixelWidth] as? Int,
+              let height = properties[kCGImagePropertyPixelHeight] as? Int,
+              (1...8192).contains(width), (1...8192).contains(height),
+              width * height <= maximumSourcePixels else { return nil }
+        // ImageIO can decode a truncated JPEG with the missing area filled in.
+        // Positives written by the app always end with the JPEG EOI marker.
+        if CGImageSourceGetType(image) as String? == UTType.jpeg.identifier, !hasJPEGEndMarker(url) {
+            return nil
+        }
+        let orientation = (properties[kCGImagePropertyOrientation] as? Int) ?? 1
+        guard (1...8).contains(orientation) else { return nil }
+        let size = orientation >= 5 ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+        return Source(image: image, size: size)
+    }
+
+    static func hasJPEGEndMarker(_ url: URL) -> Bool {
+        do {
+            let file = try FileHandle(forReadingFrom: url)
+            defer { try? file.close() }
+            let size = try file.seekToEnd()
+            guard size >= 4 else { return false }
+            try file.seek(toOffset: size - 2)
+            return try file.read(upToCount: 2) == Data([0xff, 0xd9])
+        } catch {
+            return false
+        }
+    }
+
+    private struct StripLayout {
+        let canvas: CGSize
+        let photos: [CGRect]
+        let edge: CGFloat
+        let scale: CGFloat
+    }
+
+    private static func stripLayout(_ sizes: [CGSize]) -> StripLayout? {
+        guard let photoH = sizes.map(\.height).max() else { return nil }
         let scale = photoH / 237
-        let edge = 30 * scale
-        let gap = 2 * scale
+        let edge = max(1, (30 * scale).rounded())
+        let gap = max(1, (2 * scale).rounded())
         let canvas = CGSize(
-            width: photoW * CGFloat(images.count) + gap * CGFloat(max(0, images.count - 1)),
+            width: sizes.reduce(0) { $0 + $1.width } + gap * CGFloat(sizes.count - 1),
             height: photoH + edge * 2
         )
-        let renderer = exportRenderer(size: canvas)
-        return renderer.image { ctx in
+        let pixels = Int(canvas.width * canvas.height)
+        guard canvas.width <= 16384, canvas.height <= 16384, pixels <= maximumCanvasPixels else { return nil }
+        #if !targetEnvironment(simulator)
+        let largestSource = sizes.map { Int($0.width * $0.height) }.max() ?? 0
+        // Allow for the canvas, image encoding, and one decoded input at a time.
+        let workingBytes = (pixels + largestSource) * 8 + 64 * 1024 * 1024
+        guard os_proc_available_memory() >= workingBytes else { return nil }
+        #endif
+        var x: CGFloat = 0
+        let photos = sizes.map { size in
+            defer { x += size.width + gap }
+            return CGRect(x: x, y: edge + ((photoH - size.height) / 2).rounded(.down),
+                          width: size.width, height: size.height)
+        }
+        return StripLayout(canvas: canvas, photos: photos, edge: edge, scale: scale)
+    }
+
+    private static func makeStripJPEG(_ sources: [Source], layout: StripLayout, rebates: [String]) -> Data? {
+        autoreleasepool {
+            let canvas = layout.canvas
+            let width = Int(canvas.width)
+            let height = Int(canvas.height)
+            guard let space = CGColorSpace(name: CGColorSpace.displayP3),
+                  let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+            context.translateBy(x: 0, y: canvas.height)
+            context.scaleBy(x: 1, y: -1)
+            UIGraphicsPushContext(context)
+            defer { UIGraphicsPopContext() }
             let base = UIColor(red: 0.07, green: 0.055, blue: 0.04, alpha: 1)
-            base.setFill()
-            ctx.fill(CGRect(origin: .zero, size: canvas))
-            for (i, img) in images.enumerated() {
-                img.draw(in: CGRect(x: CGFloat(i) * (photoW + gap), y: edge, width: photoW, height: photoH))
+            context.setFillColor(base.cgColor)
+            context.fill(CGRect(origin: .zero, size: canvas))
+            for (source, rect) in zip(sources, layout.photos) {
+                let drawn = autoreleasepool {
+                    let options: [CFString: Any] = [
+                        kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceShouldCacheImmediately: true,
+                        kCGImageSourceThumbnailMaxPixelSize: Int(max(rect.width, rect.height))
+                    ]
+                    guard let image = CGImageSourceCreateThumbnailAtIndex(source.image, 0, options as CFDictionary),
+                          CGImageSourceGetStatusAtIndex(source.image, 0) == .statusComplete,
+                          image.width == Int(rect.width), image.height == Int(rect.height) else { return false }
+                    UIImage(cgImage: image).draw(in: rect)
+                    return true
+                }
+                guard drawn else { return nil }
             }
-            drawEdge(canvas: canvas, y: 0, height: edge, scale: scale, rebates: rebates, mark: nil)
-            drawEdge(canvas: canvas, y: canvas.height - edge, height: edge, scale: scale, rebates: [], mark: "HALFCAM")
+            drawEdge(canvas: canvas, y: 0, height: layout.edge, scale: layout.scale,
+                     rebates: rebates, centers: layout.photos.map(\.midX), mark: nil)
+            drawEdge(canvas: canvas, y: canvas.height - layout.edge, height: layout.edge, scale: layout.scale,
+                     rebates: [], centers: [], mark: "HALFCAM")
+            guard let image = context.makeImage() else { return nil }
+            return UIImage(cgImage: image).jpegData(compressionQuality: 0.92)
         }
     }
 
@@ -75,6 +182,7 @@ enum PhotoExport {
         height: CGFloat,
         scale: CGFloat,
         rebates: [String],
+        centers: [CGFloat],
         mark: String?
     ) {
         let holeW = 13.5 * scale
@@ -102,10 +210,9 @@ enum PhotoExport {
             x += pitch
         }
         let ink = UIColor(red: 0.86, green: 0.62, blue: 0.18, alpha: 0.92)
-        if top, !rebates.isEmpty {
+        if top {
             let font = UIFont.monospacedSystemFont(ofSize: 9 * scale, weight: .medium)
-            for (i, code) in rebates.enumerated() {
-                let cx = canvas.width * (CGFloat(i) + 0.5) / CGFloat(rebates.count)
+            for (code, cx) in zip(rebates, centers) {
                 drawCentered(code, at: CGPoint(x: cx, y: y + height - font.lineHeight - 1.5 * scale), font: font, color: ink)
             }
         }

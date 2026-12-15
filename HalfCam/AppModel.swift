@@ -281,6 +281,8 @@ final class AppModel {
     var flashOn = false
     var soundOn = true
     var hapticOn = true
+    var softHaptics = false
+    var ambientSound = true
     var strictMode = true
     var hasSeenHint = false
     var hasSeenBlackHint = false
@@ -301,6 +303,7 @@ final class AppModel {
     var autoMacro = true
     var pendingLoadRoll = false
     var showPaywall = false
+    private(set) var requestedCapacity: Int?
     var presentingLoadRoll = false
     var loadsThisMonth = 0
     var loadMonthStamp = ""
@@ -313,9 +316,11 @@ final class AppModel {
     var skipTickets: Int { skipGranted + skipPurchased }
     let membership = Entitlements.shared
     var pipelineRunning = false
-    var developFailedRollIDs: Set<UUID> = []
+    private(set) var developRuns: [UUID: DevelopRun] = [:]
     private var developQueue: [UUID] = []
     private var activeDevelopID: UUID?
+    private var waitingForFirstUnlock = false
+    private var memoryCooldown: ContinuousClock.Instant?
     var manualMode = false
     var shutterAuto = true
     var isoAuto = true
@@ -339,15 +344,18 @@ final class AppModel {
     var pendingDevelopId: UUID?
     var ritualRollId: UUID?
     var isCapturing = false
-    var developProgress: Double = 0
     var camera = CameraSession()
     var proRAW = false
     private var persistTask: Task<Void, Never>?
-    private var lastPersistedData: Data?
+    @ObservationIgnored private let indexWriter = LibraryIndexWriter()
+    @ObservationIgnored private var pendingShot: (roll: Roll, receipt: LibraryIndexWriter.Receipt)?
+    @ObservationIgnored private var committingShot = false
     private var persistenceReadFailed = false
     @ObservationIgnored private var cachedSupportDirectory: URL?
     private var coverWarmup: Task<Void, Never>?
     private var coverWarmupPriority: TaskPriority?
+    @ObservationIgnored private var warmedCovers = false
+    @ObservationIgnored private var preparingPreview = true
 
     var currentRoll: Roll? {
         get {
@@ -377,6 +385,23 @@ final class AppModel {
     var tier: MembershipTier { membership.tier }
 
     var monthlyLimit: Int? { AppConst.monthlyLimit(tier) }
+
+    var quotaExhausted: Bool {
+        monthlyLimit.map { loadsThisMonth >= $0 } ?? false
+    }
+
+    func openMembership(capacity: Int? = nil) {
+        rolloverMonth()
+        requestedCapacity = capacity
+        membership.clearNotice()
+        showPaywall = true
+    }
+
+    func closeMembership() {
+        showPaywall = false
+        requestedCapacity = nil
+        membership.clearNotice()
+    }
 
     var canLoadRoll: Bool {
         guard !persistenceReadFailed else { return false }
@@ -419,34 +444,44 @@ final class AppModel {
     }
 
     init() {
+        guard UIApplication.shared.isProtectedDataAvailable else {
+            waitingForFirstUnlock = true
+            persistenceReadFailed = true
+            return
+        }
+        openLibrary()
+    }
+
+    private func openLibrary() {
+        camera.discoverForLaunch()
         load()
+        camera.setFlash(flashOn)
+        camera.setProRAW(proRAW)
+        camera.setAutoMacro(autoMacro)
+        if manualMode { applyExposureMode(restoring: true) }
+        if !rolls.contains(where: { $0.state == .developing }) {
+            camera.prepareForPreview()
+        }
         listenSkipCloud()
         pullSkipCloud()
         membership.onSkipPackGranted = { [weak self] count in
             self?.addSkipTickets(count)
         }
-        applyFeel()
+        applyFeel(restoring: true)
         language = L10n.shared.language
-        camera.start()
-        Task { @MainActor in
-            Soundboard.shared.preload()
-            Haptics.shared.prepare()
-        }
         // Loading a roll prewarms its film/paper pair. Merely opening the camera
         // should not create a Metal spectral engine while the first preview starts.
         if let developing = rolls.first(where: { $0.state == .developing }) {
             ritualRollId = developing.id
             showDarkroom = true
-            enqueueDevelop(developing.id)
         }
-        for roll in rolls where roll.state == .waiting {
+        for roll in rolls where roll.state == .waiting || roll.state == .developing {
             enqueueDevelop(roll.id)
-            if !roll.isTutorial, let ready = roll.developReadyAt {
+            if roll.state == .waiting, !roll.isTutorial, let ready = roll.developReadyAt, ready > Date() {
                 let film = FilmCatalog.recipe(id: roll.filmId)
                 DevelopNotify.schedule(rollId: roll.id, filmName: film.name, at: ready)
             }
         }
-        Task { await DevelopLive.sync(rolls: rolls) }
         rolloverMonth()
         if isOnboarding, currentRollId == nil, rolls.contains(where: { $0.isTutorial && $0.state != .ready }) {
             showDarkbox = true
@@ -454,14 +489,39 @@ final class AppModel {
         if tutorialDumpRollId != nil {
             showAlbum = true
         }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(1200))
+    }
+
+    func resumeAfterPreview() async {
+        // Permission prompts, simulators, and interrupted cameras may never
+        // deliver a preview. Bound the delay for non-camera work in those cases.
+        #if !targetEnvironment(simulator)
+        if !showDarkroom, AVCaptureDevice.authorizationStatus(for: .video) == .authorized {
+            for _ in 0..<40 where !camera.previewing && !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(30))
+            }
+        }
+        #endif
+        guard !Task.isCancelled else { return }
+        preparingPreview = false
+        Haptics.shared.resume()
+        await Task.yield()
+        guard !Task.isCancelled else { return }
+        Soundboard.shared.preload()
+        refreshLiveActivities()
+        wakeDevelop()
+        Task { await membership.refresh() }
+        try? await Task.sleep(for: .milliseconds(650))
+        guard !Task.isCancelled else { return }
+        await reconcileExportedPrints()
+        if !warmedCovers, !Task.isCancelled {
+            warmedCovers = true
             await warmupAlbumCovers()
         }
     }
 
     @discardableResult
     func rolloverMonth() -> Bool {
+        guard !waitingForFirstUnlock else { return false }
         let stamp = AppConst.monthStamp()
         let rolled = loadMonthStamp != stamp
         if rolled {
@@ -472,11 +532,11 @@ final class AppModel {
         }
         syncSkipGrant()
         if rolled { persistSoon() }
-        pushSkipCloud()
         return rolled
     }
 
     func syncSkipGrant() {
+        guard !waitingForFirstUnlock else { return }
         let quota = AppConst.monthlySkipGrant(tier)
         guard quota > skipGrantQuota else { return }
         skipGranted += quota - skipGrantQuota
@@ -529,8 +589,11 @@ final class AppModel {
         isoAuto = true
         let filmId = film.id
         let paper = roll.paperId
-        DispatchQueue.global(qos: .utility).async {
-            SpektraEngine.shared.warmUp(film: FilmCatalog.spkFilm(id: filmId), paper: paper)
+        let ticket = hc_spk_generation()
+        if ticket & 1 == 1, !pipelineRunning, ProcessInfo.processInfo.thermalState != .critical {
+            DispatchQueue.global(qos: .utility).async {
+                SpektraEngine.shared.warmUp(film: FilmCatalog.spkFilm(id: filmId), paper: paper, ticket: ticket)
+            }
         }
         if !isTutorial {
             loadsThisMonth += 1
@@ -542,30 +605,32 @@ final class AppModel {
     }
 
     func setManualMode(_ on: Bool) {
+        guard manualMode != on else { return }
         manualMode = on
-        if on {
-            shutterAuto = true
-            isoAuto = true
-            isoValue = currentRoll?.iso ?? 400
-            focusAuto = true
-            aperture = nil
-        }
+        shutterAuto = true
+        isoAuto = true
+        isoValue = currentRoll?.iso ?? 400
+        focusAuto = true
+        aperture = nil
         applyExposureMode()
-        persistSoon()
+        if !on { persistSoon() }
     }
 
     func setShutterAuto() {
+        guard !shutterAuto else { return }
         shutterAuto = true
         applyExposureMode()
     }
 
     func setShutter(_ value: ShutterSpeed) {
+        guard shutterAuto || shutter != value else { return }
         shutter = value
         shutterAuto = false
         applyExposureMode()
     }
 
     func setISOAuto() {
+        guard !isoAuto else { return }
         isoAuto = true
         applyExposureMode()
     }
@@ -577,6 +642,7 @@ final class AppModel {
     }
 
     func setISO(_ value: Int) {
+        guard isoAuto || isoValue != value else { return }
         isoValue = value
         isoAuto = false
         applyExposureMode()
@@ -588,27 +654,22 @@ final class AppModel {
     }
 
     func setFocusAuto() {
+        guard !focusAuto else { return }
         focusAuto = true
         applyExposureMode()
     }
 
     func toggleFocusAuto() {
-        if focusAuto {
-            focusAuto = false
-        } else {
-            focusAuto = true
-        }
+        focusAuto.toggle()
         applyExposureMode()
     }
 
     func setFocusLens(_ value: Float) {
-        focusLens = CameraSession.clampLens(value)
-        let wasAuto = focusAuto
+        let next = CameraSession.clampLens(value)
+        guard focusAuto || next != focusLens else { return }
+        focusLens = next
         focusAuto = false
-        if wasAuto {
-            applyExposureMode()
-        }
-        camera.setManualFocus(focusLens)
+        applyExposureMode()
     }
 
     var focusDistanceLabel: String {
@@ -618,52 +679,21 @@ final class AppModel {
         return n == "∞" ? n : "\(n) m"
     }
 
-    func setEV(_ value: Float, dragging: Bool = false) {
-        ev = min(2, max(-2, value))
-        if dragging {
-            camera.setEV(ev)
-            return
-        }
+    func setEV(_ value: Float) {
+        let next = min(2, max(-2, value))
+        guard next != ev else { return }
+        ev = next
         applyExposureMode()
     }
 
-    func applyExposureMode() {
-        camera.setSavedEV(ev)
-        let factor = powf(2, ev)
-        let lockedISO = Float(isoValue)
-        if !manualMode {
-            if isoAuto {
-                camera.applyAuto()
-            } else {
-                camera.applyMixed(shutter: nil, iso: lockedISO, evFactor: factor)
-            }
-            return
-        }
-        let lockedTime = CMTime(value: 1, timescale: shutter.denominator)
-        let time: CMTime?
-        let iso: Float?
-        if shutterAuto && isoAuto {
-            time = nil
-            iso = nil
-        } else if !shutterAuto && isoAuto {
-            time = lockedTime
-            iso = nil
-        } else if shutterAuto && !isoAuto {
-            time = nil
-            iso = lockedISO
-        } else {
-            time = lockedTime
-            iso = lockedISO
-        }
-        camera.applyMixed(shutter: time, iso: iso, evFactor: factor)
-        if focusAuto {
-            camera.unlockFocus()
-        } else {
-            camera.setManualFocus(focusLens)
-        }
-        if let aperture {
-            camera.setAperture(aperture)
-        }
+    func applyExposureMode(restoring: Bool = false) {
+        camera.setControls(.init(
+            shutter: manualMode && !shutterAuto ? CMTime(value: 1, timescale: shutter.denominator) : nil,
+            iso: manualMode && !isoAuto ? Float(isoValue) : nil,
+            lens: manualMode && !focusAuto ? focusLens : nil,
+            ev: ev
+        ))
+        if manualMode && !restoring { persistSoon() }
     }
 
     func wind() {
@@ -677,37 +707,50 @@ final class AppModel {
         Soundboard.shared.play("wind")
         Haptics.shared.advance()
         hasSeenHint = true
-        persistNow()
+        persist(synchronous: false)
     }
 
     func commitShot(_ data: Data, rollId: UUID) async -> Bool {
-        guard !persistenceReadFailed, let roll = currentRoll,
+        guard !committingShot, !persistenceReadFailed, let roll = currentRoll,
               roll.id == rollId, roll.canShoot, !data.isEmpty else { return false }
+        committingShot = true
+        defer { committingShot = false }
         let index = roll.shotCount + 1
-        let fileName = String(format: "%03d.neg", index)
+        let frameID = UUID()
         let dir = rollDir(roll.id)
         let meter = camera.lastMeter
         let shotAt = Date()
-        let saved = await Task.detached(priority: .userInitiated) {
+        let saved = await Task.detached(priority: .userInitiated) { () -> URL? in
             let trace = PerformanceTrace.begin("PhotoWrite")
             defer { PerformanceTrace.end("PhotoWrite", trace) }
             do {
-                try Self.writeCaptureData(data, to: dir.appendingPathComponent(fileName))
-                return true
+                // Never overwrite or roll back a negative from an earlier
+                // attempt, including when the index was restored from backup.
+                let numbered = dir.appendingPathComponent(String(format: "%03d.neg", index))
+                let url = FileManager.default.fileExists(atPath: numbered.path)
+                    ? dir.appendingPathComponent("\(frameID.uuidString).neg") : numbered
+                try Self.writeCaptureData(data, to: url)
+                return url
             } catch {
-                return false
+                return nil
             }
         }.value
-        guard saved else {
-            return false
+        guard let saved else { return false }
+        var committed = false
+        defer {
+            // Keep the capture guard until rollback is complete, so an
+            // immediate retry cannot race cleanup of the same numbered file.
+            if !committed, unlink(saved.path) != 0, errno != ENOENT {
+                PerformanceTrace.event("PhotoRollbackFailed", id: PerformanceTrace.makeID())
+            }
         }
         guard var live = currentRoll, live.id == rollId, live.canShoot,
               live.shotCount == roll.shotCount else { return false }
         let frame = Frame(
-            id: UUID(),
+            id: frameID,
             index: index,
             shotAt: shotAt,
-            fileName: fileName,
+            fileName: saved.lastPathComponent,
             posFileName: nil,
             thumbFileName: nil,
             leakStrength: 0,
@@ -724,18 +767,18 @@ final class AppModel {
         if live.isFull {
             live.state = .needsRewind
         }
-        currentRoll = live
-        persistNow()
-        return true
+        // Do not publish a consumed frame until both files are durable.
+        committed = await withCheckedContinuation { continuation in
+            persist(synchronous: false, shot: live) { error in
+                continuation.resume(returning: error == nil)
+            }
+        }
+        return committed
     }
 
     private nonisolated static func writeCaptureData(_ data: Data, to url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try data.write(to: url, options: [.atomic, .completeFileProtection])
-    }
-
-    func reportCaptureFailure() {
-        flashExportNotice(L("拍摄未保存，请重试"))
     }
 
     func rewind() {
@@ -788,6 +831,11 @@ final class AppModel {
         rolls[idx].state = .waiting
         rolls[idx].developReadyAt = ready
         persistNow()
+        if lastPersistenceFailed {
+            rolls[idx].state = .canDevelop
+            rolls[idx].developReadyAt = nil
+            return
+        }
         enqueueDevelop(id)
         if tutorial {
             showDarkroom = false
@@ -849,6 +897,7 @@ final class AppModel {
         guard let idx = rolls.firstIndex(where: { $0.id == id }) else { return }
         guard rolls[idx].state == .waiting, !rolls[idx].isTutorial else { return }
         guard rolls[idx].waitRemaining > 0 else { return }
+        let previous = (rolls[idx].developReadyAt, skipGranted, skipPurchased)
         if skipGranted > 0 {
             skipGranted -= 1
         } else {
@@ -856,6 +905,10 @@ final class AppModel {
         }
         rolls[idx].developReadyAt = Date()
         persistNow()
+        if lastPersistenceFailed {
+            (rolls[idx].developReadyAt, skipGranted, skipPurchased) = previous
+            return
+        }
         pushSkipCloud()
         let film = FilmCatalog.recipe(id: rolls[idx].filmId)
         DevelopNotify.schedule(rollId: id, filmName: film.name, at: rolls[idx].developReadyAt ?? Date())
@@ -867,20 +920,19 @@ final class AppModel {
         ritualRollId = id
         showDarkbox = false
         showDarkroom = true
-        enqueueDevelop(id)
+        requestDevelop(id)
     }
 
     func presentRitual(_ id: UUID) {
         guard let idx = rolls.firstIndex(where: { $0.id == id }) else { return }
         rolls[idx].state = .developing
         ritualRollId = id
-        developProgress = 0
         showDarkbox = false
         showDarkroom = true
         persistNow()
         DevelopNotify.cancel(rollId: id)
         Task { await DevelopLive.sync(rolls: rolls) }
-        enqueueDevelop(id)
+        requestDevelop(id)
     }
 
     func openDarkboxFromNotify() {
@@ -894,19 +946,21 @@ final class AppModel {
     }
 
     func finishRitual(loadNew: Bool = false, autoDump: Bool? = nil) {
-        guard let id = ritualRollId, let finished = rolls.first(where: { $0.id == id }),
-              !finished.frames.isEmpty,
+        guard let id = ritualRollId, let i = rolls.firstIndex(where: { $0.id == id }) else { return }
+        let finished = rolls[i]
+        guard finished.state == .developing, !finished.frames.isEmpty,
               finished.frames.allSatisfy({ $0.developed && $0.posFileName != nil }),
-              !developFailedRollIDs.contains(id) else { return }
-        let dumpId = ritualRollId
-        let tutorial: Bool = {
-            guard let id = dumpId, let roll = rolls.first(where: { $0.id == id }) else { return false }
-            return roll.isTutorial
-        }()
-        if let id = dumpId, let i = rolls.firstIndex(where: { $0.id == id }) {
-            rolls[i].state = .ready
-            rolls[i].developedAt = Date()
+              developRuns[id]?.phase == .completed else { return }
+        let tutorial = finished.isTutorial
+        rolls[i].state = .ready
+        rolls[i].developedAt = Date()
+        persistNow()
+        guard !lastPersistenceFailed else {
+            rolls[i] = finished
+            stopDevelop(id, issue: persistenceIssue)
+            return
         }
+        developRuns[id] = nil
         if isOnboarding, !tutorial {
             completeOnboarding()
         }
@@ -919,13 +973,10 @@ final class AppModel {
             pendingLoadRoll = true
         } else {
             showAlbum = true
-            if let id = dumpId, let roll = rolls.first(where: { $0.id == id }) {
-                Task { await warmupCover(of: roll, priority: .userInitiated) }
-            }
+            Task { await warmupCover(of: finished, priority: .userInitiated) }
         }
-        persistNow()
         let shouldDump = autoDump ?? autoExportPrints
-        if shouldDump, !tutorial, let id = dumpId {
+        if shouldDump, !tutorial {
             Task {
                 let outcome = await exportPrints(rollId: id)
                 switch outcome {
@@ -964,7 +1015,7 @@ final class AppModel {
             }
         }
         persistSoon()
-        completeOnboarding()
+        if rolls[ri].state == .ready || developRuns[rollId]?.phase == .completed { completeOnboarding() }
     }
 
     func isPairDumped(_ frames: [Frame]) -> Bool {
@@ -992,24 +1043,24 @@ final class AppModel {
     }
 
     func reconcileExportedPrints() async {
-        let ids = rolls.flatMap { roll in
-            roll.frames.flatMap { $0.exportedAssetIds + $0.exportedPairAssetIds }
-        }
-        guard !ids.isEmpty else { return }
         // A limited library cannot distinguish a deleted asset from a hidden one.
         // Reconciliation is not a reason to display a permission prompt.
         guard PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized else { return }
-        let checked = Set(ids)
-        let live = await Task.detached(priority: .utility) {
-            PhotoExport.liveAssetIds(ids)
+        let missing = await Task.detached(priority: .utility) { [rolls] in
+            let ids = Set(rolls.flatMap { roll in
+                roll.frames.flatMap { $0.exportedAssetIds + $0.exportedPairAssetIds }
+            })
+            guard !ids.isEmpty else { return ids }
+            return ids.subtracting(PhotoExport.liveAssetIds(Array(ids)))
         }.value
-        guard PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized else { return }
+        guard !missing.isEmpty, !Task.isCancelled,
+              PHPhotoLibrary.authorizationStatus(for: .readWrite) == .authorized else { return }
         var changed = false
         for ri in rolls.indices {
             for fi in rolls[ri].frames.indices {
                 let singles = rolls[ri].frames[fi].exportedAssetIds
                 if !singles.isEmpty {
-                    let kept = singles.filter { !checked.contains($0) || live.contains($0) }
+                    let kept = singles.filter { !missing.contains($0) }
                     if kept.isEmpty {
                         rolls[ri].frames[fi].exported = false
                         rolls[ri].frames[fi].exportedAssetIds = []
@@ -1021,7 +1072,7 @@ final class AppModel {
                 }
                 let pairs = rolls[ri].frames[fi].exportedPairAssetIds
                 if !pairs.isEmpty {
-                    let kept = pairs.filter { !checked.contains($0) || live.contains($0) }
+                    let kept = pairs.filter { !missing.contains($0) }
                     if kept.count != pairs.count {
                         rolls[ri].frames[fi].exportedPairAssetIds = kept
                         changed = true
@@ -1128,6 +1179,14 @@ final class AppModel {
         guard await beginExport() else { return .failed }
         defer { exportBusy = false }
         guard let roll = rolls.first(where: { $0.id == rollId }) else { return .noPrints }
+        if roll.state == .developing, let run = developRuns[rollId], run.error != nil {
+            // Keep half-frame positions; never pair unrelated frames around a gap.
+            let groups = unexportedDumpGroups(in: roll).map { pair in
+                pair.filter { run.verified.contains($0.id) }
+            }
+            return await flushDumpGroups(rollId: roll.id, groups: groups)
+        }
+        guard roll.state == .ready || developRuns[rollId]?.phase == .completed else { return .failed }
         return await flushDumpGroups(rollId: roll.id, groups: unexportedDumpGroups(in: roll))
     }
 
@@ -1153,13 +1212,15 @@ final class AppModel {
         return .noPrints
     }
 
-    func exportJPEGPayload(_ data: Data, rollId: UUID, frameIds: [UUID], asPair: Bool = false) async -> PhotoExport.Outcome {
+    func exportJPEGPayload(_ data: Data, rollId: UUID, frameIds: [UUID], asPair: Bool = false, copy: Bool = false) async -> PhotoExport.Outcome {
         guard await beginExport() else { return .failed }
         defer { exportBusy = false }
         let live = frameIds.compactMap { liveFrame(rollId: rollId, frameId: $0) }
         guard live.count == frameIds.count else { return .failed }
         let fresh: [UUID]
-        if asPair {
+        if copy {
+            fresh = live.map(\.id)
+        } else if asPair {
             guard !isPairDumped(live) else { return .noPrints }
             fresh = live.map(\.id)
         } else {
@@ -1173,9 +1234,20 @@ final class AppModel {
         return outcome
     }
 
-    func applyFeel() {
+    func applyFeel(restoring: Bool = false) {
         Soundboard.shared.enabled = soundOn
+        Soundboard.shared.ambientEnabled = ambientSound
         Haptics.shared.enabled = hapticOn
+        Haptics.shared.soft = softHaptics
+        if !restoring {
+            Haptics.shared.resume()
+            persistSoon()
+        }
+    }
+
+    func toggleFlash() {
+        flashOn.toggle()
+        camera.setFlash(flashOn)
         persistSoon()
     }
 
@@ -1239,6 +1311,7 @@ final class AppModel {
         }
         let leftover = rolls.filter { $0.isTutorial && $0.state != .ready }
         for roll in leftover {
+            developRuns[roll.id] = nil
             DevelopNotify.cancel(rollId: roll.id)
             removeRollFiles(roll.id)
         }
@@ -1368,18 +1441,58 @@ final class AppModel {
         return url
     }
 
-    private nonisolated static func isValidImageFile(_ url: URL) -> Bool {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL,
-                [kCGImageSourceShouldCache: false] as CFDictionary) else { return false }
-        return CGImageSourceGetCount(source) > 0 && CGImageSourceGetStatus(source) == .statusComplete
+    func setDevelopActive(_ active: Bool, unlocked: Bool) {
+        let wasActive = hc_spk_generation() & 1 == 1
+        hc_spk_set_active(active && unlocked ? 1 : 0)
+        guard active && unlocked else {
+            for id in developQueue + [activeDevelopID].compactMap({ $0 }) {
+                if developRuns[id]?.error == nil {
+                    developRuns[id]?.phase = unlocked ? .background : .locked
+                }
+            }
+            return
+        }
+        if waitingForFirstUnlock {
+            waitingForFirstUnlock = false
+            persistenceReadFailed = false
+            openLibrary()
+        }
+        guard !wasActive else { return }
+        for roll in rolls where roll.state == .waiting || roll.state == .developing {
+            let run = developRuns[roll.id]
+            guard run?.phase != .completed, run?.error?.resumeWhenActive != false else { continue }
+            enqueueDevelop(roll.id)
+        }
+        wakeDevelop()
+    }
+
+    func developMemoryWarning() {
+        indexWriter.trim()
+        memoryCooldown = .now.advanced(by: .seconds(2))
+        ImageStore.shared.trimMemory()
+        Task.detached(priority: .utility) { SpektraEngine.shared.releaseResources() }
+    }
+
+    func developProgress(for roll: Roll) -> Double {
+        Double(developRuns[roll.id]?.verified.count ?? 0) / Double(max(1, roll.frames.count))
+    }
+
+    func wakeDevelop() {
+        guard !preparingPreview || showDarkroom else { return }
+        guard !pipelineRunning, !developQueue.isEmpty, hc_spk_generation() & 1 == 1 else { return }
+        Task { await pumpDevelop() }
     }
 
     private func enqueueDevelop(_ id: UUID) {
         guard activeDevelopID != id else { return }
-        if !developQueue.contains(id) {
+        developRuns[id, default: DevelopRun()].phase = .queued
+        if ritualRollId == id && showDarkroom {
+            developQueue.removeAll { $0 == id }
+            developQueue.insert(id, at: 0)
+        } else if !developQueue.contains(id) {
             developQueue.append(id)
         }
-        Task { await pumpDevelop() }
+        wakeDevelop()
     }
 
     private func pumpDevelop() async {
@@ -1389,7 +1502,11 @@ final class AppModel {
             activeDevelopID = nil
             pipelineRunning = false
         }
-        while !developQueue.isEmpty, !Task.isCancelled {
+        while !developQueue.isEmpty, !Task.isCancelled, hc_spk_generation() & 1 == 1 {
+            if ProcessInfo.processInfo.thermalState == .critical {
+                for id in developQueue { developRuns[id]?.phase = .cooling }
+                return // thermalStateDidChangeNotification restarts the queue
+            }
             let next = developQueue.removeFirst()
             activeDevelopID = next
             await runDevelop(next)
@@ -1397,72 +1514,120 @@ final class AppModel {
         }
     }
 
+    // Requeue at a frame boundary, including when the app became active again
+    // before the suspended worker returned. Only this pump owns the active ID.
+    private func yieldDevelop(_ id: UUID, ticket: UInt64) -> Bool {
+        let interrupted = hc_spk_generation() != ticket
+        let cooling = ProcessInfo.processInfo.thermalState == .critical
+        let preempt = ritualRollId != id && showDarkroom && developQueue.first == ritualRollId && !developQueue.isEmpty
+        guard interrupted || cooling || preempt else { return false }
+        if !interrupted { developRuns[id]?.phase = cooling ? .cooling : .queued }
+        if ritualRollId == id { developQueue.insert(id, at: 0) }
+        else { developQueue.append(id) }
+        return true
+    }
+
+    private func stopDevelop(_ id: UUID, issue: DevelopError) {
+        developRuns[id, default: DevelopRun()].phase = .stopped(issue)
+        if issue.blocksQueue {
+            // Don't run the same failing initialization 72 times per roll.
+            for other in developQueue { developRuns[other]?.phase = .stopped(issue) }
+            developQueue.removeAll()
+        }
+        if let roll = rolls.first(where: { $0.id == id }), issue == .index || issue == .inconsistentRoll || issue == .storage {
+            DevelopDiagnostics.record(issue, film: FilmCatalog.recipe(id: roll.filmId).id, attempt: 0)
+        }
+    }
+
     private func runDevelop(_ id: UUID) async {
-        guard let idx = rolls.firstIndex(where: { $0.id == id }) else { return }
-        let roll = rolls[idx]
-        guard roll.state == .waiting || roll.state == .developing else { return }
-        developFailedRollIDs.remove(id)
+        guard let roll = rolls.first(where: { $0.id == id }),
+              roll.state == .waiting || roll.state == .developing else { return }
+        let ticket = hc_spk_generation()
+        let files = DevelopFiles(directory: rollDir(id), ticket: ticket)
         let recipe = FilmCatalog.recipe(id: roll.filmId)
-        let total = max(1, roll.frames.count)
-        let directory = rollDir(id)
+        guard !roll.frames.isEmpty, roll.frames.count == roll.shotCount,
+              roll.frames.allSatisfy({ (1...72).contains($0.index) && !$0.fileName.contains("/")
+                  && !$0.fileName.hasSuffix("_pos.jpg") && !$0.fileName.hasSuffix("_thm.jpg") }),
+              Set(roll.frames.map(\.index)).count == roll.frames.count,
+              Set(roll.frames.map(\.id)).count == roll.frames.count else {
+            stopDevelop(id, issue: .inconsistentRoll)
+            return
+        }
+        developRuns[id]?.phase = .processing
         let completed = await Task.detached(priority: .userInitiated) {
             PerformanceTrace.measure("ValidateDeveloped") {
-                Set(roll.frames.compactMap { frame -> UUID? in
-                    guard frame.developed, let name = frame.posFileName,
-                          Self.isValidImageFile(directory.appendingPathComponent(name)) else { return nil }
-                    return frame.id
-                })
+                var prints = [UUID: DevelopFiles.Print]()
+                for frame in roll.frames {
+                    guard hc_spk_generation() == ticket else { break }
+                    prints[frame.id] = files.recover(frame)
+                }
+                return prints
             }
         }.value
-        var done = completed.count
-        if ritualRollId == id { developProgress = Double(done) / Double(total) }
+        guard !yieldDevelop(id, ticket: ticket), let ri = rolls.firstIndex(where: { $0.id == id }) else { return }
+        var reconciled = rolls[ri].frames
+        for i in reconciled.indices {
+            let print = completed[reconciled[i].id]
+            reconciled[i].developed = print != nil
+            reconciled[i].posFileName = print?.name
+            reconciled[i].thumbFileName = print?.thumbnail
+        }
+        rolls[ri].frames = reconciled
+        developRuns[id]?.verified = Set(completed.keys)
+        if let error = await saveDevelopProgress() { stopDevelop(id, issue: error); return }
+        guard !yieldDevelop(id, ticket: ticket) else { return }
+        var firstError: DevelopError?
         for frame in roll.frames {
-            guard !Task.isCancelled, rolls.contains(where: { $0.id == id }) else { return }
-            if completed.contains(frame.id) { continue }
-            let posName = String(format: "%03d_pos.jpg", frame.index)
-            let thumbName = String(format: "%03d_thm.jpg", frame.index)
-            let positiveURL = originalURL(rollId: id, fileName: posName)
-            let thumbnailURL = originalURL(rollId: id, fileName: thumbName)
-            let reusable = await Task.detached(priority: .userInitiated) {
-                (Self.isValidImageFile(positiveURL), Self.isValidImageFile(thumbnailURL))
-            }.value
-            if reusable.0 {
-                markDeveloped(rollId: id, frameId: frame.id, positive: posName,
-                              thumbnail: reusable.1 ? thumbName : nil)
-                done += 1
-                if ritualRollId == id { developProgress = Double(done) / Double(total) }
-                continue
-            }
-            let inputURL = originalURL(rollId: id, fileName: frame.fileName)
-            let out = await Task.detached(priority: .userInitiated) {
-                guard let sealed = try? Data(contentsOf: inputURL),
-                      let data = FrameCrypto.open(sealed) else { return nil as FilmRenderer.Output? }
-                return SpektraEngine.shared.develop(data: data, recipe: recipe, roll: roll, frame: frame)
-            }.value
-            guard let out else { continue }
-            guard rolls.contains(where: { $0.id == id }) else { return }
-            let saved = await Task.detached(priority: .userInitiated) {
-                do {
-                    try out.positive.write(to: positiveURL, options: .atomic)
-                    try out.thumb.write(to: thumbnailURL, options: .atomic)
-                    return true
-                } catch {
-                    return false
+            if completed[frame.id] != nil { continue }
+            for attempt in 0...2 {
+                if attempt > 0 {
+                    if developRuns[id]?.phase != .waitingForMemory { developRuns[id]?.phase = .retrying }
+                    try? await Task.sleep(for: .seconds(attempt == 1 ? 1 : 3))
                 }
-            }.value
-            guard saved else { continue }
-            markDeveloped(rollId: id, frameId: frame.id, positive: posName, thumbnail: thumbName)
-            done += 1
-            if ritualRollId == id { developProgress = Double(done) / Double(total) }
-            persistSoon()
+                while isCapturing || exportBusy || (memoryCooldown.map { $0 > .now } ?? false) {
+                    guard !yieldDevelop(id, ticket: ticket) else { return }
+                    if memoryCooldown.map({ $0 > .now }) == true { developRuns[id]?.phase = .waitingForMemory }
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+                guard !yieldDevelop(id, ticket: ticket) else { return }
+                developRuns[id]?.phase = .processing
+                do {
+                    let print = try await Task.detached(priority: .userInitiated) {
+                        try autoreleasepool { try files.develop(frame, roll: roll, recipe: recipe, attempt: attempt) }
+                    }.value
+                    guard !yieldDevelop(id, ticket: ticket) else { return }
+                    markDeveloped(rollId: id, frameId: frame.id, positive: print.name, thumbnail: print.thumbnail)
+                    developRuns[id]?.verified.insert(frame.id)
+                    if let error = await saveDevelopProgress() { stopDevelop(id, issue: error); return }
+                    guard !yieldDevelop(id, ticket: ticket) else { return }
+                    break
+                } catch {
+                    guard !yieldDevelop(id, ticket: ticket) else { return }
+                    let issue = error as? DevelopError ?? .render
+                    switch issue {
+                    case .read, .missing, .decrypt, .write, .invalid, .decode, .memory:
+                        DevelopDiagnostics.record(issue, film: recipe.id, attempt: attempt)
+                    default: break // Native failures were recorded before unwinding the thread.
+                    }
+                    if issue == .memory { developRuns[id]?.phase = .waitingForMemory }
+                    if issue == .memory || (attempt == 1 && issue.retryable) {
+                        ImageStore.shared.trimMemory()
+                        await Task.detached { SpektraEngine.shared.releaseResources() }.value
+                        guard !yieldDevelop(id, ticket: ticket) else { return }
+                    }
+                    if issue.retryable && attempt < 2 { continue }
+                    if issue.blocksQueue { stopDevelop(id, issue: issue); return }
+                    // A damaged negative must not deprive the user of later frames.
+                    if firstError == nil { firstError = issue }
+                    break
+                }
+            }
         }
-        if done < roll.frames.count { developFailedRollIDs.insert(id) }
-        if ritualRollId == id { developProgress = Double(done) / Double(total) }
-        persistNow()
-        if let live = rolls.first(where: { $0.id == id }) {
-            await warmupCover(of: live)
+        guard developRuns[id]?.verified.count == roll.frames.count else {
+            stopDevelop(id, issue: firstError ?? .invalid)
+            return
         }
-        Task { await warmupAlbumCovers() }
+        developRuns[id]?.phase = .completed
     }
 
     private func markDeveloped(rollId: UUID, frameId: UUID, positive: String, thumbnail: String?) {
@@ -1474,9 +1639,17 @@ final class AppModel {
     }
 
     func retryDevelop(_ id: UUID) {
-        guard rolls.contains(where: { $0.id == id && ($0.state == .developing || $0.state == .waiting) }) else { return }
-        developFailedRollIDs.remove(id)
+        guard developRuns[id]?.error != nil,
+              rolls.contains(where: { $0.id == id && ($0.state == .developing || $0.state == .waiting) }) else { return }
+        requestDevelop(id)
+    }
+
+    private func requestDevelop(_ id: UUID) {
+        let issue = developRuns[id]?.error
         enqueueDevelop(id)
+        if let issue, issue.blocksQueue {
+            for roll in rolls where developRuns[roll.id]?.error == issue { enqueueDevelop(roll.id) }
+        }
     }
 
     func pauseRitual() {
@@ -1521,6 +1694,7 @@ final class AppModel {
         guard let roll = rolls.first(where: { $0.id == rollId }) else { return .noPrints }
         var jobs: [DumpJob] = []
         jobs.reserveCapacity(PhotoExport.batchSize)
+        var batchBytes = 0
         var saved = 0
         var failed = false
         let bordered = exportFilmBorder
@@ -1535,17 +1709,16 @@ final class AppModel {
             }
             let asPair = ready.count >= 2
             let rebates = bordered ? ready.map { filmRebate($0.index) } : []
-            let data = await Task.detached(priority: .userInitiated) {
-                PhotoExport.composeJPEG(urls: urls, rebates: rebates, filmBorder: bordered)
-            }.value
-            guard let data else {
+            guard let data = await PhotoExport.composeJPEG(urls: urls, rebates: rebates, filmBorder: bordered) else {
                 failed = true
                 continue
             }
             jobs.append(DumpJob(frameIds: ready.map(\.id), data: data, asPair: asPair))
-            if jobs.count == PhotoExport.batchSize {
+            batchBytes += data.count
+            if jobs.count == PhotoExport.batchSize || batchBytes >= PhotoExport.batchByteLimit {
                 let outcome = await flushDumpJobs(rollId: rollId, jobs: jobs)
                 jobs.removeAll(keepingCapacity: true)
+                batchBytes = 0
                 switch outcome {
                 case .saved(let count, _): saved += count
                 case .noPrints: break
@@ -1628,31 +1801,66 @@ final class AppModel {
         persistTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            persistNow()
+            persist(synchronous: false)
         }
     }
 
     private func persistNow() {
-        persistTask?.cancel()
-        persistTask = nil
         persist()
+    }
+
+    private func saveDevelopProgress() async -> DevelopError? {
+        await withCheckedContinuation { continuation in
+            persist(synchronous: false) { error in continuation.resume(returning: error) }
+        }
     }
 
     func flushPersistence() {
         persistNow()
     }
 
-    private func persist() {
+    private var lastPersistenceFailed = false
+    private var persistenceIssue: DevelopError = .index
+
+    // In the usual case the notification runs after the write. If a competing
+    // save (including a background flush) arrives first, settle that one frame
+    // before building its snapshot. No later snapshot can erase a saved shot
+    // or accidentally commit a failed one.
+    private func settleShot() {
+        guard let shot = pendingShot else { return }
+        pendingShot = nil
+        if shot.receipt.wait() == nil { upsert(shot.roll) }
+    }
+
+    private func persist(synchronous: Bool = true, shot: Roll? = nil,
+                         completion: (@MainActor (DevelopError?) -> Void)? = nil) {
         // Never replace an unreadable library with an empty onboarding store.
-        guard !persistenceReadFailed else { return }
-        let trace = PerformanceTrace.begin("LibraryPersist")
-        defer { PerformanceTrace.end("LibraryPersist", trace) }
-        let store = PersistStore(
+        guard !persistenceReadFailed else {
+            lastPersistenceFailed = true
+            persistenceIssue = .index
+            completion?(.index)
+            return
+        }
+        persistTask?.cancel()
+        persistTask = nil
+        if !synchronous, let pendingShot {
+            // A concurrent develop checkpoint must not stall the viewfinder
+            // while the shot's index is still on disk.
+            pendingShot.receipt.whenFinished {
+                if self.pendingShot?.receipt === pendingShot.receipt { self.settleShot() }
+                self.persist(synchronous: false, shot: shot, completion: completion)
+            }
+            return
+        }
+        settleShot()
+        var store = PersistStore(
             rolls: rolls,
             currentRollId: currentRollId,
             flashOn: flashOn,
             soundOn: soundOn,
             hapticOn: hapticOn,
+            softHaptics: softHaptics,
+            ambientSound: ambientSound,
             proRAW: proRAW,
             hasSeenHint: hasSeenHint,
             hasSeenBlackHint: hasSeenBlackHint,
@@ -1667,6 +1875,12 @@ final class AppModel {
             autoExportPrints: autoExportPrints,
             exportFilmBorder: exportFilmBorder,
             manualMode: manualMode,
+            manualSettings: manualMode ? ManualSettings(
+                iso: isoAuto ? nil : isoValue,
+                shutterDenominator: shutterAuto ? nil : shutter.denominator,
+                lens: focusAuto ? nil : focusLens,
+                ev: ev
+            ) : nil,
             strictMode: strictMode,
             hasCompletedOnboarding: hasCompletedOnboarding,
             tutorialMaskDismissed: tutorialMaskDismissed,
@@ -1678,22 +1892,28 @@ final class AppModel {
             skipGrantQuota: skipGrantQuota,
             skipCloudUpdatedAt: skipCloudUpdatedAt
         )
-        let url = supportDir().appendingPathComponent("store.json")
-        let enc = JSONEncoder()
-        enc.dateEncodingStrategy = .secondsSince1970
-        enc.outputFormatting = [.sortedKeys]
-        do {
-            let data = try enc.encode(store)
-            guard data != lastPersistedData else { return }
-            if let previous = lastPersistedData {
-                // Failure to refresh a backup must not prevent saving the primary.
-                try? previous.write(to: supportDir().appendingPathComponent("store.backup.json"), options: .atomic)
+        if let shot {
+            guard let i = store.rolls.firstIndex(where: { $0.id == shot.id }) else {
+                completion?(.index)
+                return
             }
-            try data.write(to: url, options: .atomic)
-            lastPersistedData = data
-        } catch {
-            flashExportNotice(L("记录保存失败，请检查存储空间"))
+            store.rolls[i] = shot
         }
+        let root = supportDir()
+        let receipt = indexWriter.submit(store, url: root.appendingPathComponent("store.json"),
+                                         backup: root.appendingPathComponent("store.backup.json"))
+        if let shot { pendingShot = (shot, receipt) }
+        let finish: @MainActor @Sendable () -> Void = {
+            if self.pendingShot?.receipt === receipt { self.settleShot() }
+            let error = receipt.wait().map { DevelopError.io($0, fallback: .index) }
+            if synchronous {
+                self.lastPersistenceFailed = error != nil
+                self.persistenceIssue = error ?? .index
+            }
+            if error != nil { self.flashExportNotice(L("记录保存失败，请检查存储空间")) }
+            completion?(error)
+        }
+        if synchronous { finish() } else { receipt.whenFinished(finish) }
     }
 
     private func load() {
@@ -1713,14 +1933,15 @@ final class AppModel {
         }
         let store = restored.value
         // Force repair of the primary if the valid data came from the backup.
-        lastPersistedData = restored.url == url ? restored.data : nil
+        indexWriter.restore(store, primary: restored.url == url ? restored.data : nil)
         rolls = store.rolls
         currentRollId = store.currentRollId
         flashOn = store.flashOn
         soundOn = store.soundOn
         hapticOn = store.hapticOn
+        softHaptics = store.softHaptics ?? false
+        ambientSound = store.ambientSound ?? true
         proRAW = store.proRAW ?? false
-        camera.setProRAW(proRAW)
         hasSeenHint = store.hasSeenHint
         hasSeenBlackHint = store.hasSeenBlackHint ?? false
         hasSeenDarkboxHint = store.hasSeenDarkboxHint ?? false
@@ -1734,11 +1955,25 @@ final class AppModel {
         autoExportPrints = store.autoExportPrints ?? true
         exportFilmBorder = store.exportFilmBorder ?? true
         manualMode = store.manualMode ?? false
+        if manualMode, let settings = store.manualSettings {
+            if let value = settings.iso, ISOStop(rawValue: value) != nil || value == currentRoll?.iso && value > 0 {
+                isoAuto = false
+                isoValue = value
+            }
+            if let speed = ShutterSpeed.allCases.first(where: { $0.denominator == settings.shutterDenominator }) {
+                shutterAuto = false
+                shutter = speed
+            }
+            if let lens = settings.lens, (0...1).contains(lens) {
+                focusAuto = false
+                focusLens = lens
+            }
+            ev = min(2, max(-2, settings.ev))
+        }
         strictMode = store.strictMode ?? true
         hasCompletedOnboarding = store.hasCompletedOnboarding ?? !rolls.isEmpty
         tutorialMaskDismissed = store.tutorialMaskDismissed ?? false
-        autoMacro = true
-        camera.setAutoMacro(true)
+        autoMacro = store.autoMacro ?? true
         loadsThisMonth = store.loadsThisMonth ?? 0
         loadMonthStamp = store.loadMonthStamp ?? ""
         skipGranted = store.skipGranted ?? 0
@@ -1750,7 +1985,6 @@ final class AppModel {
     private static let cloudSkipLedgerKey = "halfcam.cloud.skipLedger"
 
     private func listenSkipCloud() {
-        NSUbiquitousKeyValueStore.default.synchronize()
         NotificationCenter.default.addObserver(
             forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
             object: NSUbiquitousKeyValueStore.default,
@@ -1811,11 +2045,10 @@ final class AppModel {
                     loadMonthStamp = ledger.loadMonthStamp
                 }
             }
-            persistNow()
             pushSkipCloud()
             return
         }
-        guard ledger.updatedAt >= skipCloudUpdatedAt else { return }
+        guard ledger.updatedAt > skipCloudUpdatedAt else { return }
         skipPurchased = ledger.skipPurchased
         let current = AppConst.monthStamp()
         if ledger.loadMonthStamp == current {
@@ -1826,7 +2059,7 @@ final class AppModel {
             }
         }
         skipCloudUpdatedAt = ledger.updatedAt
-        persistNow()
+        persist(synchronous: false)
     }
 
     private func pushSkipCloud() {
@@ -1843,6 +2076,6 @@ final class AppModel {
             NSUbiquitousKeyValueStore.default.set(data, forKey: Self.cloudSkipLedgerKey)
             NSUbiquitousKeyValueStore.default.synchronize()
         }
-        persistNow()
+        persist(synchronous: false)
     }
 }

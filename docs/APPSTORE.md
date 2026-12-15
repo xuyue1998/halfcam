@@ -628,41 +628,175 @@ https://xuyue1998.github.io/halfcam/legal.html
 HALF CAM은 독립 앱이며 특정 필름 또는 카메라 브랜드와 무관합니다.
 ```
 
-### 5.5 Keywords（100 字符，逗号分隔，Name 里已有的词不要重复）
+### 5.5 Keywords（下一版候选，按在售名称去重）
 
-Apple 会索引 Name 和 Subtitle，关键词里再写是浪费。不要空格（省字符）。不要竞品名、不要富士/柯达。
+按 [App Store 搜索指南](https://developer.apple.com/cn/app-store/search/) 避开名称、副标题、类别中的已有词、竞品名和未授权商标，用英文逗号分隔。[平台版本信息](https://developer.apple.com/cn/help/app-store-connect/reference/app-information/platform-version-information/) 标注上限为 100 字节，以下按 UTF-8 保守计数。提交前以后台实际文案为准，尤其要复核海外副标题。
 
-**简中**（约 48）
+**简中**（99 字节）
 
-```
-胶片,胶卷,暗房,复古,相机,拍照,对页,人像,街拍,黑白,胶片相机,film,风景,夜景
-```
-
-**繁中**
+按[国区在售页](https://apps.apple.com/cn/app/id6832018350)的 `HALF CAM - 半格胶片相机` / `把日常拍成一卷，留到显影时再看` 配词。优先测试「复古相机」「胶卷相机」「胶片模拟」。国区「双格相机」搜索结果偏向双摄，暂不使用。以上是搜索意图判断，非热度排名。
 
 ```
-膠片,膠卷,暗房,復古,相機,拍照,對頁,人像,街拍,黑白,膠片相機,film,風景,夜景
+复古,拍照,胶卷,模拟,电影感,氛围感,颗粒,黑白,街拍,人像,暗房,手动,35mm,film
 ```
 
-**English**
+**繁中**（99 字节，名称为 `HALF CAM - 半格底片相機`，建议副标题 `把日常拍成一卷，等沖洗後再看`）
 
 ```
-film,half-frame,camera,analog,darkroom,grain,roll,vintage,35mm,diptych,bw,street
+復古,拍照,膠片,模擬,電影感,氛圍感,顆粒,黑白,街拍,人像,暗房,手動,35mm,film
 ```
 
-**日本語**
+**English**（99 字节，名称为 `HALF CAM - Half-Frame Camera`，建议副标题 `Shoot a roll. Relive your day.`；如沿用含 film 的副标题，删去 `film,`）
 
 ```
-フィルム,カメラ,半格,ハーフ,現像,暗室,アナログ,35mm,モノクロ,写真
+film,analog,vintage,retro,cinematic,grain,35mm,darkroom,portrait,street,monochrome,manual,nostalgic
 ```
 
-**한국어**
+**日本語**（100 字节，名称为 `HALF CAM - ハーフフィルムカメラ`，建议副标题 `日常を一本に。撮り終えたら、現像へ。`）
 
 ```
-필름,카메라,하프,현상,암실,아날로그,35mm,흑백,사진,빈티지
+レトロ,エモい,アナログ,シネマ風,粒子感,モノクロ,スナップ,写真,35mm,暗室
+```
+
+**한국어**（95 字节，名称为 `HALF CAM - 하프프레임 필름 카메라`，建议副标题 `한 롤을 다 찍고 나서 만나는 일상`）
+
+```
+감성,빈티지,레트로,아날로그,시네마틱,그레인,흑백,스냅,인물,현상,35mm
 ```
 
 ### 5.6 What's New
+
+以下为 1.1.0 相对 1.0.1 的累计更新说明，包含 1.0.2 的变化。
+
+**1.1.0 · 简中**
+
+```
+同一束窗光，换一卷胶片，会有什么不同？
+
+装卷前，试试「同图对比」
+用同一张照片并排比较 25 款胶片的 66 种显影搭配。点开肤色、窗边或灯光，看看亮处和暗处的差别，选好就能直接用。实拍样片也从 34 张增至 44 张，覆盖 13 款胶片，新增 PORTRA 800 样片。
+
+拍摄时，少一点打断
+• 完成体验卷后，过片就能拍，补光和手动模式提示不再挡住快门。
+• 优化快门响应，减少误调曝光。轻点计数窗下方的 EV 数值即可归零。
+• 保存失败时会保留这一格，你可以重新拍摄。
+
+转动时，听见齿轮的变化
+• 倒片可以分几次转完，松手也会保留进度。倒片声会跟着转速变化。
+• 轻轻倾斜手机，看看金属机身上的反光。触感可选「关」「轻」「标准」，暗房水声也能单独关闭。
+
+显影后，放大看每一格
+• 双击对页中的任一格，就能单独查看。双指放大至 5 倍，拖动查看细节。
+• 单格和对页都能再次保存。带片边导出时，按成片实际尺寸保留更多细节。
+
+会员页会根据所选格数和本月剩余额度展示适用方案。升级后，回到装卷页就能接着用刚才选好的胶片和格数。
+
+还优化了体验卷引导和面板下拉手势，修复了取消删除后无法再次打开胶卷、窄屏上 72 格进度显示不全，以及部分 iOS 17 设备的启动问题。
+```
+
+**1.1.0 · 繁中**
+
+```
+同一道窗光，換一捲底片，會有什麼不同？
+
+裝卷前，試試「同圖對比」
+用同一張照片並排比較 25 款底片的 66 種顯影搭配。切換膚色、窗邊或燈光，看看亮部和暗部的差別，選好就能直接套用。實拍樣片也從 34 張增至 44 張，涵蓋 13 款底片，新增 PORTRA 800 樣片。
+
+拍攝時，少一點打斷
+• 完成體驗卷後，過片就能拍，補光和手動模式的提示不再擋住快門。
+• 改善快門反應，減少誤調曝光。輕點計數窗下方的 EV 數值即可歸零。
+• 儲存失敗時會保留這一格，你可以重新拍攝。
+
+轉動時，聽見齒輪的變化
+• 倒片可以分幾次轉完，鬆手也會保留進度。倒片聲會跟著轉速變化。
+• 輕輕傾斜手機，看看金屬機身上的反光。觸感可選「關」「輕」「標準」，暗房水聲也能單獨關閉。
+
+顯影後，放大看每一格
+• 點兩下對頁中的任一格，就能單獨檢視。用雙指放大至 5 倍，拖移查看細節。
+• 單格和對頁都能再次儲存。保留片邊匯出時，會依成片實際尺寸保留更多細節。
+
+會員頁會依所選格數和本月剩餘額度顯示適用方案。升級後，回到裝卷頁就能沿用剛才選好的底片和格數。
+
+我們也改善了體驗卷引導和面板下拉手勢，修正了取消刪除後無法再次開啟膠卷、小螢幕上 72 格進度顯示不全，以及部分 iOS 17 裝置的啟動問題。
+```
+
+**1.1.0 · English**
+
+```
+Same window light, different film. How would the shot look?
+
+Compare before you load
+See the same photo side by side in 66 combinations across 25 films. Look closer at skin tones, window light or night lights, then apply your choice. The sample gallery has grown from 34 to 44 photos across 13 films, including new PORTRA 800 shots.
+
+Fewer interruptions while shooting
+• After your trial roll, advance the film and shoot. Flash and manual mode tips no longer block the shutter.
+• We refined shutter response and made accidental exposure changes less likely. Tap the EV reading below the frame counter to reset it.
+• If a photo fails to save, you can retake it without losing a frame.
+
+Feel the gears turn
+• Rewind in several turns without losing progress. The sound follows the speed of the knob.
+• Tilt your phone to catch the light on the metal body. Choose Off, Light or Standard haptics, and mute the darkroom water sounds separately.
+
+A closer look after development
+• Double-tap either frame in a spread to view it on its own. Pinch to zoom up to 5× and drag to explore.
+• Save a frame or spread again. Exports with film borders now use the dimensions of the developed photos to preserve more detail.
+
+The membership screen shows plans that fit your chosen roll length and remaining monthly allowance. After upgrading, pick up where you left off with your film and frame count selected.
+
+We also improved the trial guide and swipe-down gestures, fixed a problem reopening rolls after canceling deletion, and addressed 72-frame progress on smaller screens and startup issues on some iOS 17 devices.
+```
+
+**1.1.0 · 日本語**
+
+```
+同じ窓辺の光も、フィルムを変えるとどう写る？
+
+装填前に、同じ写真で見比べる
+25種類のフィルム、計66通りの仕上がりを左右に並べて比較できます。肌色や窓辺、街の明かりに注目して、気に入った組み合わせをそのまま選べます。実写作例も34枚から44枚に増え、PORTRA 800を含む13種類のフィルムをカバーしました。
+
+撮りたい瞬間に、すぐシャッターを
+• お試しフィルムを撮り終えたら、次のフィルムは巻き上げてすぐに撮影できます。フラッシュやマニュアルモードの案内で撮影が止まることはありません。
+• シャッターの反応を改善し、誤って露出を変えにくくしました。カウンター下のEV表示をタップするとゼロに戻せます。
+• 保存に失敗しても、そのコマを使って撮り直せます。
+
+指先に伝わる巻き戻し
+• 途中で指を離しても、続きから巻き戻せます。ノブを回す速さに合わせて音も変わります。
+• 本体を傾けると金属の反射が動きます。触覚フィードバックはオフ・弱・標準から選べ、暗室の水音だけを消すこともできます。
+
+現像後は、1コマずつじっくり
+• 見開きの左右どちらかをダブルタップして、1コマだけを表示。ピンチで最大5倍まで拡大し、ドラッグで細部を確認できます。
+• 1コマでも見開きでも再保存できます。フィルムの縁付きで書き出すときは、現像した写真のサイズを生かして細部を残します。
+
+選んだコマ数と今月の残り本数に合うプランが表示されます。アップグレード後もフィルムとコマ数の選択はそのままです。
+
+お試し撮影のガイドと下スワイプの操作を改善しました。削除を取り消した後にフィルムを開けない問題、小さな画面での72コマの進捗表示、一部のiOS 17端末での起動の問題も修正しました。
+```
+
+**1.1.0 · 한국어**
+
+```
+같은 창가의 빛도 필름을 바꾸면 어떻게 달라질까요?
+
+장착하기 전에 같은 사진으로 비교해 보세요
+필름 25종으로 만든 66가지 현상 결과를 나란히 비교할 수 있어요. 피부 톤, 창가, 조명을 자세히 살펴보고 마음에 드는 조합을 바로 적용하세요. 실제 촬영 예시도 34장에서 44장으로 늘어 PORTRA 800을 포함한 필름 13종을 만나볼 수 있어요.
+
+촬영에 더 집중할 수 있어요
+• 체험 롤을 마치면 다음 롤부터는 필름을 감고 바로 촬영하세요. 플래시와 수동 모드 안내가 셔터를 가리지 않아요.
+• 셔터 반응을 개선하고 실수로 노출이 바뀌는 일을 줄였어요. 컷 카운터 아래의 EV 값을 탭하면 0으로 돌아갑니다.
+• 저장에 실패해도 한 컷을 잃지 않고 다시 찍을 수 있어요.
+
+손끝으로 느끼는 필름 감기
+• 되감는 도중 손을 떼도 이어서 돌릴 수 있어요. 다이얼을 돌리는 속도에 맞춰 소리도 달라져요.
+• 휴대폰을 기울이면 금속 표면의 반사광이 움직여요. 햅틱은 끄기, 약하게, 표준 중에서 선택할 수 있고 암실 물소리만 따로 끌 수도 있어요.
+
+현상 후에는 한 컷씩 자세히
+• 두 컷 중 하나를 두 번 탭해 따로 볼 수 있어요. 두 손가락으로 최대 5배까지 확대하고 드래그해 세부를 확인하세요.
+• 한 컷과 두 컷 사진 모두 다시 저장할 수 있어요. 필름 테두리를 포함해 내보낼 때 현상된 사진의 크기를 살려 디테일을 더 선명하게 남겨요.
+
+선택한 컷 수와 이번 달 남은 롤 수에 맞는 이용권을 보여드려요. 업그레이드 후에도 선택한 필름과 컷 수가 유지됩니다.
+
+체험 롤 안내와 아래로 쓸어내리는 동작도 개선했어요. 삭제를 취소한 후 롤이 다시 열리지 않는 문제, 작은 화면에서 72컷 진행 표시가 잘리는 문제, 일부 iOS 17 기기의 앱 실행 문제도 해결했습니다.
+```
 
 **首发 · 简中**
 
@@ -751,9 +885,9 @@ HALF CAM is a simulated half-frame film camera. Several behaviors are intentiona
 3. Development includes a wait; a rush ticket skips the wait, not actual image processing.
 4. Camera permission is required to complete the demo.
 
-No app account or developer-provided login is required. In-app purchases use Apple's review environment. The bundled StoreKit configuration is for local Xcode testing only.
+No app account or developer-provided login is required. In-app purchases use Apple's review environment.
 
-First-launch demo: Open app → allow camera → load the two-frame trial roll → advance → shoot → advance → shoot → rewind → send for developing → wait for the countdown → collect from the darkbox → reveal → keep in the app album → export optional. Real processing time depends on the device.
+First-launch demo: Open the app → tap Load → allow camera access when prompted → insert the two-frame trial roll → advance → shoot → advance → shoot → rewind → send for developing → wait for the countdown → collect from the darkbox → reveal → keep in the app album → export if desired. Real processing time depends on the device.
 
 Please do not expect an instant preview after each shot. That is the product.
 ```

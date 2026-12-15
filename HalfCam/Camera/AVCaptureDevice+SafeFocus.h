@@ -10,6 +10,12 @@ NS_ASSUME_NONNULL_BEGIN
                             completionHandler:(nullable void (^)(CMTime syncTime))handler
     NS_SWIFT_NAME(hc_setFocusModeLocked(withLensPosition:completionHandler:));
 
+// A just-switched camera may reject a previously supported format or range.
+- (BOOL)hc_setExposureDuration:(CMTime)duration
+                          ISO:(float)iso
+            completionHandler:(void (^)(CMTime syncTime))handler
+    NS_SWIFT_NAME(hc_setExposure(duration:iso:completionHandler:));
+
 @end
 
 NS_ASSUME_NONNULL_END

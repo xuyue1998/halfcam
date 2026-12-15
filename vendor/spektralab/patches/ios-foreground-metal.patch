@@ -1,0 +1,36 @@
+--- a/metal_gpu.cpp
++++ b/metal_gpu.cpp
+@@ -37,3 +37,6 @@
+ #include <vector>
+ 
++extern "C" int hc_spk_commit(void*);
++extern "C" void hc_spk_note_metal_error(int);
++
+ namespace spk::gpu {
+@@ -98,3 +101,5 @@
+         stop_monitors();
++        if (encoder_) encoder_->endEncoding();
++        inflight_.clear();
+         for (Buffer* b : pool_) { if (b->mtl) b->mtl->release(); delete b; }
+         for (auto& kv : pipelines_) kv.second->release();
+@@ -657,7 +662,13 @@
+         if (encoder_) { encoder_->endEncoding(); encoder_ = nullptr; }
+-        command_buffer_->commit();
++        if (!hc_spk_commit(command_buffer_)) {
++            error = "GPU submission paused";
++            command_buffer_->release();
++            command_buffer_ = nullptr;
++            return false;
++        }
+         command_buffer_->waitUntilCompleted();
+         const MTL::CommandBufferStatus status = command_buffer_->status();
+         if (status == MTL::CommandBufferStatusError) {
+             NS::Error* err = command_buffer_->error();
++            if (err) hc_spk_note_metal_error(static_cast<int>(err->code()));
+             error = std::string("GPU command buffer failed: ") +
+@@ -1188,3 +1199,4 @@
+-    auto* gpu = new MetalGpu(device, owns, library, queue);
++    // A supplied device was retained above too. Balance it on reset.
++    auto* gpu = new MetalGpu(device, true, library, queue);
+     // After construction, and best-effort: the source's context is the object,
+     // and a source that cannot be made leaves pressure unmonitored rather than

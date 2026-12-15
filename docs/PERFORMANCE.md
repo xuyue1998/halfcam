@@ -1,5 +1,8 @@
 # 发布前性能专项
 
+拍摄链路的后续改动、索引缓存对照数据及真机验收场景见
+[拍摄响应专项](CAMERA-PERFORMANCE-REVIEW.md)。以下索引读取数据和 Build 3 快门对照保留为历史基线。
+
 ## 本轮优化
 
 | 路径 | 调整 |
@@ -16,7 +19,7 @@
 | 相机 | RAW/质量设置未变化时不重复 setter 和 capture prewarm；相同微距/变焦 UI 状态不再每次对焦 KVO 都投递到主线程。 |
 | 路径查询 | 缓存成功创建的 Application Support 目录；失败后保留重试能力。 |
 | 对页导出 | 通过 ImageIO URL source 读取 EXIF，不为元数据额外创建整张来源 JPEG 的 Data 副本。 |
-| 观测 | 加入 `OSSignposter` 区间，覆盖索引、相机启动、解码、负片转换、显影、渲染、落盘和导出合成。只记录固定名称，不记录照片、路径、交易或用户标识。 |
+| 观测 | 加入 `OSSignposter` 区间，覆盖索引、相机启动、解码、负片转换、显影、渲染、落盘和导出合成。不记录照片、路径、交易或用户标识。 |
 
 ### 保持不变
 
@@ -89,4 +92,15 @@ python3 scripts/check_copy.py
 以及大库持久化。此前的 **17.18 GB 写入资源告警**不能仅凭本轮 CPU/I/O
 微基准宣称已解决；必须在同类设备及长时间显影场景下重新测量。
 
-本轮未安装替换真机 App、未改构建号、未上传或发布。
+此前的性能专项未安装替换真机 App、未改构建号、未上传或发布。
+
+### 1.0.2 Build 3 快门对照
+
+在真机上用 `v1.0.2`（Build 2）作同机基线，分开验收冷启动首拍、A 档稳态、调 EV／点按对焦后立即拍、
+切镜首拍和慢门。按中位数、P95 和漏拍次数比较；过片规则不变。
+
+`Performance` 中，同一快门手势的 `ShutterTouchDown`、`ShutterTouchUp`、`ShutterSubmitted`、
+`ShutterExposureBegan`／`ShutterExposureEnded`、`ShutterDelivered` 和 `ShutterRollUpdated` 用同一临时 signpost ID。
+曝光事件来自系统回调；`ShutterSensorTime` 的 `from_touch_up_ms` 是照片时间戳换算到 host clock 后，相对
+松手提交入口的偏移，支持负值。没有有效时间戳时缺项。超过提交窗口或会话不可用记录 `ShutterRejected`；
+提交后失败记录 `ShutterCaptureFailed`。模拟器在没有传感器时使用合成照片，只能验交互与保存。

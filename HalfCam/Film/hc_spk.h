@@ -6,6 +6,14 @@
 extern "C" {
 #endif
 
+// Odd generations are foreground/unlocked. Invalidate outstanding work even
+// across a quick resign/become-active pair.
+void hc_spk_set_active(int active);
+uint64_t hc_spk_generation(void);
+int hc_spk_begin_work(uint64_t generation);
+int hc_spk_metal_error(void);
+int hc_spk_status(void);
+void hc_spk_reset(void);
 int hc_spk_ready(const char *resources_dir, void *device);
 int hc_spk_warm_up(const char *film_stock, const char *print_stock);
 const char *hc_spk_last_error(void);

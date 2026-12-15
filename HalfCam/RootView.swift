@@ -2,28 +2,53 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var metalLight = MetalLight()
 
     var body: some View {
-        @Bindable var model = model
+        let highlightsEnabled = scenePhase == .active && !reduceMotion
+        let light: MetalLight? = highlightsEnabled ? metalLight : nil
+        let darkroomRoll = model.showDarkroom ? model.rolls.first { $0.id == model.ritualRollId } : nil
+        let paywallVisible = model.showPaywall && !model.presentingLoadRoll
         ZStack {
             CameraView()
                 .ignoresSafeArea(.keyboard)
-            if model.showDarkroom, let id = model.ritualRollId, let roll = model.rolls.first(where: { $0.id == id }) {
-                DarkroomView(rollId: id, roll: roll)
+                .environment(\.metalLight, darkroomRoll != nil || paywallVisible ? nil : light)
+            if let darkroomRoll {
+                DarkroomView(rollId: darkroomRoll.id, roll: darkroomRoll)
+                    .id(darkroomRoll.id)
                     .environment(model)
                     .environment(\.locale, model.language.locale)
+                    .environment(\.metalLight, paywallVisible ? nil : light)
                     .transition(.opacity)
             }
-            if model.showPaywall, !model.presentingLoadRoll {
+            if paywallVisible {
                 PaywallView()
                     .environment(model)
                     .environment(\.locale, model.language.locale)
                     .transition(.opacity)
             }
         }
+        .overlay(alignment: .bottom) {
+            if !model.presentingLoadRoll { StoreFeedback() }
+        }
+        .environment(\.metalLight, light)
+        .onChange(of: model.tier, initial: true) { _, _ in model.syncSkipGrant() }
+        .task(id: highlightsEnabled) {
+            if highlightsEnabled {
+                await metalLight.trackTilt()
+            }
+        }
         .preferredColorScheme(.dark)
         .animation(.easeOut(duration: 0.16), value: model.showDarkroom)
         .animation(.easeOut(duration: 0.16), value: model.showPaywall)
+        .transaction { transaction in
+            if reduceMotion {
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+        }
         .environment(\.locale, model.language.locale)
     }
 }
@@ -105,6 +130,7 @@ struct CloseLatch: View {
                     .fill(HalfChrome.latchFill)
                     .frame(width: 18, height: 6)
                     .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.5))
+                    .metalHighlight(Capsule(), lineWidth: 1)
                 Text(title)
                     .font(HalfType.plate(12))
                     .foregroundStyle(HalfColor.ink.opacity(0.86))
@@ -181,6 +207,7 @@ struct QuotaPlate: View {
                     Capsule()
                         .fill(Color.black.opacity(0.45))
                         .overlay(Capsule().stroke(plateStroke, lineWidth: HalfColor.hairline))
+                        .metalHighlight(Capsule(), opacity: 0.30)
                 )
         }
         .buttonStyle(.plain)
@@ -210,6 +237,7 @@ struct QuotaPlate: View {
                             RoundedRectangle(cornerRadius: HalfRadius.latch, style: .continuous)
                                 .stroke(depleted ? HalfColor.strokeBright : HalfColor.strokeDim, lineWidth: HalfColor.hairline)
                         )
+                        .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.latch), opacity: 0.30)
                 }
             }
             .padding(.horizontal, 12)
@@ -229,13 +257,14 @@ struct QuotaPlate: View {
                         RoundedRectangle(cornerRadius: HalfRadius.plate, style: .continuous)
                             .stroke(plateStroke, lineWidth: HalfColor.hairline)
                     )
+                    .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.plate), opacity: 0.28)
             )
         }
         .buttonStyle(.plain)
     }
 
     private func openPaywall() {
-        model.showPaywall = true
+        model.openMembership()
         Haptics.shared.chrome()
     }
 }
@@ -267,8 +296,10 @@ struct HatchPlate: View {
                     endPoint: .bottom
                 )
                 .frame(height: 12)
-                .clipShape(RoundedRectangle(cornerRadius: HalfRadius.plate, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: HalfRadius.plate, style: .continuous))
             }
+            .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.plate),
+                            opacity: prominent ? 0.40 : 0.26)
     }
 }
 
@@ -383,6 +414,7 @@ struct MetalSelector: View {
             ForEach(labels.indices, id: \.self) { i in
                 let on = i == selected
                 Button {
+                    guard !on else { return }
                     pick(i)
                     Haptics.shared.chrome()
                 } label: {
@@ -396,18 +428,21 @@ struct MetalSelector: View {
                                 Capsule()
                                     .fill(HalfChrome.latchFill)
                                     .overlay(Capsule().stroke(Color.white.opacity(0.28), lineWidth: 0.5))
+                                    .metalHighlight(Capsule())
                             }
                         }
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
         .padding(3)
         .background(
             Capsule()
                 .fill(Color.black.opacity(0.45))
-                .overlay(Capsule().stroke(HalfColor.strokeDim, lineWidth: HalfColor.hairline))
+                    .overlay(Capsule().stroke(HalfColor.strokeDim, lineWidth: HalfColor.hairline))
+                    .metalHighlight(Capsule(), opacity: 0.26)
         )
     }
 }

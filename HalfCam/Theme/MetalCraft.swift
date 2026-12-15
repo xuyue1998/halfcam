@@ -1,3 +1,5 @@
+import CoreMotion
+import Observation
 import SwiftUI
 
 struct SteelBezel: View {
@@ -37,6 +39,7 @@ struct SteelBezel: View {
             )
         }
         .frame(height: height)
+        .metalHighlight(Rectangle().inset(by: 1), lineWidth: 2, opacity: 0.22)
         .allowsHitTesting(false)
     }
 }
@@ -58,19 +61,114 @@ struct BrassPlate<Content: View>: View {
                         RoundedRectangle(cornerRadius: HalfRadius.latch, style: .continuous)
                             .stroke(Color.white.opacity(0.28), lineWidth: 0.6)
                     )
+                    .metalHighlight(RoundedRectangle(cornerRadius: HalfRadius.latch), opacity: 0.36)
             )
             .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
     }
 }
 
-struct BrassInlay: View {
+@MainActor
+@Observable
+final class MetalLight {
+    private let motion = CMMotionManager()
+    @ObservationIgnored private var trackingID = 0
+    private(set) var tilt: CGPoint?
+
+    func trackTilt() async {
+        guard motion.isDeviceMotionAvailable, !Task.isCancelled else { return }
+        trackingID += 1
+        let id = trackingID
+        let interval = 1.0 / 24
+        motion.deviceMotionUpdateInterval = interval
+        if !motion.isDeviceMotionActive {
+            motion.startDeviceMotionUpdates()
+        }
+        defer {
+            if trackingID == id {
+                motion.stopDeviceMotionUpdates()
+                tilt = nil
+            }
+        }
+
+        var reference: CMAcceleration?
+        var filtered = CGPoint.zero
+        while !Task.isCancelled, trackingID == id {
+            if let gravity = motion.deviceMotion?.gravity {
+                let neutral = reference ?? gravity
+                reference = neutral
+                let x = min(1, max(-1, (gravity.x - neutral.x) / 0.24))
+                let y = min(1, max(-1, (neutral.z - gravity.z) / 0.24))
+                filtered.x += (x - filtered.x) * 0.24
+                filtered.y += (y - filtered.y) * 0.24
+                if let tilt {
+                    if abs(tilt.x - filtered.x) + abs(tilt.y - filtered.y) >= 0.025 {
+                        self.tilt = filtered
+                    }
+                } else {
+                    tilt = filtered
+                }
+            }
+            do {
+                try await Task.sleep(for: .seconds(interval))
+            } catch {
+                break
+            }
+        }
+    }
+}
+
+private struct MetalLightKey: EnvironmentKey {
+    static let defaultValue: MetalLight? = nil
+}
+
+extension EnvironmentValues {
+    var metalLight: MetalLight? {
+        get { self[MetalLightKey.self] }
+        set { self[MetalLightKey.self] = newValue }
+    }
+}
+
+extension View {
+    func metalHighlight<Outline: Shape>(
+        _ outline: Outline, lineWidth: CGFloat = 1.5, opacity: Double = 0.42
+    ) -> some View {
+        overlay {
+            MetalHighlight(outline: outline, lineWidth: lineWidth, opacity: opacity)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+private struct MetalHighlight<Outline: Shape>: View {
+    @Environment(\.metalLight) private var light
+    let outline: Outline
+    let lineWidth: CGFloat
+    let opacity: Double
+
     var body: some View {
-        Rectangle()
-            .stroke(
-                HalfColor.brass.opacity(0.38),
-                style: StrokeStyle(lineWidth: 1.2, dash: [2.2, 2.8])
-            )
-            .frame(width: 1.2)
-            .allowsHitTesting(false)
+        if let tilt = light?.tilt {
+            let angle = Angle.degrees(55 + Double(tilt.x) * 68 + Double(tilt.y) * 42)
+            let highlight = Gradient(stops: [
+                .init(color: .clear, location: 0),
+                .init(color: .clear, location: 0.34),
+                .init(color: .white.opacity(opacity * 0.38), location: 0.43),
+                .init(color: .white.opacity(opacity), location: 0.50),
+                .init(color: .white.opacity(opacity * 0.38), location: 0.57),
+                .init(color: .clear, location: 0.66),
+                .init(color: .clear, location: 1)
+            ])
+            Canvas { context, size in
+                context.stroke(
+                    outline.path(in: CGRect(origin: .zero, size: size)),
+                    with: .conicGradient(
+                        highlight,
+                        center: CGPoint(x: size.width / 2, y: size.height / 2),
+                        angle: angle
+                    ),
+                    lineWidth: lineWidth
+                )
+            }
+        }
     }
 }

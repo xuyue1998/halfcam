@@ -31,6 +31,7 @@ func developStageTitle(process: FilmProcess, phase: CGFloat, progress: Double) -
 
 struct DarkroomView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var act: RitualAct = .tank
     @State private var tankY: CGFloat = 40
     @State private var cassetteY: CGFloat = -210
@@ -50,6 +51,7 @@ struct DarkroomView: View {
     @State private var keepError = ""
     @State private var dumping = false
     @State private var holdingKeepCard = false
+    @State private var soaked = false
     var rollId: UUID
     var roll: Roll
 
@@ -67,9 +69,9 @@ struct DarkroomView: View {
         }
     }
 
-    private var allDeveloped: Bool {
-        !live.frames.isEmpty && live.frames.allSatisfy { $0.developed && $0.posFileName != nil }
-    }
+    private var run: DevelopRun { model.developRuns[rollId] ?? DevelopRun() }
+    private var allDeveloped: Bool { run.phase == .completed }
+    private var canReveal: Bool { soaked && allDeveloped && scenePhase == .active && live.state == .developing }
 
     private var autoReveal: Int { pairs.count }
 
@@ -94,8 +96,12 @@ struct DarkroomView: View {
                         recipe.name,
                         sub: act == .tank
                             ? L("送进暗房")
-                            : developStageTitle(process: recipe.process, phase: chemPhase, progress: model.developProgress)
+                            : developStageTitle(process: recipe.process, phase: chemPhase, progress: model.developProgress(for: live))
                     )
+                    if act == .chemistry, !allDeveloped {
+                        recoveryControls
+                            .padding(.horizontal, 24)
+                    }
                     Spacer(minLength: 0)
                 }
             }
@@ -109,10 +115,79 @@ struct DarkroomView: View {
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled()
         .task { await play() }
+        .task(id: canReveal) {
+            guard canReveal, act != .strip || flippedPairs < pairs.count else { return }
+            if act == .chemistry || act == .negative {
+                await pullNegative()
+                guard !Task.isCancelled else { return }
+            }
+            await pullStrip()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active && act == .chemistry && !soaked {
+                Soundboard.shared.play("water")
+            }
+        }
         .onDisappear {
             Soundboard.shared.stop("water")
-            Haptics.shared.soakStop()
+            Soundboard.shared.stop("reveal")
         }
+    }
+
+    private var progressLabel: String {
+        switch run.phase {
+        case .retrying, .waitingForMemory: L("正在重试显影")
+        case .locked: L("解锁后继续显影")
+        case .background: L("回到前台后继续显影")
+        case .cooling: L("设备降温后继续显影")
+        case .stopped(.storage): L("存储空间不足，请腾出空间后重试")
+        case .stopped(.memory): L("可用内存不足，请稍后重试")
+        case .stopped(.missing), .stopped(.read), .stopped(.decrypt), .stopped(.decode):
+            L("部分底片无法读取，请保留 App")
+        case .stopped: L("显影未完成，底片已保留")
+        default: L("还在出片")
+        }
+    }
+
+    private var recoveryControls: some View {
+        VStack(spacing: 10) {
+            ProgressView(value: model.developProgress(for: live))
+                .tint(Color(white: 0.76))
+            Text("\(progressLabel) · \(run.verified.count)/\(live.frames.count)")
+                .multilineTextAlignment(.center)
+            if let error = run.error {
+                Text(verbatim: error.rawValue)
+                if !run.verified.isEmpty {
+                    Button(dumping ? L("正在倒出") : L("保存已显影的照片")) {
+                        dumping = true
+                        Task {
+                            let outcome = await model.exportPrints(rollId: rollId)
+                            keepError = PhotoExport.toast(outcome)
+                            dumping = false
+                        }
+                    }
+                    .disabled(dumping)
+                    if !keepError.isEmpty { Text(keepError) }
+                }
+            }
+            HStack {
+                Button(L("合上")) { model.pauseRitual() }
+                Spacer()
+                if run.error != nil {
+                    Button(L("重试显影")) {
+                        keepError = ""
+                        model.retryDevelop(rollId)
+                    }
+                }
+            }
+            .disabled(dumping)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(minHeight: 44)
+        }
+        .font(.system(size: 12, design: .monospaced))
+        .foregroundStyle(Color(white: 0.78))
+        .frame(maxWidth: 320)
     }
 
     private var cavity: some View {
@@ -247,9 +322,11 @@ struct DarkroomView: View {
     @ViewBuilder
     private var bottomBar: some View {
         if flippedPairs >= pairs.count, !pairs.isEmpty {
-            if showKeepCard {
+            if !allDeveloped {
+                recoveryControls
+            } else if showKeepCard {
                 keepCard
-            } else if allDeveloped {
+            } else {
                 HStack(spacing: 10) {
                     if !live.isTutorial {
                         Button {
@@ -268,30 +345,6 @@ struct DarkroomView: View {
                     }
                     .buttonStyle(.plain)
                 }
-            } else if model.developFailedRollIDs.contains(rollId) {
-                VStack(spacing: 8) {
-                    Text(L("显影未完成，底片已保留"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(Color(white: 0.7))
-                    HStack {
-                        Button(L("合上")) { model.pauseRitual() }
-                        Spacer()
-                        Button(L("重试显影")) { model.retryDevelop(rollId) }
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.white)
-                }
-            } else {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .tint(Color(white: 0.7))
-                        .scaleEffect(0.8)
-                    Text(L("还在出片"))
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .foregroundStyle(Color(white: 0.55))
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 36)
             }
         } else {
             Color.clear.frame(height: 36)
@@ -442,9 +495,7 @@ struct DarkroomView: View {
         }
         await soak(minimum: 6)
         guard !Task.isCancelled else { return }
-        await pullNegative()
-        guard !Task.isCancelled else { return }
-        await pullStrip()
+        soaked = true
     }
 
     private func dropIn(handoff: Bool = false) async {
@@ -452,10 +503,12 @@ struct DarkroomView: View {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) { tankY = 0 }
         }
         try? await Task.sleep(for: .milliseconds(380))
+        guard !Task.isCancelled else { return }
         await MainActor.run {
             withAnimation(.easeInOut(duration: 0.55)) { cassetteY = -96 }
         }
         try? await Task.sleep(for: .milliseconds(560))
+        guard !Task.isCancelled else { return }
         Haptics.shared.thud()
         await MainActor.run {
             withAnimation(.easeInOut(duration: 0.6)) {
@@ -465,6 +518,7 @@ struct DarkroomView: View {
             }
         }
         try? await Task.sleep(for: .milliseconds(280))
+        guard !Task.isCancelled else { return }
         await MainActor.run {
             withAnimation(.easeInOut(duration: 0.32)) { lidLift = 0 }
         }
@@ -475,10 +529,10 @@ struct DarkroomView: View {
                 withAnimation(.easeInOut(duration: 0.26)) { lidAngle = Double(step) * 90 }
             }
             try? await Task.sleep(for: .milliseconds(260))
-            Haptics.shared.detent()
+            guard !Task.isCancelled else { return }
+            if step == 4 { Haptics.shared.latch() } else { Haptics.shared.detent() }
             Soundboard.shared.play("tick")
         }
-        Haptics.shared.latch()
         try? await Task.sleep(for: .milliseconds(320))
         if handoff { return }
         await MainActor.run {
@@ -488,33 +542,30 @@ struct DarkroomView: View {
 
     private func soak(minimum: Double) async {
         Soundboard.shared.play("water")
-        Haptics.shared.soakStart()
+        Haptics.shared.soakBubble()
         await MainActor.run {
             withAnimation(.easeInOut(duration: 1.2)) { liquid = 1 }
         }
         let start = Date()
-        var lastBubble = start
-        let deadline = start.addingTimeInterval(max(minimum, 8) + 45)
-        while Date() < deadline {
+        var stage = 0
+        while Date().timeIntervalSince(start) < minimum {
             if Task.isCancelled {
                 Soundboard.shared.stop("water")
-                Haptics.shared.soakStop()
                 return
             }
-            let progressed = model.developProgress >= 1 && !model.pipelineRunning
             let elapsed = Date().timeIntervalSince(start)
-            if (progressed || model.developFailedRollIDs.contains(rollId)) && elapsed >= minimum { break }
             let t = min(1, elapsed / minimum)
             await MainActor.run { chemPhase = CGFloat(t) }
-            if Date().timeIntervalSince(lastBubble) >= 1.2 {
+            let next = t < 0.38 ? 0 : (t < 0.72 ? 1 : 2)
+            if next != stage {
                 Haptics.shared.soakBubble()
-                lastBubble = Date()
+                stage = next
             }
             try? await Task.sleep(for: .milliseconds(250))
         }
-        await MainActor.run { chemPhase = 1 }
-        Soundboard.shared.stop("water")
-        Haptics.shared.soakStop()
+        guard !Task.isCancelled else { return }
+        chemPhase = 1
+        Soundboard.shared.fadeOut("water")
     }
 
     private func pullNegative() async {
@@ -525,6 +576,7 @@ struct DarkroomView: View {
             negativeDensity = 0.12
         }
         try? await Task.sleep(for: .milliseconds(40))
+        guard !Task.isCancelled else { return }
         await MainActor.run {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) {
                 stripRise = 0
@@ -537,6 +589,7 @@ struct DarkroomView: View {
         let warm = live
         for pair in pairs.prefix(show) {
             for frame in pair {
+                guard !Task.isCancelled else { return }
                 _ = await model.loadNegative(roll: warm, frame: frame)
             }
         }
@@ -547,11 +600,7 @@ struct DarkroomView: View {
                     negativeShown = i + 1
                 }
             }
-            if i == 0 {
-                Haptics.shared.swell()
-            } else {
-                Haptics.shared.pair()
-            }
+            if i == 0 { Haptics.shared.pair() }
             try? await Task.sleep(for: .milliseconds(Haptics.reduceMotion ? 80 : 220))
         }
         await MainActor.run {
@@ -570,7 +619,7 @@ struct DarkroomView: View {
             act = .strip
         }
         try? await Task.sleep(for: .milliseconds(180))
-        for i in 0..<autoReveal {
+        for i in flippedPairs..<autoReveal {
             if Task.isCancelled { return }
             await revealPair(i)
         }
@@ -633,6 +682,7 @@ private struct ChromeTank: View {
                     lineWidth: 1.4
                 )
                 .frame(width: w, height: h)
+                .metalHighlight(RoundedRectangle(cornerRadius: 10), lineWidth: 2, opacity: 0.44)
             LinearGradient(
                 colors: [Color.white.opacity(0.22), Color.clear, Color.white.opacity(0.06)],
                 startPoint: .leading,
@@ -654,6 +704,7 @@ private struct ChromeTank: View {
                 )
                 .frame(width: w, height: 22)
                 .overlay(Ellipse().stroke(Color.white.opacity(0.28), lineWidth: 0.7))
+                .metalHighlight(Ellipse(), opacity: 0.35)
                 .offset(y: -h / 2 + 8)
             Ellipse()
                 .fill(Color(white: 0.06))
@@ -723,6 +774,7 @@ private struct ChromeLid: View {
                     lineWidth: 1.6
                 )
                 .frame(width: 118, height: 118)
+                .metalHighlight(Circle(), lineWidth: 2, opacity: 0.46)
             ForEach(0..<12, id: \.self) { i in
                 Capsule()
                     .fill(Color.black.opacity(0.28))
@@ -739,6 +791,7 @@ private struct ChromeLid: View {
                     )
                 )
                 .frame(width: 6, height: 28)
+                .metalHighlight(Capsule(), lineWidth: 1)
             Circle()
                 .fill(Color(white: 0.78))
                 .overlay(Circle().stroke(Color.white.opacity(0.4), lineWidth: 0.6))

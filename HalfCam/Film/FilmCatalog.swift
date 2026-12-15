@@ -239,6 +239,16 @@ struct FilmRecipe: Identifiable, Hashable {
     }
 
     var silverCassette: Bool { process == .e6 }
+
+    func printName(_ paper: String) -> String {
+        if papers.isEmpty { return L("反转片直扫") }
+        let label = papers == PaperCatalog.cine ? L("电影印片") : L("相纸")
+        return label + " · " + PaperCatalog.name(paper)
+    }
+
+    func printNote(_ paper: String) -> String {
+        papers.isEmpty ? L("直接扫描胶片，颜色由胶片决定，无需选纸。") : PaperCatalog.blurb(paper)
+    }
 }
 
 enum FilmProcess {

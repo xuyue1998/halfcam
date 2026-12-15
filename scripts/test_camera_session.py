@@ -61,9 +61,14 @@ class CameraSessionOwnershipChecks(unittest.TestCase):
 
     def test_capture_is_serialized_with_configuration(self):
         body = method(self.camera, "capture")
-        queued = body.index("queue.async {")
-        self.assertLess(queued, body.index("self.session.isRunning"))
-        self.assertLess(queued, body.index("self.photoOutput.capturePhoto("))
+        submit = method(body, "submit")
+        self.assertRegex(body, r"queue\.async \{\s*if self\.controlsFailed .*?\n\s*submit\(\)")
+        self.assertIn("dispatchPrecondition(condition: .onQueue(queue))", method(self.camera, "submitIfReady"))
+        self.assertIn("self.queue.asyncAfter", submit)
+        capture = submit.index("self.photoOutput.capturePhoto(")
+        for condition in ("self.session.isRunning", "self.exposurePending", "self.lensLockInFlight",
+                          "self.photoOutput.captureReadiness", "DispatchTime.now() <= submitBy"):
+            self.assertLess(submit.index(condition), capture)
 
     def test_preview_lifecycle_uses_camera_owner(self):
         self.assertIn("session.attachPreviewLayer(v.preview)", self.viewfinder)
@@ -87,21 +92,18 @@ class CameraSessionOwnershipChecks(unittest.TestCase):
 
     def test_configuration_lock_failures_are_not_ignored(self):
         self.assertNotRegex(self.camera, r"try\?\s+\w+\.lockForConfiguration\(\)")
-        for name, device in (("configureIfNeeded", "cam"), ("unlockFocus", "device")):
+        for name, device in (("configureIfNeeded", "cam"), ("applyControls", "device"),
+                             ("focus", "device"), ("applyLensSwitching", "device")):
             body = method(self.camera, name)
             self.assertIn(f"try {device}.lockForConfiguration()", body)
             self.assertIn(f"defer {{ {device}.unlockForConfiguration() }}", body)
 
     def test_control_mutations_belong_to_session_queue(self):
         mutations = {
-            "setEV": ("savedEV", "pendingEVFactor"),
-            "applyAuto": ("exposureLocked", "focusLocked", "pendingShutter",
-                          "pendingISO", "pendingLens", "pendingEVFactor", "lastFocusPoint"),
-            "applyMixed": ("exposureLocked", "pendingShutter", "pendingISO", "pendingEVFactor"),
-            "unlockFocus": ("focusLocked", "pendingLens"),
-            "setManualFocus": ("focusLocked", "pendingLens"),
+            "setControls": ("requested",),
+            "setZoom": ("zoomFactor",),
+            "focus": ("lastFocusPoint",),
             "setFlash": ("flashOn",),
-            "setSavedEV": ("savedEV",),
         }
         for name, fields in mutations.items():
             body = method(self.camera, name)
@@ -113,8 +115,10 @@ class CameraSessionOwnershipChecks(unittest.TestCase):
                     self.assertGreater(match.start(), queued)
 
     def test_hardware_controls_are_private_and_meter_is_locked(self):
-        for field in ("savedEV", "flashOn", "exposureLocked", "focusLocked"):
+        for field in ("requested", "applied", "flashOn", "exposurePending", "lensLockInFlight"):
             self.assertRegex(self.camera, r"@ObservationIgnored private var " + field + r"\b")
+        for field in ("exposureLocked", "focusLocked"):
+            self.assertRegex(self.camera, r"private var " + field + r": Bool \{ requested\.")
         self.assertIn("var lastMeter: Meter { lock.withLock { meterSnapshot } }", self.camera)
         self.assertIn("self.lock.withLock { self.meterSnapshot = meter }", self.camera)
 

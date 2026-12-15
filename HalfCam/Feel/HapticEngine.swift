@@ -3,23 +3,22 @@ import UIKit
 
 final class Haptics {
     static let shared = Haptics()
-    var enabled = true
+    var enabled = true { didSet { if !enabled { clearPlayers() } } }
+    var soft = false
+    private var active = true
+    private var gain: Float { soft ? 0.55 : 1 }
 
     private var engine: CHHapticEngine?
     private var supportsCH = false
     private var engineRunning = false
     private var players: [CHHapticPatternPlayer] = []
-    private var grainPlayer: CHHapticAdvancedPatternPlayer?
-    private var soakPlayer: CHHapticAdvancedPatternPlayer?
-    private var grainTask: Task<Void, Never>?
-    private var grainFade: Task<Void, Never>?
-    private var lastToothAt: CFTimeInterval = 0
     private let impact = UIImpactFeedbackGenerator(style: .medium)
     private let light = UIImpactFeedbackGenerator(style: .soft)
 
     static var reduceMotion: Bool { UIAccessibility.isReduceMotionEnabled }
 
     func prepare() {
+        guard enabled, active, engine == nil else { return }
         impact.prepare()
         light.prepare()
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
@@ -61,18 +60,25 @@ final class Haptics {
     }
 
     func resume() {
-        impact.prepare()
-        light.prepare()
+        active = true
+        guard enabled else { return }
         if engine == nil {
             prepare()
             return
         }
+        impact.prepare()
+        light.prepare()
         ensureRunning()
+    }
+
+    func suspend() {
+        active = false
+        clearPlayers()
     }
 
     func chrome() {
         guard enabled else { return }
-        play(events: [transient(0.16, 0.38)], fallback: light, intensity: 0.16)
+        play(events: [transient(0.10, 0.38)], fallback: light, intensity: 0.10)
     }
 
     func tick() {
@@ -80,22 +86,19 @@ final class Haptics {
         play(events: [transient(0.12, 0.32)], fallback: light, intensity: 0.12)
     }
 
-    func tooth(speed: CGFloat) {
+    func tooth(speed: CGFloat, load: CGFloat) {
         guard enabled else { return }
-        let now = CACurrentMediaTime()
-        if now - lastToothAt < 0.018 { return }
-        lastToothAt = now
         let t = Float(min(max(speed / 12, 0), 1))
-        let intensity = 0.18 + t * 0.37
+        let intensity = 0.15 + t * 0.15 + Float(load) * 0.1
         play(events: [transient(intensity, 0.88 + t * 0.08)], fallback: light, intensity: CGFloat(intensity))
     }
 
     func detent(zero: Bool = false) {
         guard enabled else { return }
         if zero {
-            play(events: [transient(0.58, 0.52)], fallback: impact, intensity: 0.62)
+            play(events: [transient(0.45, 0.52)], fallback: impact, intensity: 0.45)
         } else {
-            play(events: [transient(0.38, 0.72)], fallback: light, intensity: 0.38)
+            play(events: [transient(0.25, 0.72)], fallback: light, intensity: 0.25)
         }
     }
 
@@ -125,24 +128,23 @@ final class Haptics {
         guard enabled else { return }
         play(
             events: [
-                transient(0.70, 0.95),
-                continuous(1.0, 0.38, 0.08, 0.026)
+                transient(0.65, 0.95),
+                continuous(0.34, 0.38, 0.04, 0.012)
             ],
             fallback: impact,
-            intensity: 1.0
+            intensity: 0.65
         )
     }
 
     func shutter() {
         guard enabled else { return }
-        impact.impactOccurred(intensity: 1.0)
         play(
             events: [
-                transient(1.0, 0.95),
-                transient(0.82, 0.42, 0.018)
+                transient(0.9, 0.95),
+                transient(0.46, 0.42, 0.024)
             ],
             fallback: impact,
-            intensity: 1.0
+            intensity: 0.9
         )
     }
 
@@ -158,98 +160,19 @@ final class Haptics {
         )
     }
 
-    func grainStart(duration: TimeInterval = 1.6) {
-        guard enabled else { return }
-        grainStop(fade: false)
-        if supportsCH, ensureRunning(), let engine {
-            let event = continuous(1.0, 0.55, duration)
-            let intensity = CHHapticParameterCurve(
-                parameterID: .hapticIntensityControl,
-                controlPoints: [
-                    .init(relativeTime: 0, value: 0.55),
-                    .init(relativeTime: duration * 0.35, value: 0.38),
-                    .init(relativeTime: duration, value: 0.12)
-                ],
-                relativeTime: 0
-            )
-            let sharpness = CHHapticParameterCurve(
-                parameterID: .hapticSharpnessControl,
-                controlPoints: [
-                    .init(relativeTime: 0, value: 0.55),
-                    .init(relativeTime: duration * 0.4, value: 0.32),
-                    .init(relativeTime: duration, value: 0.12)
-                ],
-                relativeTime: 0
-            )
-            if let pattern = try? CHHapticPattern(events: [event], parameterCurves: [intensity, sharpness]),
-               let player = try? engine.makeAdvancedPlayer(with: pattern) {
-                grainPlayer = player
-                try? player.start(atTime: 0)
-                return
-            }
-        }
-        grainTask = Task { @MainActor in
-            let start = Date()
-            while !Task.isCancelled {
-                let p = Date().timeIntervalSince(start) / duration
-                if p >= 1 { break }
-                let i = 0.55 * (1 - p) + 0.12 * p
-                light.impactOccurred(intensity: i)
-                try? await Task.sleep(for: .milliseconds(140))
-            }
-        }
+    func rewindComplete() {
+        play(events: [transient(0.70, 0.32), continuous(0.24, 0.12, 0.06, 0.01)],
+             fallback: impact, intensity: 0.7)
     }
 
-    func grainStop(fade: Bool = true) {
-        grainTask?.cancel()
-        grainTask = nil
-        grainFade?.cancel()
-        guard let player = grainPlayer else { return }
-        if fade, supportsCH {
-            let drop = CHHapticDynamicParameter(parameterID: .hapticIntensityControl, value: 0, relativeTime: 0)
-            try? player.sendParameters([drop], atTime: 0)
-            grainFade = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(100))
-                guard !Task.isCancelled else { return }
-                try? player.stop(atTime: 0)
-                if grainPlayer === player { grainPlayer = nil }
-            }
-            return
-        }
-        try? player.stop(atTime: 0)
-        grainPlayer = nil
-    }
-
-    func soakStart(duration: TimeInterval = 60) {
-        guard enabled else { return }
-        soakStop()
-        if supportsCH, ensureRunning(), let engine {
-            let event = continuous(1.0, 0.08, duration)
-            let curve = CHHapticParameterCurve(
-                parameterID: .hapticIntensityControl,
-                controlPoints: [
-                    .init(relativeTime: 0, value: 0.12),
-                    .init(relativeTime: min(4, duration), value: 0.22),
-                    .init(relativeTime: duration, value: 0.14)
-                ],
-                relativeTime: 0
-            )
-            if let pattern = try? CHHapticPattern(events: [event], parameterCurves: [curve]),
-               let player = try? engine.makeAdvancedPlayer(with: pattern) {
-                soakPlayer = player
-                try? player.start(atTime: 0)
-            }
-        }
+    func failure() {
+        play(events: [transient(0.36, 0.28), transient(0.26, 0.24, 0.105)],
+             fallback: light, intensity: 0.36)
     }
 
     func soakBubble() {
         guard enabled else { return }
         play(events: [transient(0.22, 0.18)], fallback: light, intensity: 0.18)
-    }
-
-    func soakStop() {
-        try? soakPlayer?.stop(atTime: 0)
-        soakPlayer = nil
     }
 
     func swell() {
@@ -259,7 +182,7 @@ final class Haptics {
             parameterID: .hapticIntensityControl,
             controlPoints: [
                 .init(relativeTime: 0, value: 0.25),
-                .init(relativeTime: 0.08, value: 0.78),
+                .init(relativeTime: 0.08, value: 0.40),
                 .init(relativeTime: duration, value: 0)
             ],
             relativeTime: 0
@@ -273,12 +196,6 @@ final class Haptics {
     }
 
     private func clearPlayers() {
-        grainFade?.cancel()
-        grainFade = nil
-        try? grainPlayer?.stop(atTime: 0)
-        grainPlayer = nil
-        try? soakPlayer?.stop(atTime: 0)
-        soakPlayer = nil
         for player in players { try? player.stop(atTime: 0) }
         players.removeAll()
     }
@@ -287,7 +204,7 @@ final class Haptics {
         CHHapticEvent(
             eventType: .hapticTransient,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamp(intensity)),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamp(intensity * gain)),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: clamp(sharpness))
             ],
             relativeTime: time
@@ -298,7 +215,7 @@ final class Haptics {
         CHHapticEvent(
             eventType: .hapticContinuous,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamp(intensity)),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamp(intensity * gain)),
                 CHHapticEventParameter(parameterID: .hapticSharpness, value: clamp(sharpness))
             ],
             relativeTime: time,
@@ -326,6 +243,7 @@ final class Haptics {
         fallback generator: UIImpactFeedbackGenerator? = nil,
         intensity: CGFloat = 0.18
     ) {
+        guard enabled, active else { return }
         guard supportsCH, ensureRunning(), let engine else {
             if let generator { fallback(generator, intensity) }
             return
@@ -348,7 +266,7 @@ final class Haptics {
 
     private func fallback(_ generator: UIImpactFeedbackGenerator, _ intensity: CGFloat) {
         guard !supportsCH || !engineRunning else { return }
-        generator.impactOccurred(intensity: min(1, max(0.01, intensity)))
+        generator.impactOccurred(intensity: min(1, max(0.01, intensity * CGFloat(gain))))
     }
 
     private func clamp(_ value: Float) -> Float {

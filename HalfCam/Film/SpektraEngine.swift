@@ -9,68 +9,97 @@ final class SpektraEngine {
     static let previewEdge: CGFloat = 2048
     static let exportEdge: CGFloat = 4032
 
-    let metalDevice: MTLDevice? = MTLCreateSystemDefaultDevice()
-    private let jpegContext: CIContext
+    private(set) var metalDevice: MTLDevice?
+    private var jpegContext: CIContext?
     private let lock = NSLock()
     private var cachedReady: Bool?
 
-    private init() {
-        if let device = metalDevice {
-            jpegContext = CIContext(mtlDevice: device, options: [
-                .workingColorSpace: CGColorSpace(name: CGColorSpace.rommrgb) as Any,
-                .outputColorSpace: CGColorSpace(name: CGColorSpace.displayP3) as Any,
-                .cacheIntermediates: false
-            ])
-        } else {
-            jpegContext = CIContext(options: [
-                .workingColorSpace: CGColorSpace(name: CGColorSpace.rommrgb) as Any,
-                .outputColorSpace: CGColorSpace(name: CGColorSpace.displayP3) as Any,
-                .cacheIntermediates: false
-            ])
-        }
+    private init() {}
+
+    // Never take the engine lock on the main thread. By the time this runs
+    // all sessions and results owned by the preceding render have been freed.
+    func releaseResources() {
+        lock.withLock { resetLocked() }
     }
 
-    var isAvailable: Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        return readyLocked()
+    private func resetLocked() {
+        jpegContext?.clearCaches()
+        jpegContext = nil
+        Ingest.clearCaches()
+        hc_spk_reset()
+        cachedReady = nil
+        metalDevice = nil
     }
 
     private func readyLocked() -> Bool {
-        if let cachedReady { return cachedReady }
+        if cachedReady == true { return true }
         let ready = resourcesDir().withCString { dir -> Bool in
             if let device = metalDevice {
                 return hc_spk_ready(dir, Unmanaged.passUnretained(device).toOpaque()) != 0
             }
             return hc_spk_ready(dir, nil) != 0
         }
-        cachedReady = ready
+        if ready { cachedReady = true }
         return ready
     }
 
-    func warmUp(film: String, paper: String) {
+    private func prepare(_ ticket: UInt64) throws {
+        guard hc_spk_begin_work(ticket) != 0 else { throw DevelopError.paused }
+        if metalDevice == nil { metalDevice = MTLCreateSystemDefaultDevice() }
+        guard metalDevice != nil else { throw DevelopError.engine }
+        guard readyLocked() else { throw DevelopError.native(.engine) }
+    }
+
+    func warmUp(film: String, paper: String, ticket: UInt64) {
         lock.lock()
         defer { lock.unlock() }
-        guard readyLocked() else { return }
-        film.withCString { f in
-            paper.withCString { p in
-                _ = hc_spk_warm_up(f, p)
+        autoreleasepool {
+            do {
+                try prepare(ticket)
+                guard hc_spk_generation() == ticket else { throw DevelopError.paused }
+                let status = film.withCString { f in
+                    paper.withCString { p in hc_spk_warm_up(f, p) }
+                }
+                guard status == 0 else { throw DevelopError.native(.solve) }
+            } catch {
+                if hc_spk_generation() == ticket {
+                    DevelopDiagnostics.record(error as? DevelopError ?? .engine, film: film, attempt: 0)
+                }
+                resetLocked()
             }
         }
     }
 
-    func develop(data: Data, recipe: FilmRecipe, roll: Roll, frame: Frame) -> FilmRenderer.Output? {
+    func develop(data: Data, recipe: FilmRecipe, roll: Roll, frame: Frame,
+                 ticket: UInt64, attempt: Int) throws -> FilmRenderer.Output {
         let trace = PerformanceTrace.begin("SpectralDevelop")
         defer { PerformanceTrace.end("SpectralDevelop", trace) }
         lock.lock()
         defer { lock.unlock() }
         // Serialize decoding too: multiple waiting callers must not each allocate a
         // full floating-point frame while another render is using the GPU.
-        guard readyLocked() else { return nil }
-        return autoreleasepool {
-            guard var linear = PerformanceTrace.measure("LinearIngest", {
-                Ingest.linearRGB(data: data, longEdge: Self.exportEdge)
-            }) else { return nil }
+        do {
+            try prepare(ticket)
+            return try render(data: data, recipe: recipe, roll: roll, frame: frame, ticket: ticket, attempt: attempt)
+        } catch {
+            // Unwind the session before destroying its engine. The native
+            // error slot is thread-local, so snapshot it before releasing lock.
+            let issue = hc_spk_generation() == ticket ? (error as? DevelopError ?? .render) : .paused
+            DevelopDiagnostics.record(issue, film: recipe.id, attempt: attempt, input: data,
+                                      metal: hc_spk_metal_error(), status: hc_spk_status())
+            if issue != .decode { resetLocked() }
+            throw issue
+        }
+    }
+
+    private func render(data: Data, recipe: FilmRecipe, roll: Roll, frame: Frame,
+                        ticket: UInt64, attempt: Int) throws -> FilmRenderer.Output {
+        try autoreleasepool {
+            guard hc_spk_generation() == ticket else { throw DevelopError.paused }
+            guard var linear = try PerformanceTrace.measure("LinearIngest", {
+                try Ingest.linearRGB(data: data, longEdge: Self.exportEdge, ticket: ticket)
+            }) else { throw DevelopError.decode }
+            guard hc_spk_generation() == ticket else { throw DevelopError.paused }
             let json = paramsJSON(recipe: recipe, roll: roll, frame: frame)
             let session: UnsafeMutableRawPointer? = linear.rgb.withUnsafeBufferPointer { buf in
                 guard let base = buf.baseAddress else { return nil }
@@ -81,11 +110,24 @@ final class SpektraEngine {
                 }
             }
             linear.rgb.removeAll(keepingCapacity: false)
-            guard let session else { return nil }
+            guard let session else { throw DevelopError.native(.solve) }
             defer { hc_spk_close(session) }
 
-            guard let thumb = reprint(session, tier: "live") else { return nil }
-            guard let positive = reprint(session, tier: "full") else { return nil }
+            guard hc_spk_generation() == ticket else { throw DevelopError.paused }
+            // Skip live on recovery. A missing preview can be rebuilt from
+            // the print, and must not prevent it from being rendered.
+            var thumb: Data?
+            if attempt == 0 {
+                do { thumb = try reprint(session, tier: "live", ticket: ticket) }
+                catch DevelopError.jpeg { thumb = nil }
+                // A GPU failure invalidates the session. Let it unwind and
+                // retry full-only in a fresh one rather than reusing it.
+            }
+            guard hc_spk_generation() == ticket else { throw DevelopError.paused }
+            if hc_spk_metal_error() != 0 { throw DevelopError.native(.render) }
+            let positive = try reprint(session, tier: "full", ticket: ticket,
+                                       expectedSize: (linear.width, linear.height))
+            guard hc_spk_generation() == ticket else { throw DevelopError.paused }
             return FilmRenderer.Output(
                 positive: FilmRenderer.stamp(positive, original: data, frame: frame, recipe: recipe),
                 thumb: thumb
@@ -93,7 +135,8 @@ final class SpektraEngine {
         }
     }
 
-    private func reprint(_ session: UnsafeMutableRawPointer, tier: String) -> Data? {
+    private func reprint(_ session: UnsafeMutableRawPointer, tier: String, ticket: UInt64,
+                         expectedSize: (Int, Int)? = nil) throws -> Data {
         let name: StaticString = tier == "full" ? "RenderFull" : "RenderThumbnail"
         let trace = PerformanceTrace.begin(name)
         defer { PerformanceTrace.end(name, trace) }
@@ -107,12 +150,16 @@ final class SpektraEngine {
             hc_spk_reprint(session, ctier, &rgba, &width, &height, &stride, &texture, &hold)
         }
         defer { hc_spk_result_free(hold) }
-        guard ok == 0, width > 0, height > 0 else { return nil }
+        guard ok == 0, width > 0, height > 0 else { throw DevelopError.native(.render) }
+        if let expectedSize, (Int(width), Int(height)) != expectedSize { throw DevelopError.invalid }
+        guard hc_spk_generation() == ticket else { throw DevelopError.paused }
         if let texture, let jpeg = jpeg(texture: texture) {
             return jpeg
         }
-        guard let rgba else { return nil }
-        return jpeg(rgba16: UnsafePointer(rgba), width: Int(width), height: Int(height), stride: Int(stride))
+        guard hc_spk_generation() == ticket else { throw DevelopError.paused }
+        guard let rgba, let data = jpeg(rgba16: UnsafePointer(rgba), width: Int(width),
+                                         height: Int(height), stride: Int(stride)) else { throw DevelopError.jpeg }
+        return data
     }
 
     private func resourcesDir() -> String {
@@ -217,7 +264,13 @@ final class SpektraEngine {
 
     private func jpeg(_ image: CIImage) -> Data? {
         let p3 = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
-        return jpegContext.jpegRepresentation(
+        if jpegContext == nil, let metalDevice {
+            jpegContext = CIContext(mtlDevice: metalDevice, options: [
+                .workingColorSpace: CGColorSpace(name: CGColorSpace.rommrgb) as Any,
+                .outputColorSpace: p3, .cacheIntermediates: false
+            ])
+        }
+        return jpegContext?.jpegRepresentation(
             of: image,
             colorSpace: p3,
             options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.92]

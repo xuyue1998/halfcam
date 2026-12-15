@@ -1,10 +1,10 @@
 # SpektraLab
 
-HALF CAM 的显影只走 SpektraLab C ABI（`spk_engine.h`）。引擎失败则跳过该格，不再回退 LUT。
+HALF CAM 的显影只走 SpektraLab C ABI（`spk_engine.h`）。可恢复的错误按格重试；只有通过校验的全尺寸正片才计入完成，不回退 LUT。
 
 ## English
 
-Development in HALF CAM uses only the SpektraLab C ABI (`spk_engine.h`). If the engine fails, that frame is skipped. There is no LUT fallback.
+Development in HALF CAM uses only the SpektraLab C ABI (`spk_engine.h`). Transient errors are retried per frame. Only a validated full print counts as complete. There is no LUT fallback.
 
 ### What this build does
 
@@ -21,7 +21,9 @@ Development in HALF CAM uses only the SpektraLab C ABI (`spk_engine.h`). If the 
 3. Keep `SPEKTRA_ENGINE=1` (already set in this project)
 4. Point Header Search Paths at `vendor/spektralab/include`
 
-`row_stride_px` is in pixels. The first develop of each roll calls `spk_warm_up`.
+`row_stride_px` is in pixels. Loading a roll can opportunistically call `spk_warm_up`. A failed preview is replaceable: recovery renders the full tier and derives the thumbnail from that print.
+
+The iOS backend calls `hc_spk_commit` at each GPU flush. Always link the matching `HalfCam/Film/SpektraBridge.m`. With the pinned sources and existing archives, `bash scripts/build-spektra-ios.sh --gpu-only` updates just the Metal backend in both archives without rebaking profiles or shaders.
 
 Fetch a pinned SpektraLab commit with `./scripts/fetch-spektralab.sh`.
 
@@ -31,7 +33,7 @@ Use `bash scripts/build-spektra-ios.sh --metal-link-only` to make `MTLCopyAllDev
 
 ## 中文
 
-HALF CAM 显影只走 SpektraLab C ABI（`spk_engine.h`）。引擎失败该格跳过，不再回退 LUT。
+HALF CAM 显影只走 SpektraLab C ABI（`spk_engine.h`）。单格错误隔离，暂时不可用的引擎可重建，不回退 LUT。
 
 ### 现在这版能做什么
 
@@ -48,7 +50,9 @@ HALF CAM 显影只走 SpektraLab C ABI（`spk_engine.h`）。引擎失败该格�
 3. 保持 `SPEKTRA_ENGINE=1`（本工程已打开）
 4. Header Search Path 指向 `vendor/spektralab/include`
 
-注意：`row_stride_px` 单位是像素。每卷第一次显影前会 `spk_warm_up`。
+注意：`row_stride_px` 单位是像素。装卷时按运行状态预热。重试时只渲染 full，缩略图可从正片恢复。
+
+`vendor/spektralab/patches/ios-foreground-metal.patch` 在每次 Metal 提交前调用 `HalfCam/Film/SpektraBridge.m` 的 `hc_spk_commit`，校验本次任务所属的前台周期。升级需要同时更新桥接代码和两套静态库。已有静态库、源代码与构建环境匹配时，可执行 `bash scripts/build-spektra-ios.sh --gpu-only` 只更新两套库中的 `metal_gpu.o`。不要混用旧库和新桥接。
 
 用 `./scripts/fetch-spektralab.sh` 拉取钉死的 SpektraLab commit。
 

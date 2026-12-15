@@ -19,7 +19,7 @@ CATALOGS = (
 HAN = re.compile(r"[\u3400-\u9fff]")
 FORMAT = re.compile(r"%(?:(\d+)\$)?[-+ #0]*\d*(?:\.\d+)?(lld|llu|ld|lu|d|i|u|f|g|@)")
 NON_COPY_KEYS = {
-    "›", "/%@", "%lld", "%lld/%lld", "38°C", "135", "A", "F", "HALFCAM", "ISO %lld", "M",
+    "›", "/%@", "%lld", "%lld/%lld", "38°C", "135", "A", "F", "HALF CAM", "HALFCAM", "ISO %lld", "M",
     "CFBundleDisplayName", "CFBundleName",
 }
 SWIFT_LOOKUP = re.compile(r'\bL\s*\(\s*"((?:\\.|[^"\\])*)"')
@@ -162,10 +162,12 @@ def check_storekit():
         product for group in groups for product in group["subscriptions"]
     ]
     errors = []
-    expected = Counter(("zh_CN", "zh_TW", "en_US", "ja", "ko"))
+    expected = Counter(("zh_Hans", "zh_Hant", "en_US", "ja", "ko"))
+    # Older Xcode versions use region codes for the same Chinese localizations.
+    aliases = {"zh_CN": "zh_Hans", "zh_TW": "zh_Hant"}
     for item in products + groups:
         label = item.get("productID", item.get("name"))
-        locales = Counter(value["locale"] for value in item["localizations"])
+        locales = Counter(aliases.get(value["locale"], value["locale"]) for value in item["localizations"])
         if locales != expected:
             errors.append(f"StoreKit {label}: each of the five locales is required once")
         for value in item["localizations"]:
