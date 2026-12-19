@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "enabled": true,
+  "startsAt": "2027-01-01T00:00:00+08:00",
+  "endsAt": "2027-02-01T00:00:00+08:00",
+  "storefront": "CHN",
+  "currency": "CNY",
+  "badge": {
+    "zh-Hans": "限时优惠",
+    "zh-Hant": "限時優惠",
+    "en": "Limited offer",
+    "ja": "期間限定",
+    "ko": "기간 한정"
+  },
+  "yearly": { "sale": 18, "regular": 28 },
+  "lifetime": { "sale": 38, "regular": 58 }
+}
