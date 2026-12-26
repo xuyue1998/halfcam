@@ -1,3 +1,4 @@
+import CoreLocation
 import ImageIO
 import UIKit
 
@@ -12,11 +13,27 @@ enum FilmRenderer {
     }
 
     static func stampExport(
-        _ jpeg: Data, likeURL sourceURL: URL, useOutputDimensions: Bool = false, includeGPS: Bool = true
+        _ jpeg: Data, likeURL sourceURL: URL, useOutputDimensions: Bool = false, pairedWith secondURL: URL? = nil
     ) -> Data {
         let captured = metadata(at: sourceURL)
+        let includeGPS = secondURL.map { samePlace(captured, metadata(at: $0)) } ?? true
         return writeMetadata(jpeg, captured: captured, frame: nil, recipe: nil,
                              useOutputDimensions: useOutputDimensions, includeGPS: includeGPS)
+    }
+
+    // Only carry the first fix when both prints independently identify the same place.
+    static func samePlace(_ first: [CFString: Any], _ second: [CFString: Any]) -> Bool {
+        func location(_ properties: [CFString: Any]) -> CLLocation? {
+            let gps = dict(properties, kCGImagePropertyGPSDictionary)
+            guard let lat = gps[kCGImagePropertyGPSLatitude] as? Double, (0...90).contains(lat),
+                  let lon = gps[kCGImagePropertyGPSLongitude] as? Double, (0...180).contains(lon),
+                  let ns = gps[kCGImagePropertyGPSLatitudeRef] as? String, ns == "N" || ns == "S",
+                  let ew = gps[kCGImagePropertyGPSLongitudeRef] as? String, ew == "E" || ew == "W"
+            else { return nil }
+            return CLLocation(latitude: ns == "S" ? -lat : lat, longitude: ew == "W" ? -lon : lon)
+        }
+        guard let a = location(first), let b = location(second) else { return false }
+        return a.distance(from: b) <= 100
     }
 
     static func metadata(at url: URL) -> [CFString: Any] {
@@ -24,6 +41,27 @@ enum FilmRenderer {
             url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary
         ) else { return [:] }
         return (CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]) ?? [:]
+    }
+
+    static func containsGPS(_ urls: [URL]) -> Bool {
+        urls.contains { metadata(at: $0)[kCGImagePropertyGPSDictionary] != nil }
+    }
+
+    // Run after composition so the original-JPEG shortcut is covered too.
+    // Never fall back to the tagged bytes if the metadata copy fails.
+    static func removingGPS(_ jpeg: Data) -> Data? {
+        let output = NSMutableData()
+        guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil) else { return nil }
+        var options: [CFString: Any] = [kCGImageMetadataShouldExcludeGPS: true, kCGImageMetadataShouldExcludeXMP: true]
+        // Without an explicit metadata source ImageIO can drop the capture date as well.
+        options[kCGImageDestinationMetadata] = CGImageSourceCopyMetadataAtIndex(source, 0, nil)
+        guard let type = CGImageSourceGetType(source), type as String == "public.jpeg",
+              let destination = CGImageDestinationCreateWithData(output, type, 1, nil),
+              CGImageDestinationCopyImageSource(destination, source, options as CFDictionary, nil),
+              let result = CGImageSourceCreateWithData(output, nil),
+              let properties = CGImageSourceCopyPropertiesAtIndex(result, 0, nil) as? [CFString: Any],
+              properties[kCGImagePropertyGPSDictionary] == nil else { return nil }
+        return output as Data
     }
 
     static func stamp(_ jpeg: Data, original: Data, frame: Frame?, recipe: FilmRecipe?) -> Data {
@@ -40,8 +78,16 @@ enum FilmRenderer {
         guard let src = CGImageSourceCreateWithData(jpeg as CFData, nil),
               let uti = CGImageSourceGetType(src) else { return jpeg }
         var all = (CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]) ?? [:]
-        if includeGPS {
-            merge(&all, captured, kCGImagePropertyGPSDictionary)
+        if let point = frame?.position, (-90...90).contains(point.latitude),
+           (-180...180).contains(point.longitude) {
+            all[kCGImagePropertyGPSDictionary] = [
+                kCGImagePropertyGPSLatitude: abs(point.latitude),
+                kCGImagePropertyGPSLatitudeRef: point.latitude < 0 ? "S" : "N",
+                kCGImagePropertyGPSLongitude: abs(point.longitude),
+                kCGImagePropertyGPSLongitudeRef: point.longitude < 0 ? "W" : "E"
+            ] as [CFString: Any]
+        } else if includeGPS {
+            all[kCGImagePropertyGPSDictionary] = captured[kCGImagePropertyGPSDictionary] ?? kCFNull
         } else {
             all[kCGImagePropertyGPSDictionary] = kCFNull
         }

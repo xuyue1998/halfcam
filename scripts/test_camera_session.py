@@ -122,10 +122,20 @@ class CameraSessionOwnershipChecks(unittest.TestCase):
         self.assertIn("var lastMeter: Meter { lock.withLock { meterSnapshot } }", self.camera)
         self.assertIn("self.lock.withLock { self.meterSnapshot = meter }", self.camera)
 
-    def test_dynamic_aperture_uses_checked_bridge(self):
-        self.assertIn("HCSetApertureSafely(device, value)", self.camera)
-        self.assertIn("HCValueForKeySafely(object, key)", self.camera)
-        self.assertNotIn("device.perform(", self.camera)
+    def test_aperture_uses_public_format_capabilities_and_checked_bridge(self):
+        stops = method(self.camera, "supportedApertures")
+        for check in ("#available(iOS 27", ".builtInWideAngleCamera", "recommendedLensApertureStops",
+                      "supportsExposureModeCustom", "stops.count > 1"):
+            self.assertIn(check, stops)
+        apply = method(self.camera, "applyExposure")
+        self.assertLess(apply.index("supportsExposureModeCustom"), apply.index("device.hc_setExposure(lensAperture:"))
+        self.assertIn("AVCaptureDevice.autoLensAperture", apply)
+        bridge = (CAMERA.parent / "AVCaptureDevice+SafeFocus.m").read_text().split("hc_setLensAperture:")[1]
+        self.assertLess(bridge.index("@try"), bridge.index("setExposureModeCustomWithLensAperture:"))
+        self.assertIn("@catch (NSException", bridge)
+        for dynamic in ("HCSetApertureSafely", "HCValueForKeySafely", "device.perform("):
+            self.assertNotIn(dynamic, self.camera)
+        self.assertNotIn("HCSafeInvocation.m in Sources", (ROOT / "HalfCam.xcodeproj/project.pbxproj").read_text())
 
 
 if __name__ == "__main__":

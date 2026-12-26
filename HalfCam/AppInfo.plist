@@ -2,6 +2,62 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>UIBackgroundModes</key>
+	<array><string>processing</string></array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array><string>com.xuyue.HalfCam.libraryBackup</string></array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>用于记录拍摄地点，导出的照片和胶卷备份可能包含此位置。</string>
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.xuyue.HalfCam</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>HALF CAM</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>Any</string>
+		</dict>
+	</dict>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.xuyue.halfcam.library</string>
+			<key>UTTypeDescription</key>
+			<string>HALF CAM Library</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.data</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array><string>hcbackup</string></array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.xuyue.halfcam.roll</string>
+			<key>UTTypeDescription</key>
+			<string>HALF CAM Roll</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.data</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array><string>halfcam</string></array>
+			</dict>
+		</dict>
+	</array>
+	<key>UIAppFonts</key>
+	<array>
+		<string>MarkII/HalfCamZhiMangXing-Regular.ttf</string>
+		<string>MarkII/HCLabSC-Bold.ttf</string>
+		<string>MarkII/HCLabTC-Bold.ttf</string>
+		<string>MarkII/HalfCamScriptTC-Regular.ttf</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

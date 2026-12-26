@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate HALF CAM App Store 6.7" story screenshots and a refined icon."""
+"""Generate HALF CAM App Store 6.7" story screenshots and icon previews."""
 
 from __future__ import annotations
 
@@ -830,52 +830,6 @@ def shot06(bank):
     return im
 
 
-def refine_icon():
-    size = 1024
-    im = Image.new("RGB", (size, size), (11, 10, 10))
-    rng = random.Random(7)
-    dots = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    p = dots.load()
-    for _ in range(1400):
-        x, y = int(rng.random() * size), int(rng.random() * size)
-        p[x, y] = (255, 255, 255, int(8 + rng.random() * 22))
-    im = Image.alpha_composite(im.convert("RGBA"), dots).convert("RGB")
-
-    frame_w, frame_h, radius = 440, 590, 72
-    fx = (size - frame_w) // 2
-    fy = 176
-    sh = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([fx, fy + 16, fx + frame_w, fy + frame_h + 16], radius, fill=(0, 0, 0, 80))
-    im = Image.alpha_composite(im.convert("RGBA"), sh.filter(ImageFilter.GaussianBlur(16))).convert("RGB")
-
-    frame = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
-    fd = ImageDraw.Draw(frame)
-    fd.rounded_rectangle([0, 0, frame_w - 1, frame_h - 1], radius, fill=(34, 33, 32, 255), outline=(86, 84, 82, 255), width=5)
-    fd.rounded_rectangle([10, 10, frame_w - 11, frame_h - 11], radius - 10, fill=(31, 30, 29, 255))
-    mid = frame_w // 2
-    fd.rectangle([mid - 1, 34, mid + 2, frame_h - 34], fill=(8, 8, 8, 255))
-    fd.rectangle([mid, 34, mid + 1, frame_h - 34], fill=(20, 20, 20, 255))
-    hi = Image.new("RGBA", (frame_w, frame_h), (0, 0, 0, 0))
-    ImageDraw.Draw(hi).rounded_rectangle([8, 8, frame_w - 9, 64], radius - 8, fill=(255, 255, 255, 22))
-    mask = Image.new("L", (frame_w, frame_h), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, frame_w - 1, frame_h - 1], radius, fill=255)
-    frame = Image.alpha_composite(frame, hi)
-    frame.putalpha(mask)
-    im.paste(frame, (fx, fy), frame)
-
-    sx, sy, sr = size // 2, fy + frame_h + 88, 44
-    d = ImageDraw.Draw(im)
-    d.ellipse([sx - sr - 6, sy - sr + 4, sx + sr + 6, sy + sr + 12], fill=(0, 0, 0))
-    d.ellipse([sx - sr - 2, sy - sr - 2, sx + sr + 2, sy + sr + 2], fill=(46, 44, 42), outline=(96, 94, 92), width=3)
-    d.ellipse([sx - sr + 6, sy - sr + 6, sx + sr - 6, sy + sr - 6], fill=(180, 35, 24))
-    hi = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    ImageDraw.Draw(hi).ellipse([sx - 16, sy - 22, sx + 2, sy - 4], fill=(255, 255, 255, 48))
-    im = Image.alpha_composite(im.convert("RGBA"), hi.filter(ImageFilter.GaussianBlur(3))).convert("RGB")
-    d = ImageDraw.Draw(im)
-    d.ellipse([sx - sr + 6, sy - sr + 6, sx + sr - 6, sy + sr - 6], outline=(122, 42, 36), width=2)
-    return grain(im, 6, 0.05)
-
-
 def preview_strip(paths, dest):
     thumbs = []
     for p in paths:
@@ -917,11 +871,10 @@ def main():
         print(" wrote", dest, im.size)
     preview_strip(paths, SHOT_DIR / "_preview.jpg")
 
-    icon = refine_icon()
+    icon = Image.open(ICON_APP).convert("RGB")
     icon.save(ICON_DIR / "AppIcon-1024.png", "PNG")
     icon.resize((180, 180), Image.Resampling.LANCZOS).save(ICON_DIR / "AppIcon-180.png", "PNG")
-    icon.save(ICON_APP, "PNG")
-    print("icon", ICON_APP)
+    print("icons", ICON_DIR)
 
 
 if __name__ == "__main__":

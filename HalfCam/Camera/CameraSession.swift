@@ -93,8 +93,9 @@ final class CameraSession: NSObject, @unchecked Sendable {
         var shutter: CMTime?
         var iso: Float?
         var lens: Float?
+        var aperture: Float?
         var ev: Float = 0
-        var manualExposure: Bool { shutter != nil || iso != nil }
+        var manualExposure: Bool { shutter != nil || iso != nil || aperture != nil }
     }
     @ObservationIgnored private var requested = Controls()
     @ObservationIgnored private var applied: Controls?
@@ -112,6 +113,8 @@ final class CameraSession: NSObject, @unchecked Sendable {
     @ObservationIgnored private var zoomFactor: CGFloat = 1
     @ObservationIgnored private var lastFocusPoint: CGPoint?
     @ObservationIgnored private var focusIndicatorID = 0
+    @ObservationIgnored private var tapFocusObservation: NSKeyValueObservation?
+    var settledFocusPoint: CGPoint?
     @ObservationIgnored private var lensLockInFlight = false
     private struct CaptureCallbacks {
         let trace: OSSignpostID
@@ -141,21 +144,25 @@ final class CameraSession: NSObject, @unchecked Sendable {
     @ObservationIgnored private var macroTimer: DispatchWorkItem?
     @ObservationIgnored private var macroTimerID = 0
     @ObservationIgnored private var macroRefreshQueued = false
-    @ObservationIgnored private var publishedMacro: (zoom: CGFloat, visible: Bool, locked: Bool)?
+    @ObservationIgnored private var publishedMacro: (zoom: CGFloat, visible: Bool, locked: Bool, primary: ObjectIdentifier?)?
     @ObservationIgnored private var macroDeviceObs: NSKeyValueObservation?
     @ObservationIgnored private var macroLensObs: NSKeyValueObservation?
     @ObservationIgnored private var macroAdjustingObs: NSKeyValueObservation?
     var hasCamera = false
-    var cameraDenied = false
+    private(set) var cameraDenied = false
+    private(set) var cameraAccessPending = false
     var previewing = false
     #if targetEnvironment(simulator)
     var outputReady = true
     #else
     var outputReady = false
     #endif
-    var controlsReady = true
-    var readyToShoot: Bool { outputReady && controlsReady }
-    var proRAWSupported = false
+    @ObservationIgnored private var publishedControlsReady = true
+    private(set) var controlsReady = true
+    var readyToShoot: Bool { !cameraDenied && !cameraAccessPending && outputReady && controlsReady }
+    private(set) var proRAWSupported = false
+    private(set) var proRAWActive = false
+    @ObservationIgnored private var publishedRAW: (supported: Bool, active: Bool)?
     var macroAvailable = false
     var macroControlVisible = false
     var macroLocked = false
@@ -164,7 +171,10 @@ final class CameraSession: NSObject, @unchecked Sendable {
     private var exposureLocked: Bool { requested.manualExposure }
     private var focusLocked: Bool { requested.lens != nil }
     var lensStops: [LensStop] = []
-    var apertureStops: [Float] = []
+    private(set) var hasVariableAperture = false
+    private(set) var availableApertures: [Float]?
+    var apertureStops: [Float] { availableApertures ?? [] }
+    @ObservationIgnored private var publishedApertures: [Float]?
     var currentAperture: Float?
     var currentZoom: CGFloat = 1
     var focusIndicator: CGPoint?
@@ -181,13 +191,23 @@ final class CameraSession: NSObject, @unchecked Sendable {
         var iso: Float
         var shutter: Double
         var lens: Float
+        var isRaw = false
     }
     @ObservationIgnored private var meterSnapshot = Meter(iso: 400, shutter: 1.0 / 125.0, lens: 1)
     var lastMeter: Meter { lock.withLock { meterSnapshot } }
 
     override init() {
         super.init()
-        #if !targetEnvironment(simulator)
+        #if targetEnvironment(simulator)
+        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? ""
+        let compact = ["iPhone12,8", "iPhone14,6"].contains(model)
+        let factors: [CGFloat] = compact ? [1, 1.5, 2] : [0.5, 1, 1.5, 2, 3]
+        lensStops = factors.map {
+            .init(factor: $0, zoomLabel: Self.zoomLabel($0), mmLabel: Self.mmLabel($0 * (compact ? 28 : 24)))
+        }
+        availableApertures = Self.simulatedApertures(at: 1)
+        hasVariableAperture = !apertureStops.isEmpty
+        #else
         readiness = AVCapturePhotoOutputReadinessCoordinator(photoOutput: photoOutput)
         readiness?.delegate = self
         #endif
@@ -253,13 +273,27 @@ final class CameraSession: NSObject, @unchecked Sendable {
         }
     }
 
+    @ObservationIgnored private var rotationAngle: CGFloat = 90
+
+    func setInterfaceRotation(_ angle: CGFloat) {
+        queue.async { [weak self] in
+            guard let self, self.rotationAngle != angle else { return }
+            self.rotationAngle = angle
+            self.orientPreviewLayers()
+        }
+    }
+
     private func orientPreviewLayers() {
         dispatchPrecondition(condition: .onQueue(queue))
+        if let output = photoOutput.connection(with: .video),
+           output.isVideoRotationAngleSupported(rotationAngle), output.videoRotationAngle != rotationAngle {
+            output.videoRotationAngle = rotationAngle
+        }
         for layer in previewLayers.allObjects {
             if let connection = layer.connection,
-               connection.isVideoRotationAngleSupported(90),
-               connection.videoRotationAngle != 90 {
-                connection.videoRotationAngle = 90
+               connection.isVideoRotationAngleSupported(rotationAngle),
+               connection.videoRotationAngle != rotationAngle {
+                connection.videoRotationAngle = rotationAngle
             }
         }
     }
@@ -303,41 +337,38 @@ final class CameraSession: NSObject, @unchecked Sendable {
             }
             if self.session.isRunning { self.applyControls() }
         }
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:
-            DispatchQueue.main.async { self.hasCameraDenied(false) }
-            run()
-        case .notDetermined:
-            // Only ask after the user explicitly chooses to load film.
-            return
-        default:
-            DispatchQueue.main.async { self.hasCameraDenied(true) }
-        }
+        // Only an explicit load or a tap on a restored roll can request access.
+        DispatchQueue.main.async { self.refreshAuthorizationState() }
+        if AVCaptureDevice.authorizationStatus(for: .video) == .authorized { run() }
     }
 
-    func refreshPermission() {
-        start()
+    @MainActor func refreshAuthorizationState() {
+        let status = AVCaptureDevice.authorizationStatus(for: .video)
+        cameraDenied = status == .denied || status == .restricted
+        #if !targetEnvironment(simulator)
+        cameraAccessPending = status == .notDetermined
+        #endif
     }
 
     func ensureAuthorized() async -> Bool {
+        #if targetEnvironment(simulator)
+        // A simulator has no capture device. Keep denied states testable.
+        if AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined { return true }
+        #endif
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized:
             return true
         case .notDetermined:
             let ok = await AVCaptureDevice.requestAccess(for: .video)
-            await MainActor.run { hasCameraDenied(!ok) }
+            await MainActor.run { refreshAuthorizationState() }
             if ok {
                 queue.async { self.requestAndRun() }
             }
             return ok
         default:
-            await MainActor.run { hasCameraDenied(true) }
+            await MainActor.run { refreshAuthorizationState() }
             return false
         }
-    }
-
-    private func hasCameraDenied(_ denied: Bool) {
-        cameraDenied = denied
     }
 
     func stop() {
@@ -374,6 +405,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
         let quality: AVCapturePhotoOutput.QualityPrioritization = rawEnabled ? .balanced : .speed
         let qualityChanged = photoOutput.maxPhotoQualityPrioritization != quality
         if qualityChanged { photoOutput.maxPhotoQualityPrioritization = quality }
+        publishRAWStatus()
         if (rawChanged || qualityChanged), cameraAvailable, session.isRunning {
             prepareCapture()
         }
@@ -405,7 +437,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
             }
             guard self.cameraAvailable else {
                 #if targetEnvironment(simulator)
-                let data = Self.mockJPEG()
+                let data = Self.cropSample(Self.mockJPEG(), zoom: self.zoomFactor)
                 DispatchQueue.main.async {
                     onExposureBegan()
                     onExposureEnded()
@@ -491,6 +523,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
     /// Only the mailbox is shared; hardware state never leaves `queue`.
     func setControls(_ value: Controls) {
         guard value.ev.isFinite else { return }
+        if let aperture = value.aperture, !aperture.isFinite || aperture <= 0 { return }
         if let iso = value.iso, !iso.isFinite || iso <= 0 { return }
         if let time = value.shutter, !time.isNumeric || time.seconds <= 0 { return }
         let enqueue = lock.withLock {
@@ -517,6 +550,18 @@ final class CameraSession: NSObject, @unchecked Sendable {
             guard let self, let device = self.device, !self.focusLocked, self.activeCaptureID == nil else { return }
             self.lastFocusPoint = indicator
             self.showFocus(indicator)
+            let request = self.focusIndicatorID
+            // Continuous AF reports lens movement, not a guaranteed focus lock.
+            // Only acknowledge a real adjusting -> stationary transition.
+            self.tapFocusObservation = device.observe(\.isAdjustingFocus, options: [.old, .new]) { [weak self] lens, change in
+                guard change.oldValue == true, change.newValue == false else { return }
+                self?.queue.async { [weak self, weak lens] in
+                    guard let self, let lens, self.device === lens,
+                          self.focusIndicatorID == request, !self.focusLocked, !lens.isAdjustingFocus else { return }
+                    self.tapFocusObservation = nil
+                    DispatchQueue.main.async { self.settledFocusPoint = indicator }
+                }
+            }
             do {
                 try device.lockForConfiguration()
                 defer { device.unlockForConfiguration() }
@@ -534,6 +579,10 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
     func setZoom(_ factor: CGFloat) {
         guard factor.isFinite, factor > 0 else { return }
+        #if targetEnvironment(simulator)
+        currentZoom = factor
+        availableApertures = Self.simulatedApertures(at: factor)
+        #endif
         queue.async { [weak self] in
             guard let self, self.zoomFactor != factor else { return }
             self.zoomFactor = factor
@@ -569,11 +618,18 @@ final class CameraSession: NSObject, @unchecked Sendable {
                 teleNative = 3
             }
             let macroOK = cam.supportedFallbackPrimaryConstituentDevices.contains { $0.deviceType == .builtInUltraWideCamera }
+            let variableIris: Bool
+            if #available(iOS 27, *), let wideDevice, wideDevice.isExposureModeSupported(.custom) {
+                variableIris = wideDevice.activeFormat.recommendedLensApertureStops.count > 1
+            } else {
+                variableIris = false
+            }
             DispatchQueue.main.async {
                 self.hasCamera = true
                 self.lensStops = stops
                 self.currentZoom = wide
                 self.macroAvailable = macroOK
+                self.hasVariableAperture = variableIris
             }
             do {
                 try cam.lockForConfiguration()
@@ -593,25 +649,19 @@ final class CameraSession: NSObject, @unchecked Sendable {
             session.addOutput(photoOutput)
         }
         if let conn = photoOutput.connection(with: .video) {
-            if conn.isVideoRotationAngleSupported(90) {
-                conn.videoRotationAngle = 90
+            if conn.isVideoRotationAngleSupported(rotationAngle) {
+                conn.videoRotationAngle = rotationAngle
             }
             conn.isVideoMirrored = false
         }
         photoOutput.maxPhotoQualityPrioritization = proRAWEnabled ? .balanced : .speed
-        if let device {
-            probeAperture(device)
-        }
         if photoOutput.isAppleProRAWSupported {
             photoOutput.isAppleProRAWEnabled = proRAWEnabled
         }
         configureCaptureSpeed()
-        let proRAWOK = photoOutput.isAppleProRAWSupported
-        DispatchQueue.main.async {
-            self.proRAWSupported = proRAWOK
-        }
         session.commitConfiguration()
         orientPreviewLayers()
+        refreshApertures()
         applyPhotoConfiguration()
         applyLensSwitching(allowUltra: false)
     }
@@ -695,8 +745,8 @@ final class CameraSession: NSObject, @unchecked Sendable {
         device = target
         usingPhysical = physical
         invalidateControls()
-        if let conn = photoOutput.connection(with: .video), conn.isVideoRotationAngleSupported(90) {
-            conn.videoRotationAngle = 90
+        if let conn = photoOutput.connection(with: .video), conn.isVideoRotationAngleSupported(rotationAngle) {
+            conn.videoRotationAngle = rotationAngle
             conn.isVideoMirrored = false
         }
         if photoOutput.isAppleProRAWSupported, photoOutput.isAppleProRAWEnabled != proRAWEnabled {
@@ -705,6 +755,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
         configureCaptureSpeed()
         session.commitConfiguration()
         orientPreviewLayers()
+        applyPhotoConfiguration()
         watchMacroSignals()
         return true
     }
@@ -742,11 +793,11 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
     private func watchMacroSignals() {
         stopMacroSignals()
-        guard !usingPhysical, let virtual = virtualDevice,
-              virtual.supportedFallbackPrimaryConstituentDevices.contains(where: { $0.deviceType == .builtInUltraWideCamera }) else { return }
+        guard !usingPhysical, let virtual = virtualDevice, virtual.isVirtualDevice else { return }
         macroDeviceObs = virtual.observe(\.activePrimaryConstituent, options: [.new]) { [weak self] _, _ in
             self?.scheduleMacroRefresh()
         }
+        guard virtual.supportedFallbackPrimaryConstituentDevices.contains(where: { $0.deviceType == .builtInUltraWideCamera }) else { return }
         macroLensObs = virtual.observe(\.lensPosition, options: [.new]) { [weak self] _, _ in
             self?.scheduleMacroRefresh()
         }
@@ -770,7 +821,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
 
     private func refreshMacroControl() {
         let display = zoomFactor / max(wideFactor, 0.01)
-        let eligible = display >= 0.75 && macroDeviceObs != nil && !focusLocked
+        let eligible = display >= 0.75 && macroLensObs != nil && !focusLocked
         let primary = virtualDevice?.activePrimaryConstituent
         let onUltra = primary?.deviceType == .builtInUltraWideCamera
         var remaining: TimeInterval?
@@ -782,7 +833,10 @@ final class CameraSession: NSObject, @unchecked Sendable {
             macroGate.reset()
         }
         let visible = eligible && (macroSuppressed ? macroGate.near : onUltra)
-        publishMacroControl(visible: visible, locked: visible && macroSuppressed)
+        // A switch between the main and telephoto lenses can change available
+        // aperture stops without changing either the zoom or the macro badge.
+        let activeLens = usingPhysical ? device : primary
+        publishMacroControl(visible: visible, locked: visible && macroSuppressed, primary: activeLens.map(ObjectIdentifier.init))
         if let remaining {
             if macroTimer == nil {
                 macroTimerID &+= 1
@@ -806,11 +860,12 @@ final class CameraSession: NSObject, @unchecked Sendable {
         }
     }
 
-    private func publishMacroControl(visible: Bool, locked: Bool) {
+    private func publishMacroControl(visible: Bool, locked: Bool, primary: ObjectIdentifier?) {
         let zoom = zoomFactor
         if let previous = publishedMacro, previous.zoom == zoom,
-           previous.visible == visible, previous.locked == locked { return }
-        publishedMacro = (zoom, visible, locked)
+           previous.visible == visible, previous.locked == locked, previous.primary == primary { return }
+        publishedMacro = (zoom, visible, locked, primary)
+        refreshApertures()
         // Called only from the serial session queue; main-queue publications stay FIFO.
         DispatchQueue.main.async {
             if self.currentZoom != zoom {
@@ -851,9 +906,10 @@ final class CameraSession: NSObject, @unchecked Sendable {
             retriedMissingCallback = false
             submitIfReady()
         }
-        DispatchQueue.main.async {
-            if self.controlsReady != ready { self.controlsReady = ready }
-        }
+        // Keep the shutter queue responsive even if the UI already shows ready.
+        guard publishedControlsReady != ready else { return }
+        publishedControlsReady = ready
+        DispatchQueue.main.async { self.controlsReady = ready }
     }
 
     private func applyControls(attempt: Int = 0) {
@@ -861,7 +917,9 @@ final class CameraSession: NSObject, @unchecked Sendable {
         guard activeCaptureID == nil, wantsRunning, session.isRunning, let virtualDevice else { return }
         guard applied != requested || appliedZoom != zoomFactor || controlsFailed else { return }
         controlRevision &+= 1
-        let physical = (exposureLocked && !virtualDevice.isExposureModeSupported(.custom))
+        refreshApertures()
+        let physical = requested.aperture != nil
+            || (exposureLocked && !virtualDevice.isExposureModeSupported(.custom))
             || (focusLocked && !virtualDevice.isLockingFocusWithCustomLensPositionSupported)
         let target = physical ? physicalForZoom() : virtualDevice
         if device !== target, !switchTo(target, physical: physical) {
@@ -871,7 +929,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
         guard let device else { return }
         let changeZoom = appliedZoom != zoomFactor
         let changeExposure = applied == nil || applied?.shutter != requested.shutter
-            || applied?.iso != requested.iso || applied?.ev != requested.ev
+            || applied?.iso != requested.iso || applied?.aperture != requested.aperture || applied?.ev != requested.ev
         let changeFocus = applied == nil || applied?.lens != requested.lens
         if lensLockInFlight, focusLocked, !changeExposure, !changeZoom, !controlsFailed {
             // The in-flight completion submits the newest focus position.
@@ -906,7 +964,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
         applied = requested
         appliedZoom = zoomFactor
         controlsFailed = false
-        if changeZoom { publishMinFocus() }
+        if changeZoom { publishMinFocus(); publishRAWStatus() }
         if changeZoom || (previous?.lens == nil) != (requested.lens == nil) { refreshMacroControl() }
         publishControlReadiness()
         if previous == nil, activeCaptureID == nil { prepareCapture() }
@@ -926,7 +984,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
     private enum PendingControl {
         case focus(Float)
         case bias(Float)
-        case custom(seconds: Double?, iso: Float?)
+        case custom(seconds: Double?, iso: Float?, aperture: Float? = nil)
     }
 
     /// Some interrupted device changes never deliver their completion. Verify
@@ -934,7 +992,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
     private func watchControl(_ control: PendingControl, ticket: Int, device: AVCaptureDevice) {
         let current = device.exposureDuration.seconds
         var longest = current.isFinite ? current : 0
-        if case .custom(let seconds, _) = control { longest = max(longest, seconds ?? 0) }
+        if case .custom(let seconds, _, _) = control { longest = max(longest, seconds ?? 0) }
         let timeout = max(0.8, 0.4 + 3 * longest)
         let deviceID = ObjectIdentifier(device)
         queue.asyncAfter(deadline: .now() + timeout) { [weak self] in
@@ -953,11 +1011,12 @@ final class CameraSession: NSObject, @unchecked Sendable {
                     self.completeExposure(ticket: ticket)
                     return
                 }
-            case .custom(let seconds, let iso):
+            case .custom(let seconds, let iso, let aperture):
                 guard self.exposureTicket == ticket, self.exposurePending else { return }
                 let timeMatches = seconds.map { abs(device.exposureDuration.seconds / $0 - 1) <= 0.05 } ?? true
                 let isoMatches = iso.map { abs(device.iso / $0 - 1) <= 0.05 } ?? true
-                if device.exposureMode == .custom, timeMatches, isoMatches {
+                let irisMatches = aperture.map { abs(device.lensAperture / $0 - 1) <= 0.03 } ?? true
+                if device.exposureMode == .custom, timeMatches, isoMatches, irisMatches {
                     self.completeExposure(ticket: ticket)
                     return
                 }
@@ -1057,19 +1116,26 @@ final class CameraSession: NSObject, @unchecked Sendable {
         let fixedISO = requested.iso.map { min(max($0, format.minISO), format.maxISO) }
         var duration = fixedTime ?? device.exposureDuration
         var iso = fixedISO ?? device.iso
-        if requested.iso != nil && requested.shutter != nil { iso *= powf(2, ev) }
-        iso = min(max(iso, format.minISO), format.maxISO)
+        // The priority combination must be accepted by the active format. Some
+        // devices can lock the iris only while one or both other values float.
+        var aperture = requested.aperture
         var priority = false
-        if #available(iOS 27, *), requested.shutter == nil || requested.iso == nil {
-            let time = requested.shutter == nil ? AVCaptureDevice.autoExposureDuration : duration
-            let gain = requested.iso == nil ? AVCaptureDevice.autoISO : iso
-            if format.supportsExposureModeCustom(lensAperture: AVCaptureDevice.currentLensAperture,
-                                                  duration: time, iso: gain) {
+        if #available(iOS 27, *) {
+            let time = fixedTime ?? AVCaptureDevice.autoExposureDuration
+            let gain = fixedISO ?? AVCaptureDevice.autoISO
+            let automaticIris = aperture == nil && format.minLensAperture < format.maxLensAperture
+            let iris = aperture ?? (automaticIris ? AVCaptureDevice.autoLensAperture : AVCaptureDevice.currentLensAperture)
+            if (fixedTime == nil || fixedISO == nil || automaticIris),
+               format.supportsExposureModeCustom(lensAperture: iris, duration: time, iso: gain) {
                 priority = true
                 duration = time
                 iso = gain
+                if automaticIris { aperture = iris }
                 if device.exposureTargetBias != ev { device.setExposureTargetBias(ev) }
             }
+        }
+        if !priority, fixedTime != nil, fixedISO != nil {
+            iso = min(max(iso * powf(2, ev), format.minISO), format.maxISO)
         }
         let useMeter = !priority && (fixedTime == nil || fixedISO == nil)
         if useMeter {
@@ -1087,7 +1153,7 @@ final class CameraSession: NSObject, @unchecked Sendable {
         if !priority {
             guard iso.isFinite, duration.isNumeric else { return false }
             if #available(iOS 27, *),
-               !format.supportsExposureModeCustom(lensAperture: AVCaptureDevice.currentLensAperture,
+               !format.supportsExposureModeCustom(lensAperture: aperture ?? AVCaptureDevice.currentLensAperture,
                                                   duration: duration, iso: iso) { return false }
         }
         if priority || fixedTime == nil {
@@ -1097,13 +1163,20 @@ final class CameraSession: NSObject, @unchecked Sendable {
         }
         exposurePending = true
         PerformanceTrace.event("ExposureRequested", id: trace)
-        guard device.hc_setExposure(duration: duration, iso: iso, completionHandler: complete) else {
+        let accepted: Bool
+        if #available(iOS 27, *), let aperture {
+            accepted = device.hc_setExposure(lensAperture: aperture, duration: duration, iso: iso, completionHandler: complete)
+        } else {
+            accepted = device.hc_setExposure(duration: duration, iso: iso, completionHandler: complete)
+        }
+        guard accepted else {
             exposurePending = false
             return false
         }
         if useMeter { followPriorityMeter(device) }
         watchControl(.custom(seconds: priority && fixedTime == nil ? nil : duration.seconds,
-                             iso: priority && fixedISO == nil ? nil : iso), ticket: ticket, device: device)
+                             iso: priority && fixedISO == nil ? nil : iso,
+                             aperture: requested.aperture), ticket: ticket, device: device)
         return true
     }
 
@@ -1159,15 +1232,20 @@ final class CameraSession: NSObject, @unchecked Sendable {
     }
 
     private func showFocus(_ point: CGPoint?) {
+        tapFocusObservation = nil
         focusIndicatorID &+= 1
         let id = focusIndicatorID
         DispatchQueue.main.async {
+            self.settledFocusPoint = nil
             self.focusIndicator = point
         }
         guard point != nil else { return }
         queue.asyncAfter(deadline: .now() + 0.9) { [weak self] in
             guard let self, self.focusIndicatorID == id else { return }
+            self.tapFocusObservation = nil
+            self.focusIndicatorID &+= 1
             DispatchQueue.main.async {
+                self.settledFocusPoint = nil
                 self.focusIndicator = nil
             }
         }
@@ -1222,13 +1300,37 @@ final class CameraSession: NSObject, @unchecked Sendable {
             factors.append(factor)
         }
         factors.sort()
+        let lenses = device.constituentDevices
+        let main = lenses.first { $0.deviceType == .builtInWideAngleCamera } ?? device
+        let mainMM = focalLength(main) ?? 24
+        let ultraMM = lenses.first { $0.deviceType == .builtInUltraWideCamera }.flatMap(focalLength)
+        let teleMM = lenses.first { $0.deviceType == .builtInTelephotoCamera }.flatMap(focalLength)
+        let teleFactor = switchOvers.last { $0 > wide + 0.05 }
         var seen = Set<CGFloat>()
         return factors.compactMap { factor in
             let rounded = (factor * 100).rounded() / 100
             guard seen.insert(rounded).inserted else { return nil }
             let display = factor / max(wide, 0.01)
-            return LensStop(factor: factor, zoomLabel: zoomLabel(display), mmLabel: mmLabel(display))
+            var mm = mainMM * display
+            if factor < wide, let ultraMM { mm = ultraMM * factor / max(minZ, 0.01) }
+            if let teleFactor, let teleMM, factor >= teleFactor { mm = teleMM * factor / teleFactor }
+            return LensStop(factor: factor, zoomLabel: zoomLabel(display), mmLabel: mmLabel(mm))
         }
+    }
+
+    private static func focalLength(_ lens: AVCaptureDevice) -> CGFloat? {
+        if #available(iOS 26, *) {
+            let mm = CGFloat(lens.nominalFocalLengthIn35mmFilm)
+            if mm.isFinite, mm > 0 { return mm }
+        }
+        // Older systems expose the horizontal field of view. Match the
+        // diagonal of a 36 × 24 mm frame using the active sensor aspect ratio.
+        let format = lens.activeFormat
+        let dimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+        let width = CGFloat(dimensions.width), height = CGFloat(dimensions.height)
+        let angle = CGFloat(format.videoFieldOfView)
+        guard width > 0, height > 0, angle > 1, angle < 179 else { return nil }
+        return hypot(36.0, 24.0) * width / (2 * hypot(width, height) * tan(angle * .pi / 360))
     }
 
     private static func zoomLabel(_ display: CGFloat) -> String {
@@ -1238,8 +1340,8 @@ final class CameraSession: NSObject, @unchecked Sendable {
         return String(format: "%.1f×", display)
     }
 
-    private static func mmLabel(_ display: CGFloat) -> String {
-        "\(Int((24 * display).rounded()))mm"
+    private static func mmLabel(_ millimeters: CGFloat) -> String {
+        "\(Int(millimeters.rounded()))mm"
     }
 
     static func focusDistance(slider: Float, minFocus: Double = 0.2) -> Double {
@@ -1349,19 +1451,35 @@ final class CameraSession: NSObject, @unchecked Sendable {
         }
     }
 
+    private var appleRawType: OSType? {
+        guard proRAWEnabled, photoOutput.isAppleProRAWSupported, photoOutput.isAppleProRAWEnabled else { return nil }
+        return photoOutput.availableRawPhotoPixelFormatTypes.first { AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) }
+    }
+
+    private func publishRAWStatus() {
+        dispatchPrecondition(condition: .onQueue(queue))
+        // Keep the switch available when a different lens temporarily loses RAW.
+        let supported = publishedRAW?.supported == true || photoOutput.isAppleProRAWSupported
+        let active = appleRawType != nil
+        if let old = publishedRAW, old.supported == supported, old.active == active { return }
+        publishedRAW = (supported, active)
+        DispatchQueue.main.async {
+            self.proRAWSupported = supported
+            self.proRAWActive = active
+        }
+    }
+
     private func makeSettings() -> AVCapturePhotoSettings {
         let settings: AVCapturePhotoSettings
-        let rawType = photoOutput.availableRawPhotoPixelFormatTypes.first(where: {
-            AVCapturePhotoOutput.isAppleProRAWPixelFormat($0)
-        })
-        if photoOutput.isAppleProRAWEnabled, let rawType {
+        let rawType = appleRawType
+        if let rawType {
             settings = AVCapturePhotoSettings(rawPixelFormatType: rawType)
         } else if photoOutput.availablePhotoCodecTypes.contains(.hevc) {
             settings = AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
         } else {
             settings = AVCapturePhotoSettings()
         }
-        settings.photoQualityPrioritization = photoOutput.isAppleProRAWEnabled ? .balanced : .speed
+        settings.photoQualityPrioritization = rawType != nil ? .balanced : .speed
         if photoOutput.supportedFlashModes.contains(flashOn ? .on : .off) {
             settings.flashMode = flashOn ? .on : .off
         }
@@ -1384,79 +1502,65 @@ final class CameraSession: NSObject, @unchecked Sendable {
         }
     }
 
+    #if targetEnvironment(simulator)
+    // The development camera sees the same local still as its viewfinder.
+    // Keep the real capture, encryption and development path after submission.
     static func mockJPEG() -> Data? {
-        let size = CGSize(width: 1512, height: 2016)
+        guard let url = Bundle.main.url(forResource: "01", withExtension: "jpg",
+                                         subdirectory: "samples/kodak_portra_400") else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
+    private static func cropSample(_ data: Data?, zoom: CGFloat) -> Data? {
+        guard let data, zoom > 1, let image = UIImage(data: data) else { return data }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
-        let renderer = UIGraphicsImageRenderer(size: size, format: format)
-        let hue = CGFloat((Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 12)) / 12)
-        let image = renderer.image { ctx in
-            let colors = [
-                UIColor(hue: hue, saturation: 0.28, brightness: 0.78, alpha: 1).cgColor,
-                UIColor(hue: hue + 0.12, saturation: 0.35, brightness: 0.42, alpha: 1).cgColor
-            ]
-            if let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1]) {
-                ctx.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: size.height), options: [])
-            }
-            UIColor(white: 1, alpha: 0.18).setFill()
-            UIBezierPath(ovalIn: CGRect(x: size.width * 0.18, y: size.height * 0.22, width: size.width * 0.45, height: size.width * 0.45)).fill()
-        }
-        return image.jpegData(compressionQuality: 0.86)
-    }
-
-    func setAperture(_ value: Float) {
-        #if DEBUG
-        guard value.isFinite, value > 0.4, value < 32 else { return }
-        queue.async { [weak self] in
-            guard let self, let device = self.device else { return }
-            guard Self.applyAperture(device, value) else { return }
-            DispatchQueue.main.async { self.currentAperture = value }
-        }
-        #endif
-    }
-
-    private func probeAperture(_ device: AVCaptureDevice) {
-        #if DEBUG
-        var found: [Float] = []
-        let keys = ["supportedApertures", "availableApertureValues", "supportedApertureValues"]
-        for key in keys {
-            guard let any = Self.safeValue(device, key) else { continue }
-            if let nums = any as? [NSNumber] {
-                found = nums.map { $0.floatValue }
-                break
-            }
-            if let vals = any as? [Float] {
-                found = vals
-                break
-            }
-        }
-        found = found.filter { $0 > 0.4 && $0 < 32 }.sorted()
-        #else
-        let found: [Float] = []
-        #endif
-        let current = device.lensAperture
-        DispatchQueue.main.async {
-            self.apertureStops = found
-            self.currentAperture = current > 0 ? current : found.first
+        let renderer = UIGraphicsImageRenderer(size: image.size, format: format)
+        return renderer.jpegData(withCompressionQuality: 0.96) { _ in
+            let w = image.size.width
+            let h = image.size.height
+            image.draw(in: CGRect(x: w * (1 - zoom) / 2, y: h * (1 - zoom) / 2,
+                                  width: w * zoom, height: h * zoom))
         }
     }
 
-    #if DEBUG
-    private static func applyAperture(_ device: AVCaptureDevice, _ value: Float) -> Bool {
-        do {
-            try device.lockForConfiguration()
-            defer { device.unlockForConfiguration() }
-            return HCSetApertureSafely(device, value)
-        } catch {
-            return false
-        }
-    }
-
-    private static func safeValue(_ object: NSObject, _ key: String) -> Any? {
-        HCValueForKeySafely(object, key)
+    // The simulator has no optics. Exercise only the UI and lens transitions.
+    private static func simulatedApertures(at zoom: CGFloat) -> [Float] {
+        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? ""
+        return ["iPhone19,2", "iPhone19,3"].contains(model) && (1..<3).contains(zoom) ? [1.48, 1.8, 2.8, 4] : []
     }
     #endif
+
+    private func supportedApertures() -> [Float] {
+        guard #available(iOS 27, *), let wide = physicalForZoom(), wide.deviceType == .builtInWideAngleCamera,
+              wide.isExposureModeSupported(.custom) else { return [] }
+        if !usingPhysical, let primary = virtualDevice?.activePrimaryConstituent,
+           primary.deviceType != .builtInWideAngleCamera, appliedZoom == zoomFactor { return [] }
+        let format = wide.activeFormat
+        let time = requested.shutter == nil ? AVCaptureDevice.autoExposureDuration : AVCaptureDevice.currentExposureDuration
+        let iso = requested.iso == nil ? AVCaptureDevice.autoISO : AVCaptureDevice.currentISO
+        let stops = format.recommendedLensApertureStops.filter {
+            $0.isFinite && $0 > 0 && format.supportsExposureModeCustom(lensAperture: $0, duration: time, iso: iso)
+        }
+        return stops.count > 1 ? stops : []
+    }
+
+    private func refreshApertures() {
+        dispatchPrecondition(condition: .onQueue(queue))
+        // Initial macro preferences can arrive before camera discovery. An
+        // unknown capability must not erase a restored manual aperture.
+        guard cameraAvailable, wideDevice != nil else { return }
+        let stops = supportedApertures()
+        if let value = requested.aperture, !stops.contains(value) { requested.aperture = nil }
+        guard publishedApertures != stops else { return }
+        publishedApertures = stops
+        let current = wideDevice?.lensAperture
+        DispatchQueue.main.async {
+            self.availableApertures = stops
+            self.currentAperture = current
+        }
+    }
 }
 
 extension CameraSession: AVCapturePhotoOutputReadinessCoordinatorDelegate {
@@ -1467,7 +1571,12 @@ extension CameraSession: AVCapturePhotoOutputReadinessCoordinatorDelegate {
             outputReady = ready
             if ready { PerformanceTrace.event("CameraOutputReady", id: PerformanceTrace.makeID()) }
         }
-        if ready { queue.async { [weak self] in self?.submitIfReady() } }
+        if ready {
+            queue.async { [weak self] in
+                self?.publishRAWStatus()
+                self?.submitIfReady()
+            }
+        }
     }
 }
 
@@ -1510,10 +1619,12 @@ extension CameraSession: AVCapturePhotoCaptureDelegate {
         let exif = photo.metadata[kCGImagePropertyExifDictionary as String] as? [String: Any]
         let iso = (exif?[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber])?.first?.floatValue
         let shutter = (exif?[kCGImagePropertyExifExposureTime as String] as? NSNumber)?.doubleValue
+        let isRaw = photo.isRawPhoto
         let data = error == nil ? photo.fileDataRepresentation() : nil
         queue.async {
             guard self.activeCaptureID == id else { return }
             self.lock.withLock {
+                self.meterSnapshot.isRaw = isRaw
                 if let iso, iso.isFinite, iso > 0 { self.meterSnapshot.iso = iso }
                 if let shutter, shutter.isFinite, shutter > 0 { self.meterSnapshot.shutter = shutter }
             }

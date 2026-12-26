@@ -19,7 +19,11 @@ struct IndexReview {
 
     static func main() throws {
         let fm = FileManager.default
-        let cached = CommandLine.arguments.contains("--cached")
+        // Simulate the first changed snapshot after restore() or trim().
+        // Only the encoder is cold. OS file caches and the process stay warm.
+        let prewarm = CommandLine.arguments.contains("--prewarm")
+        let coldEncoder = prewarm || CommandLine.arguments.contains("--cold-encoder")
+        let cached = coldEncoder || CommandLine.arguments.contains("--cached")
         var index = LibraryIndexEncoder()
         let folder = fm.temporaryDirectory.appendingPathComponent("halfcam-index-\(UUID())", isDirectory: true)
         try fm.createDirectory(at: folder, withIntermediateDirectories: false)
@@ -27,8 +31,22 @@ struct IndexReview {
         let primary = folder.appendingPathComponent("store.json")
         let backup = folder.appendingPathComponent("store.backup.json")
         let date = Date(timeIntervalSince1970: 1_790_000_000)
-        print("macOS synthetic libraries, warm cache, \(iterations) iterations, cached: \(cached); excludes photos and camera hardware")
-        for count in [1, 24, 100, 240] {
+        print("macOS synthetic libraries, warm cache, \(iterations) iterations, cached: \(cached), reset encoder: \(coldEncoder); excludes photos and camera hardware")
+        let loadRoll = CommandLine.arguments.contains("--load-roll")
+        // Time available before submitting the new roll. Zero models immediate
+        // insertion, 465 ms the normal animation, 150 ms the historical control.
+        let windowMS: Int
+        if let option = CommandLine.arguments.firstIndex(of: "--window-ms") {
+            guard option + 1 < CommandLine.arguments.count,
+                  let value = Int(CommandLine.arguments[option + 1]), value >= 0 else {
+                fatalError("--window-ms requires a nonnegative integer")
+            }
+            windowMS = value
+        } else {
+            windowMS = 150
+        }
+        if loadRoll { print("prewarm window: \(windowMS) ms") }
+        for count in (loadRoll ? [100, 240] : [1, 24, 100, 240]) {
             var rolls: [Roll] = (0..<count).map { r in
                 let frames: [Frame] = (1...72).map { i in
                     Frame(id: UUID(), index: i, shotAt: date,
@@ -59,9 +77,39 @@ struct IndexReview {
                 enc.outputFormatting = [.sortedKeys]
                 return try enc.encode(store)
             }
+            if loadRoll {
+                let expected = try encode()
+                let loaded = store
+                store.rolls.removeLast()
+                store.currentRollId = nil
+                let original = try encode()
+                var cold = [Double](), prepared = [Double]()
+                for i in -3..<iterations {
+                    for warm in (i.isMultiple(of: 2) ? [false, true] : [true, false]) {
+                        try original.write(to: primary, options: .atomic)
+                        let writer = LibraryIndexWriter()
+                        writer.restore(store, primary: original)
+                        if warm { writer.prewarmForLoad() }
+                        if windowMS > 0 { Thread.sleep(forTimeInterval: Double(windowMS) / 1000) }
+                        let start = now()
+                        let receipt = writer.submit(loaded, url: primary, backup: backup)
+                        if let error = receipt.wait() { throw error }
+                        let elapsed = Double(now() - start) / 1e6
+                        let saved = try Data(contentsOf: primary)
+                        let prior = try Data(contentsOf: backup)
+                        precondition(saved == expected && prior == original)
+                        if i >= 0 {
+                            if warm { prepared.append(elapsed) } else { cold.append(elapsed) }
+                        }
+                    }
+                }
+                print("load roll after \(count) rolls, submit to receipt ms p50/p95 cold \(stats(cold)), prepared \(stats(prepared))")
+                continue
+            }
             var previous = try encode()
             try previous.write(to: primary, options: .atomic)
             var load = [Double](), encodeMs = [Double](), write = [Double](), persist = [Double]()
+            var preparation = [Double]()
             for i in -3..<iterations {
                 try autoreleasepool {
                     let t0 = now()
@@ -72,7 +120,16 @@ struct IndexReview {
                     let t1 = now()
                     // Simulate a wind: one boolean changes, the entire index is persisted.
                     store.rolls[count].armed.toggle()
+                    if coldEncoder { index = LibraryIndexEncoder() }
+                    let start = now()
+                    if prewarm {
+                        // Only history is present before the new roll is loaded.
+                        for offset in stride(from: 0, to: count, by: 4) {
+                            try index.prewarm(store.rolls[offset..<min(offset + 4, count)])
+                        }
+                    }
                     let t2 = now()
+                    if prewarm && i >= 0 { preparation.append(Double(t2 - start) / 1e6) }
                     let data = try cached ? index.encode(store) : encode()
                     precondition(data != previous)
                     let t3 = now()
@@ -92,6 +149,7 @@ struct IndexReview {
                     }
                 }
             }
+            if prewarm { print("prewarm ms p50/p95 \(stats(preparation))") }
             print("rolls \(count)+1, bytes \(previous.count), ms p50/p95 load \(stats(load)), encode \(stats(encodeMs)), write \(stats(write)), persist \(stats(persist))")
         }
     }

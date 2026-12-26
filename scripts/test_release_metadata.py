@@ -11,6 +11,13 @@ import check_release
 
 
 class ReleaseMetadataChecks(unittest.TestCase):
+    def test_public_privacy_rejects_missing_or_stale_disclosures(self):
+        policy = (check_release.ROOT / "docs/privacy.html").read_text()
+        self.assertFalse(check_release.check_public_privacy(policy))
+        for term in ("第三方服务器", "third-party servers", "https://amplitude.com/privacy"):
+            self.assertIn("bilingual analytics", check_release.check_public_privacy(policy.replace(term, ""))[0])
+        self.assertTrue(check_release.check_public_privacy(policy + "stale"))
+
     def test_source_metadata_and_privacy_pass(self):
         root = check_release.ROOT
         (_, build), errors = check_release.versions((root / "HalfCam.xcodeproj/project.pbxproj").read_text())
@@ -24,6 +31,22 @@ class ReleaseMetadataChecks(unittest.TestCase):
         project = "CURRENT_PROJECT_VERSION = 13;\n" * 3 + "CURRENT_PROJECT_VERSION = 12;\n"
         project += "MARKETING_VERSION = 1.0;\n" * 4
         self.assertEqual(len(check_release.versions(project)[1]), 1)
+
+    def test_mark_ii_artwork_covers_the_native_film_catalog(self):
+        root = check_release.ROOT
+        textures = root / "HalfCam/Resources/MarkII"
+        prints = root / "docs/film-guide/prints"
+        facts, errors = check_release.check_mark_ii(textures, prints)
+        self.assertEqual(errors, [])
+        self.assertEqual(facts, {"cassettes": 25, "proofs": 66})
+        with tempfile.TemporaryDirectory() as folder:
+            missing = Path(folder)
+            (missing / "unused.webp").write_bytes(b"unexpected")
+            _, errors = check_release.check_mark_ii(missing, missing)
+            for resource in ["brush.png", "grain.png", "kodak_portra_400.webp",
+                             "kodak_portra_400--kodak_portra_endura.webp", "fujifilm_velvia_100--scan.webp",
+                             "unused.webp"]:
+                self.assertTrue(any(error.endswith(resource) for error in errors), resource)
 
     def test_missing_build_configuration_is_rejected(self):
         self.assertEqual(len(check_release.versions("")[1]), 2)

@@ -1,13 +1,39 @@
 import Foundation
 import UserNotifications
 
+// A permission prompt can outlive a rush ticket, pickup or replacement roll.
+struct DevelopNotificationQueue {
+    private var requests: [UUID: UUID] = [:]
+
+    mutating func begin(_ roll: UUID) -> UUID {
+        let token = UUID()
+        requests[roll] = token
+        return token
+    }
+
+    mutating func finish(_ roll: UUID, token: UUID) -> Bool {
+        guard requests[roll] == token else { return false }
+        cancel(roll)
+        return true
+    }
+
+    mutating func cancel(_ roll: UUID) {
+        requests.removeValue(forKey: roll)
+    }
+}
+
+@MainActor
 enum DevelopNotify {
+    private static var queue = DevelopNotificationQueue()
+
     static func schedule(rollId: UUID, filmName: String, at date: Date) {
         let center = UNUserNotificationCenter.current()
-        let title = L("胶卷好了")
-        let body = L("你的 \(filmName) 好了")
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
-            guard ok else { return }
+        let token = queue.begin(rollId)
+        Task { @MainActor in
+            let allowed = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+            guard queue.finish(rollId, token: token), allowed == true else { return }
+            let title = L("胶卷好了")
+            let body = L("你的 \(filmName) 好了")
             let content = UNMutableNotificationContent()
             content.title = title
             content.body = body
@@ -20,19 +46,19 @@ enum DevelopNotify {
                 content: content,
                 trigger: trigger
             )
-            center.removePendingNotificationRequests(withIdentifiers: [request.identifier])
-            center.add(request)
+            // A matching identifier replaces the pending request atomically.
+            try? await center.add(request)
         }
     }
 
     static func cancel(rollId: UUID) {
+        queue.cancel(rollId)
         let id = "develop.\(rollId.uuidString)"
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [id])
         center.removeDeliveredNotifications(withIdentifiers: [id])
     }
 
-    @MainActor
     static func relocalizePending(rolls: () -> [Roll]) async {
         let center = UNUserNotificationCenter.current()
         let requests = await center.pendingNotificationRequests()
@@ -62,6 +88,7 @@ enum DevelopNotify {
 }
 
 func waitClock(_ remaining: TimeInterval) -> String {
-    let total = max(0, Int(ceil(remaining)))
+    guard remaining.isFinite, remaining <= Double(Int32.max) else { return "--:--" }
+    let total = Int(ceil(max(0, remaining)))
     return String(format: "%02d:%02d", total / 60, total % 60)
 }

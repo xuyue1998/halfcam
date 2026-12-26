@@ -7,7 +7,7 @@ enum HalfColor {
     static let trayDeep = Color(red: 0.07, green: 0.06, blue: 0.05)
     static let safelight = Color(red: 0.28, green: 0.04, blue: 0.04)
     static let enamel = Color(red: 0.72, green: 0.12, blue: 0.14)
-    static let segment = Color(red: 1, green: 0.22, blue: 0.16)
+    static let segment = Color(hex: 0xff501b)
     static let brass = Color(red: 0.68, green: 0.54, blue: 0.40)
     static let brassMid = Color(red: 0.48, green: 0.36, blue: 0.26)
     static let brassDeep = Color(red: 0.28, green: 0.20, blue: 0.14)

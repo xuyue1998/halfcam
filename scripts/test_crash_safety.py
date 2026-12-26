@@ -20,14 +20,23 @@ TEMP_ROOT = Path(os.environ.get("TMPDIR", tempfile.gettempdir())) / "opencode"
 class CrashSafetyChecks(unittest.TestCase):
     def test_export_renderers_use_pixel_dimensions(self):
         source = (ROOT / "HalfCam" / "Album" / "PhotoExport.swift").read_text()
-        renderer = method(source, "exportRenderer")
-        self.assertIn("format.scale = 1", renderer)
-        self.assertIn("format.opaque = true", renderer)
-        self.assertIn("format.preferredRange = .standard", renderer)
-        self.assertIn("exportRenderer(size: canvas)", method(source, "stitch"))
+        # Both clean and bordered pairs use a single budgeted, pixel-based
+        # bitmap. No scale or range may be inferred from the preview screen.
+        compose = method(source, "compose")
+        self.assertIn("bordered: filmBorder", compose)
+        self.assertIn("marks: filmBorder ? marks : nil", compose)
+        self.assertNotIn("UIGraphicsImageRenderer", source)
+        self.assertIn("film.pixelSize(for: sizes, maxPixels: maxPixels)", method(source, "stripLayout"))
         strip = method(source, "makeStripJPEG")
-        self.assertIn("width: width, height: height, bitsPerComponent: 8", strip)
-        self.assertIn("UIImage(cgImage: image).draw(in: rect)", strip)
+        bitmap = method(source, "bitmap")
+        self.assertIn("bitmap(layout.canvas)", strip)
+        self.assertIn("drawSource(source", strip)
+        self.assertIn("let width = Int(canvas.width)", bitmap)
+        self.assertIn("let height = Int(canvas.height)", bitmap)
+        self.assertIn("CGImageAlphaInfo.noneSkipLast", bitmap)
+        self.assertIn("width: width, height: height, bitsPerComponent: 8", bitmap)
+        self.assertIn("UIImage(cgImage: image).draw(in: rect)", method(source, "drawSource"))
+        self.assertIn("marks?.draw(in: context", strip)
         self.assertIn("autoreleasepool {", method(source, "compose"))
 
     @unittest.skipUnless(sys.platform == "darwin" and shutil.which("clang"), "macOS clang required")

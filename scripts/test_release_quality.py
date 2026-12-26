@@ -34,22 +34,34 @@ def block(text, marker):
 
 
 class ReleaseQualityChecks(unittest.TestCase):
-    def test_album_delete_cancel_releases_card_tap(self):
-        card = block(source("Album/AlbumView.swift"), "private struct AlbumRollCard")
-        reset = block(card, ".onChange(of: pendingDelete?.id)")
-        self.assertIn("suppressTap = false", reset)
-        self.assertIn("offset = 0", reset)
-        self.assertIn(".allowsHitTesting(offset < -8)", card)
+    def test_album_delete_is_explicit_and_confirmed(self):
+        album = source("Album/AlbumView.swift")
+        entry = method(album, "entry")
+        self.assertNotIn("DragGesture", entry)
+        self.assertNotIn("onLongPressGesture", entry)
+        actions = block(album, "private struct RollActions")
+        self.assertIn('Image(systemName: "trash")', actions)
+        self.assertIn('accessibilityIdentifier("album.deleteRoll")', actions)
+        self.assertIn(".disabled(model.exportBusy)", actions)
+        self.assertIn("roll.id != model.guideRollID", actions)
+        self.assertNotIn("deleteAlbumRoll", actions)
+        confirm = block(album, "if let roll = pendingDelete")
+        self.assertIn("model.deleteAlbumRoll(roll.id)", confirm)
+        self.assertIn("cancel: { pendingDelete = nil }", confirm)
 
     def test_moving_tray_drags_use_stable_coordinates(self):
-        for path, view, marker in (
-            ("Album/AlbumView.swift", "struct AlbumView:", "private var hatchDrag:"),
-            ("Album/DarkboxView.swift", "struct DarkboxView:", "private var hatchDrag:"),
-            ("Album/AlbumView.swift", "struct SettingsPanel:", "private var drag:"),
+        pull = block(source("RootView.swift"), "static func pull(")
+        self.assertIn("DragGesture(minimumDistance: 12, coordinateSpace: .global)", pull)
+        self.assertIn("close(value.velocity.height)", pull)
+        for path, view, marker, offset in (
+            ("Album/AlbumView.swift", "struct AlbumView:", "private var hatchDrag:", "hatchY"),
+            ("Album/DarkboxView.swift", "struct DarkboxView:", "private var hatchDrag:", "hatchY"),
+            ("Album/AlbumView.swift", "struct SettingsPanel:", "private var drag:", "dragY"),
         ):
             with self.subTest(view=view):
-                self.assertIn("DragGesture(minimumDistance: 12, coordinateSpace: .global)",
-                              block(block(source(path), view), marker))
+                body = block(source(path), view)
+                self.assertIn(f"HalfMotion.pull(${offset})", block(body, marker))
+                self.assertIn("resetTransaction: Transaction(animation: HalfMotion.restore)", body)
 
     @unittest.skipUnless(shutil.which("xcrun"), "Apple tools required")
     def test_ios_metal_device_enumeration_is_optional(self):
@@ -120,7 +132,7 @@ class ReleaseQualityChecks(unittest.TestCase):
         view = source("Camera/CameraView.swift")
         self.assertIn("onPress: pressShutter", block(view, "private var shutterButton:"))
         press = method(view, "pressShutter")
-        self.assertLess(press.index("model.camera.capture("), press.index('play("shutter")'))
+        self.assertLess(press.index("model.camera.capture("), press.index('play("shutter", rate:'))
         self.assertIn("onExposureEnded: {", press)
         self.assertNotIn("milliseconds(80)", press)
         capture = method(source("Camera/CameraSession.swift"), "capture")
@@ -150,16 +162,21 @@ class ReleaseQualityChecks(unittest.TestCase):
         self.assertIn("urls.count == ready.count", body)
         self.assertIn("if failed { return .failed }", body)
         compose = method(source("Album/PhotoExport.swift"), "compose")
-        self.assertIn("images.count == urls.count", compose)
         self.assertIn("sources.count == urls.count", compose)
+        self.assertIn("marks.indices.count == urls.count", compose)
+        render = method(source("Album/PhotoExport.swift"), "makeStripJPEG")
+        self.assertIn("CGImageSourceGetStatusAtIndex(source.image, 0) == .statusComplete", method(source("Album/PhotoExport.swift"), "drawSource"))
+        self.assertIn("guard drawn else { return false }", render)
         self.assertIn("!hasJPEGEndMarker(url)", method(source("Album/PhotoExport.swift"), "readSource"))
 
     def test_limited_library_and_new_exports_are_not_treated_as_deleted(self):
         body = method(source("AppModel.swift"), "reconcileExportedPrints")
         self.assertNotIn("requestAuthorization", body)
         self.assertEqual(body.count("authorizationStatus(for: .readWrite) == .authorized"), 2)
-        self.assertIn("ids.subtracting(PhotoExport.liveAssetIds(Array(ids)))", body)
-        self.assertEqual(body.count("filter { !missing.contains($0) }"), 2)
+        self.assertIn("ExportAudit.scan(rolls, fetch: PhotoExport.liveAssetIds)", body)
+        audit = block(source("Album/PhotoExport.swift"), "struct ExportAudit:")
+        self.assertIn("ids.subtract(fetch(ids))", audit)
+        self.assertEqual(audit.count("filter { !missing.contains($0) }"), 2)
 
     def test_crypto_never_replaces_an_inaccessible_key(self):
         text = source("Film/FrameCrypto.swift")
@@ -184,7 +201,11 @@ class ReleaseQualityChecks(unittest.TestCase):
         self.assertIn("guard !purchasing", method(text, "buy"))
         self.assertIn("guard !purchasing", method(text, "restore"))
         self.assertIn("guard !refreshing", method(text, "refresh"))
-        self.assertIn("pendingSkipGrant != 0", text)
+        for name in ("buy", "listen", "reconcileSkipTransactions"):
+            delivery = method(text, name)
+            self.assertLess(delivery.index("guard let granted = applySkip"), delivery.index("await tx.finish()"))
+        self.assertIn("deferredSkipIDs.insert(tx.id)", method(text, "applySkip"))
+        self.assertIn("!deferredSkipIDs.contains(tx.id)", method(text, "reconcileSkipTransactions"))
         self.assertNotIn("trim(&skipRevokedIds)", text)
         reconcile = method(text, "reconcileSkipTransactions")
         self.assertLess(reconcile.index("Transaction.unfinished"), reconcile.index("Transaction.all"))
@@ -247,6 +268,11 @@ class NativeReleaseRegressions(unittest.TestCase):
             var opens = 0
             func openLibrary() { opens += 1 }
             func wakeDevelop() {}
+            final class Writer {
+                var cancellations = 0
+                func cancelPrewarm() { cancellations += 1 }
+            }
+            let indexWriter = Writer()
             func setDevelopActive(_ active: Bool, unlocked: Bool) { CHANGE }
             func yieldDevelop(_ id: UUID, ticket: UInt64) -> Bool { YIELD }
             func enqueueDevelop(_ id: UUID) { ENQUEUE }
@@ -263,6 +289,7 @@ class NativeReleaseRegressions(unittest.TestCase):
         let old = generation
         model.setDevelopActive(false, unlocked: false)
         assert(model.developRuns[a]?.phase == .locked)
+        assert(model.indexWriter.cancellations == 2)
         model.setDevelopActive(true, unlocked: true)
         model.setDevelopActive(true, unlocked: true)
         assert(model.yieldDevelop(a, ticket: old))
@@ -319,7 +346,8 @@ class NativeReleaseRegressions(unittest.TestCase):
             ("bottomBar", "guideAllowsTouch(.wind)"),
         ):
             with self.subTest(view=view, gate=gate):
-                self.assertIn(gate, block(text, f"private var {view}:"))
+                marker = "private func bottomBar(" if view == "bottomBar" else f"private var {view}:"
+                self.assertIn(gate, block(text, marker))
         spotlight = block(text, "struct TutorialSpotlight:")
         self.assertTrue(block(spotlight, "var body:").rstrip().endswith(".allowsHitTesting(false)"))
         self.assertNotIn(".highPriorityGesture", spotlight)
@@ -482,6 +510,71 @@ class NativeReleaseRegressions(unittest.TestCase):
         print("cancel passed")
         """.replace("BODY", body)
         self.assertIn("cancel passed", self.swift(code))
+
+    def test_mx_blends_linear_light_and_center_crops_second_exposure(self):
+        body = method(source("Film/Ingest.swift"), "linearRGB")
+        graph = body[body.index("let gate ="):body.index("return try raster(composite")]
+        code = """
+        import CoreImage
+        let space = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
+        let ctx = CIContext(options: [.workingColorSpace: space])
+        let first = CIImage(color: .black).cropped(to: CGRect(x: 0, y: 0, width: 60, height: 80))
+        let white = CIImage(color: .white).cropped(to: CGRect(x: 60, y: 0, width: 20, height: 40))
+        let other = white.composited(over: CIImage(color: .black))
+            .cropped(to: CGRect(x: 0, y: 0, width: 120, height: 40))
+        GRAPH
+        precondition(composite.extent == first.extent)
+        func sample(_ x: Int) -> Float {
+            var pixel = [Float](repeating: 0, count: 4)
+            ctx.render(composite, toBitmap: &pixel, rowBytes: 16,
+                       bounds: CGRect(x: x, y: 30, width: 1, height: 1), format: .RGBAf, colorSpace: space)
+            precondition(abs(pixel[3] - 1) < 0.002)
+            return pixel[0]
+        }
+        precondition(abs(sample(10)) < 0.002)
+        // Aspect fill extends the white patch to the right edge. Stretching would not.
+        for x in [35, 55] { precondition(abs(sample(x) - 0.5) < 0.002) }
+        print("MX passed")
+        """.replace("GRAPH", graph)
+        self.assertIn("MX passed", self.swift(code))
+
+    def test_mx_opposite_aspects_and_inverted_quadrants(self):
+        body = method(source("Film/Ingest.swift"), "linearRGB")
+        graph = body[body.index("let gate ="):body.index("return try raster(composite")]
+        code = """
+        import CoreImage
+        let space = CGColorSpace(name: CGColorSpace.extendedLinearDisplayP3)!
+        let ctx = CIContext(options: [.workingColorSpace: space])
+        func fill(_ rect: CGRect, _ white: Bool) -> CIImage {
+            CIImage(color: white ? .white : .black).cropped(to: rect)
+        }
+        for wide in [true, false] {
+            let target = CGRect(x: 12, y: 6, width: wide ? 80 : 60, height: wide ? 60 : 80)
+            let source = CGRect(x: -10, y: 8, width: wide ? 40 : 120, height: wide ? 120 : 40)
+            // The first 10 source pixels after the center map to 20 output pixels.
+            let patch = CGRect(x: source.midX, y: source.midY, width: 10, height: 10)
+            for invert in [true, false] {
+                let first = fill(target, invert)
+                let other = fill(patch, !invert).composited(over: fill(source, invert))
+                GRAPH
+                precondition(composite.extent == target)
+                for dx in [-22, -5, 5, 15, 24] {
+                    for dy in [-22, -5, 5, 15, 24] {
+                        let inside = (0..<20).contains(dx) && (0..<20).contains(dy)
+                        let gray: Float = inside ? 0.5 : (invert ? 1 : 0)
+                        var pixel = [Float](repeating: 0, count: 4)
+                        let box = CGRect(x: target.midX + CGFloat(dx), y: target.midY + CGFloat(dy),
+                                         width: 1, height: 1)
+                        ctx.render(composite, toBitmap: &pixel, rowBytes: 16, bounds: box,
+                                   format: .RGBAf, colorSpace: space)
+                        precondition(zip(pixel, [gray, gray, gray, 1]).allSatisfy { abs($0 - $1) < 0.002 })
+                    }
+                }
+            }
+        }
+        print("100 samples passed")
+        """.replace("GRAPH", graph)
+        self.assertIn("100 samples passed", self.swift(code))
 
     def test_raster_dimensions_reject_invalid_values_without_allocation(self):
         body = method(source("Film/Ingest.swift"), "rasterSize")

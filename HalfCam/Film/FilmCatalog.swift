@@ -242,7 +242,7 @@ struct FilmRecipe: Identifiable, Hashable {
 
     func printName(_ paper: String) -> String {
         if papers.isEmpty { return L("反转片直扫") }
-        let label = papers == PaperCatalog.cine ? L("电影印片") : L("相纸")
+        let label = papers == PaperCatalog.cine ? L("电影印片") : L("显影相纸")
         return label + " · " + PaperCatalog.name(paper)
     }
 
@@ -253,6 +253,15 @@ struct FilmRecipe: Identifiable, Hashable {
 
 enum FilmProcess {
     case c41, e6, cine, bw
+
+    var label: String {
+        switch self {
+        case .c41: "C-41"
+        case .e6: "E-6"
+        case .cine: "ECN-2"
+        case .bw: "B&W"
+        }
+    }
 }
 
 enum FilmGroup: String, CaseIterable, Identifiable {
@@ -324,6 +333,7 @@ enum CameraFilter: String, CaseIterable, Identifiable {
     case yellow = "w8"
     case orange = "w21"
     case red = "w25"
+    case green = "w58"
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -331,6 +341,7 @@ enum CameraFilter: String, CaseIterable, Identifiable {
         case .yellow: L("黄")
         case .orange: L("橙")
         case .red: L("红")
+        case .green: L("绿")
         }
     }
 }

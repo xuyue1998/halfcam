@@ -4,9 +4,33 @@ import Foundation
 import Metal
 import UIKit
 
+enum HalfFrameDateBack {
+    static func apply(to params: inout [String: Any], shotAt: Date, timeZone: TimeZone = .current) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let text = String(format: "'%02d %02d %02d", locale: Locale(identifier: "en_US_POSIX"),
+                          calendar.component(.year, from: shotAt) % 100,
+                          calendar.component(.month, from: shotAt),
+                          calendar.component(.day, from: shotAt))
+
+        // The engine uses the film transport direction even with overscan off.
+        params["overscan_format"] = "135_half"
+        params["date_imprint_active"] = true
+        params["date_imprint_style"] = "lcd"
+        params["date_imprint_placement"] = "frame"
+        params["date_imprint_corner"] = "br"
+        params["date_imprint_text"] = text
+        params["date_imprint_ev"] = 3.1
+        params["date_imprint_size"] = 0.70  // 0.91 mm on the negative
+        params["date_imprint_inset_x"] = 1.35
+        params["date_imprint_inset_y"] = 1.15
+    }
+}
+
 final class SpektraEngine {
     static let shared = SpektraEngine()
-    static let previewEdge: CGFloat = 2048
+    // The album displays a 1200px preview. Zoom and export use the full print.
+    static let previewEdge: CGFloat = 1200
     static let exportEdge: CGFloat = 4032
 
     private(set) var metalDevice: MTLDevice?
@@ -70,17 +94,17 @@ final class SpektraEngine {
         }
     }
 
-    func develop(data: Data, recipe: FilmRecipe, roll: Roll, frame: Frame,
+    func develop(data: Data, second: Data?, recipe: FilmRecipe, roll: Roll, frame: Frame,
                  ticket: UInt64, attempt: Int) throws -> FilmRenderer.Output {
         let trace = PerformanceTrace.begin("SpectralDevelop")
         defer { PerformanceTrace.end("SpectralDevelop", trace) }
-        lock.lock()
+        PerformanceTrace.measure("SpectralLockWait") { lock.lock() }
         defer { lock.unlock() }
         // Serialize decoding too: multiple waiting callers must not each allocate a
         // full floating-point frame while another render is using the GPU.
         do {
-            try prepare(ticket)
-            return try render(data: data, recipe: recipe, roll: roll, frame: frame, ticket: ticket, attempt: attempt)
+            try PerformanceTrace.measure("SpectralPrepare") { try prepare(ticket) }
+            return try render(data: data, second: second, recipe: recipe, roll: roll, frame: frame, ticket: ticket, attempt: attempt)
         } catch {
             // Unwind the session before destroying its engine. The native
             // error slot is thread-local, so snapshot it before releasing lock.
@@ -92,24 +116,23 @@ final class SpektraEngine {
         }
     }
 
-    private func render(data: Data, recipe: FilmRecipe, roll: Roll, frame: Frame,
+    private func render(data: Data, second: Data?, recipe: FilmRecipe, roll: Roll, frame: Frame,
                         ticket: UInt64, attempt: Int) throws -> FilmRenderer.Output {
         try autoreleasepool {
             guard hc_spk_generation() == ticket else { throw DevelopError.paused }
             guard var linear = try PerformanceTrace.measure("LinearIngest", {
-                try Ingest.linearRGB(data: data, longEdge: Self.exportEdge, ticket: ticket)
+                try Ingest.linearRGB(data: data, second: second, longEdge: Self.exportEdge, ticket: ticket)
             }) else { throw DevelopError.decode }
             guard hc_spk_generation() == ticket else { throw DevelopError.paused }
             let json = paramsJSON(recipe: recipe, roll: roll, frame: frame)
-            let session: UnsafeMutableRawPointer? = linear.rgb.withUnsafeBufferPointer { buf in
-                guard let base = buf.baseAddress else { return nil }
+            let size = (linear.width, linear.height)
+            let session: UnsafeMutableRawPointer? = linear.consumeRGB { base in
                 return json.withCString { cjson in
                     PerformanceTrace.measure("SpectralSolve") {
-                        hc_spk_open(base, UInt32(linear.width), UInt32(linear.height), cjson)
+                        hc_spk_open(base, UInt32(size.0), UInt32(size.1), cjson)
                     }
                 }
             }
-            linear.rgb.removeAll(keepingCapacity: false)
             guard let session else { throw DevelopError.native(.solve) }
             defer { hc_spk_close(session) }
 
@@ -126,7 +149,7 @@ final class SpektraEngine {
             guard hc_spk_generation() == ticket else { throw DevelopError.paused }
             if hc_spk_metal_error() != 0 { throw DevelopError.native(.render) }
             let positive = try reprint(session, tier: "full", ticket: ticket,
-                                       expectedSize: (linear.width, linear.height))
+                                       expectedSize: size)
             guard hc_spk_generation() == ticket else { throw DevelopError.paused }
             return FilmRenderer.Output(
                 positive: FilmRenderer.stamp(positive, original: data, frame: frame, recipe: recipe),
@@ -153,12 +176,13 @@ final class SpektraEngine {
         guard ok == 0, width > 0, height > 0 else { throw DevelopError.native(.render) }
         if let expectedSize, (Int(width), Int(height)) != expectedSize { throw DevelopError.invalid }
         guard hc_spk_generation() == ticket else { throw DevelopError.paused }
-        if let texture, let jpeg = jpeg(texture: texture) {
+        let quality: CGFloat = tier == "full" ? 0.97 : 0.92
+        if let texture, let jpeg = jpeg(texture: texture, quality: quality) {
             return jpeg
         }
         guard hc_spk_generation() == ticket else { throw DevelopError.paused }
         guard let rgba, let data = jpeg(rgba16: UnsafePointer(rgba), width: Int(width),
-                                         height: Int(height), stride: Int(stride)) else { throw DevelopError.jpeg }
+                                         height: Int(height), stride: Int(stride), quality: quality) else { throw DevelopError.jpeg }
         return data
     }
 
@@ -174,7 +198,7 @@ final class SpektraEngine {
             "scan_film": FilmCatalog.spkScanFilm(id: recipe.id),
             "grain_amount": grain,
             "grain_active": grain > 0.001,
-            "preview_long_edge": 2048,
+            "preview_long_edge": Self.previewEdge,
             "film_format_mm": 24,
             "input_color_space": "ProPhoto RGB",
             "input_cctf_decoding": false
@@ -190,13 +214,7 @@ final class SpektraEngine {
             obj["halation_headroom_ev"] = 4.0
         }
         if roll.dateStamp {
-            obj["date_imprint_active"] = true
-            obj["date_imprint_style"] = "lcd"
-            obj["date_imprint_placement"] = "frame"
-            obj["date_imprint_corner"] = "br"
-            obj["date_imprint_text"] = dateText(frame.shotAt)
-            obj["date_imprint_ev"] = 3.5
-            obj["date_imprint_size"] = 1.0
+            HalfFrameDateBack.apply(to: &obj, shotAt: frame.shotAt, timeZone: frame.imprintZone)
         }
         guard JSONSerialization.isValidJSONObject(obj),
               let data = try? JSONSerialization.data(withJSONObject: obj, options: []),
@@ -204,15 +222,7 @@ final class SpektraEngine {
         return json
     }
 
-    private func dateText(_ date: Date) -> String {
-        let cal = Calendar.current
-        let y = cal.component(.year, from: date) % 100
-        let m = cal.component(.month, from: date)
-        let d = cal.component(.day, from: date)
-        return String(format: "%02d %02d %02d", y, m, d)
-    }
-
-    private func jpeg(texture: UnsafeMutableRawPointer) -> Data? {
+    private func jpeg(texture: UnsafeMutableRawPointer, quality: CGFloat) -> Data? {
         let mtl = Unmanaged<MTLTexture>.fromOpaque(texture).takeUnretainedValue()
         let space = CGColorSpace(name: CGColorSpace.rommrgb)
         var options: [CIImageOption: Any] = [:]
@@ -220,10 +230,10 @@ final class SpektraEngine {
         guard var image = CIImage(mtlTexture: mtl, options: options) else { return nil }
         image = image.transformed(by: CGAffineTransform(scaleX: 1, y: -1))
             .transformed(by: CGAffineTransform(translationX: 0, y: image.extent.height))
-        return jpeg(image)
+        return jpeg(image, quality: quality)
     }
 
-    private func jpeg(rgba16: UnsafePointer<UInt16>, width: Int, height: Int, stride: Int) -> Data? {
+    private func jpeg(rgba16: UnsafePointer<UInt16>, width: Int, height: Int, stride: Int, quality: CGFloat) -> Data? {
         guard width > 0, height > 0, width <= 8192, height <= 8192,
               width * height <= 4096 * 4096, stride >= width, stride <= 16384 else { return nil }
         let pitch = stride
@@ -259,10 +269,10 @@ final class SpektraEngine {
             shouldInterpolate: true,
             intent: .relativeColorimetric
         ) else { return nil }
-        return jpeg(CIImage(cgImage: cg)) ?? UIImage(cgImage: cg).jpegData(compressionQuality: 0.92)
+        return jpeg(CIImage(cgImage: cg), quality: quality) ?? UIImage(cgImage: cg).jpegData(compressionQuality: quality)
     }
 
-    private func jpeg(_ image: CIImage) -> Data? {
+    private func jpeg(_ image: CIImage, quality: CGFloat) -> Data? {
         let p3 = CGColorSpace(name: CGColorSpace.displayP3) ?? CGColorSpaceCreateDeviceRGB()
         if jpegContext == nil, let metalDevice {
             jpegContext = CIContext(mtlDevice: metalDevice, options: [
@@ -273,7 +283,7 @@ final class SpektraEngine {
         return jpegContext?.jpegRepresentation(
             of: image,
             colorSpace: p3,
-            options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.92]
+            options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): quality]
         )
     }
 }

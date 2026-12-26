@@ -76,11 +76,11 @@ class CopyReleaseChecks(unittest.TestCase):
 
     def test_pending_notice_clears_only_for_its_own_delivered_transaction(self):
         text = (ROOT / "HalfCam/Store/Entitlements.swift").read_text()
-        self.assertIn("pendingPurchase = (product.id, note)", method(text, "buy"))
-        listener = method(text, "listen")
-        self.assertIn("pendingPurchase.productID == tx.productID", listener)
-        self.assertIn('if note == pendingPurchase.message { note = "" }', listener)
-        self.assertIn("self.pendingPurchase = nil", listener)
+        self.assertIn("pendingProducts.insert(product.id)", method(text, "buy"))
+        for path in ("listen", "deliverPaper", "reconcileSkipTransactions"):
+            self.assertIn("resolvePending(tx.productID)", method(text, path))
+        delivery = method(text, "deliverPaper")
+        self.assertLess(delivery.index("try next.save()"), delivery.index("resolvePending("))
 
     def test_storekit_metadata_length_limits(self):
         product = {"productID": "test", "localizations": [
@@ -100,6 +100,25 @@ class CopyReleaseChecks(unittest.TestCase):
         self.assertIn("获得完整访问权限后", text)
         self.assertIn("With full access", text)
         self.assertNotIn("您未主动导出时", text)
+
+    def test_public_pages_explain_location_backups_and_paper(self):
+        privacy, support, legal = [(ROOT / f"docs/{name}.html").read_text()
+                                   for name in ("privacy", "support", "legal")]
+        for text in (privacy, support, legal):
+            self.assertEqual(text.count('data-lang="zh"'), text.count('data-lang="en"'))
+        for phrase in ("机身记录", "Camera history", "备份与迁移", "Backup and transfer"):
+            self.assertIn(phrase, privacy)
+        for phrase in ("默认移除", "by default", "GPS"):
+            self.assertIn(phrase, privacy)
+            self.assertIn(phrase, support)
+        for text in (privacy, support, legal):
+            for phrase in ("加购立体相纸", "extra stereo paper", "同一 iCloud 账户", "same iCloud account"):
+                self.assertIn(phrase, text)
+            self.assertNotIn("cannot be restored after deleting the app", text)
+        self.assertIn("核对未用余额", support)
+        self.assertIn("不会补发已用相纸", legal)
+        self.assertNotIn("暗盒", support)
+        self.assertNotIn("Darkbox", support)
 
     def test_public_copy_distinguishes_delete_from_offload(self):
         for name in ("docs/privacy.html", "docs/legal.html"):

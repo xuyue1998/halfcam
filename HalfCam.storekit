@@ -10,37 +10,35 @@
     ]
   },
   "identifier" : "E05EB6D0-9D9A-4784-9655-9D71770AB574",
-  "nonRenewingSubscriptions" : [
-
-  ],
+  "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "68.00",
+      "displayPrice" : "58.00",
       "familyShareable" : true,
       "internalID" : "057A3447-2406-4F19-9319-208A17AF35DA",
       "localizations" : [
         {
-          "description" : "Unlimited rolls, up to 72 frames per roll.",
+          "description" : "Unlimited rolls and stereo prints.",
           "displayName" : "Lifetime",
           "locale" : "en_US"
         },
         {
-          "description" : "不限装卷，每卷最多 72 格，每月赠 6 张加急券。一次性购买。",
+          "description" : "不限装卷和立体冲印，每卷最多 72 格，每月 6 张加急券。一次性购买。",
           "displayName" : "买断",
           "locale" : "zh_Hans"
         },
         {
-          "description" : "不限裝捲，每捲最多 72 格，每月贈 6 張加急券。一次性購買。",
+          "description" : "不限裝捲和立體沖印，每捲最多 72 格，每月 6 張加急券。一次性購買。",
           "displayName" : "買斷",
           "locale" : "zh_Hant"
         },
         {
-          "description" : "本数無制限、1本最大72コマ。毎月お急ぎ券6枚。一度の購入で利用可能。",
+          "description" : "本数・立体プリント無制限。1本最大72コマ。毎月お急ぎ券6枚。",
           "displayName" : "買い切り",
           "locale" : "ja"
         },
         {
-          "description" : "롤 무제한, 롤당 최대 72컷. 매월 빠른 현상권 6장. 한 번만 결제.",
+          "description" : "롤과 입체 인화 무제한, 롤당 최대 72컷. 매월 빠른 현상권 6장.",
           "displayName" : "평생권",
           "locale" : "ko"
         }
@@ -83,6 +81,41 @@
       "productID" : "halfcam.skip.3",
       "referenceName" : "SkipPack3",
       "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "3.00",
+      "familyShareable" : false,
+      "internalID" : "F01DE181-66AE-4093-8943-162D397F4E15",
+      "localizations" : [
+        {
+          "description" : "5 sheets for 5 additional stereo prints.",
+          "displayName" : "Stereo Paper ×5",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "5 枚四目立体冲印专用相纸，每枚可冲印 1 个单格。",
+          "displayName" : "立体相纸 ×5",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "5 枚四目立體沖印專用相紙，每枚可沖印 1 個單格。",
+          "displayName" : "立體相紙 ×5",
+          "locale" : "zh_Hant"
+        },
+        {
+          "description" : "毎月の枚数を使い切った後、さらに5コマを立体プリントできます。",
+          "displayName" : "立体印画紙 ×5",
+          "locale" : "ja"
+        },
+        {
+          "description" : "월간 제공량 소진 후 5컷을 추가로 입체 인화할 수 있습니다.",
+          "displayName" : "입체 인화지 ×5",
+          "locale" : "ko"
+        }
+      ],
+      "productID" : "halfcam.paper.5",
+      "referenceName" : "StereoPaper5",
+      "type" : "Consumable"
     }
   ],
   "settings" : {
@@ -96,14 +129,10 @@
     "_locale" : "zh_Hans",
     "_renewalBillingIssuesEnabled" : false,
     "_storefront" : "CHN",
-    "_storeKitErrors" : [
-
-    ],
+    "_storeKitErrors" : [],
     "_timeRate" : 0
   },
-  "subscriptionBundleGroups" : [
-
-  ],
+  "subscriptionBundleGroups" : [],
   "subscriptionGroups" : [
     {
       "id" : "933D622A-B647-4149-9030-CE31E1E12543",
@@ -137,9 +166,7 @@
       "name" : "HalfCam",
       "subscriptions" : [
         {
-          "adHocOffers" : [
-
-          ],
+          "adHocOffers" : [],
           "billingPlans" : [
             {
               "billingPlanType" : "BILLED_UPFRONT",
@@ -149,39 +176,35 @@
               "isEnabled" : true
             }
           ],
-          "codeOffers" : [
-
-          ],
+          "codeOffers" : [],
           "displayPrice" : "28.00",
           "familyShareable" : true,
           "groupNumber" : 1,
           "internalID" : "7240B3D2-B7A4-4973-99F4-61DF6EAF05C1",
-          "introductoryOffers" : [
-
-          ],
+          "introductoryOffers" : [],
           "localizations" : [
             {
-              "description" : "9 rolls/month, up to 36 frames per roll.",
+              "description" : "9 rolls and 30 stereo prints per month.",
               "displayName" : "Yearly",
               "locale" : "en_US"
             },
             {
-              "description" : "每月 9 卷，每卷最多 36 格，每月赠 3 张加急券。按年自动续订。",
+              "description" : "每月 9 卷、30 枚立体相纸、3 张加急券。每卷最多 36 格，按年自动续订。",
               "displayName" : "年卡",
               "locale" : "zh_Hans"
             },
             {
-              "description" : "每月 9 捲，每捲最多 36 格，每月贈 3 張加急券。按年自動續訂。",
+              "description" : "每月 9 捲、30 枚立體相紙、3 張加急券。每捲最多 36 格，按年自動續訂。",
               "displayName" : "年卡",
               "locale" : "zh_Hant"
             },
             {
-              "description" : "毎月9本、1本最大36コマ。毎月お急ぎ券3枚。1年ごとに自動更新。",
+              "description" : "毎月9本、立体印画紙30枚、お急ぎ券3枚。1本最大36コマ。年ごとに自動更新。",
               "displayName" : "年額",
               "locale" : "ja"
             },
             {
-              "description" : "매월 9롤, 롤당 최대 36컷. 매월 빠른 현상권 3장. 매년 자동 갱신.",
+              "description" : "매월 9롤, 입체 인화지 30장, 빠른 현상권 3장. 매년 자동 갱신.",
               "displayName" : "연간",
               "locale" : "ko"
             }
@@ -191,16 +214,12 @@
           "referenceName" : "Yearly",
           "subscriptionGroupID" : "933D622A-B647-4149-9030-CE31E1E12543",
           "type" : "RecurringSubscription",
-          "winbackOffers" : [
-
-          ]
+          "winbackOffers" : []
         }
       ]
     }
   ],
-  "subscriptionSuiteGroups" : [
-
-  ],
+  "subscriptionSuiteGroups" : [],
   "version" : {
     "major" : 6,
     "minor" : 3

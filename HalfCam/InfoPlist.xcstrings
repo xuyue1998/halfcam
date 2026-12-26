@@ -1,6 +1,40 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "NSLocationWhenInUseUsageDescription" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于记录拍摄地点，导出的照片和胶卷备份可能包含此位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用於記錄拍攝地點，匯出的照片和膠卷備份可能包含此位置。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record where photos are taken. Exported photos and roll backups may include this location."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "撮影場所を記録します。書き出した写真やフィルムのバックアップに位置情報が含まれる場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "촬영 장소를 기록합니다. 내보낸 사진과 필름 백업에 위치가 포함될 수 있습니다."
+          }
+        }
+      }
+    },
     "CFBundleDisplayName" : {
       "comment" : "Bundle display name",
       "localizations" : {
@@ -48,6 +82,74 @@
         }
       }
     },
+    "HALF CAM Library" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Library"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Library"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Library"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Library"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Library"
+          }
+        }
+      }
+    },
+    "HALF CAM Roll" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Roll"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Roll"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Roll"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Roll"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM Roll"
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription" : {
       "comment" : "Privacy - Camera Usage Description",
       "localizations" : {
@@ -83,6 +185,41 @@
         }
       }
     },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "Privacy - Photo Library Additions Usage Description",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM saves photos and stereo videos you export to Photos. Auto-export saves developed photos."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAMは書き出した写真と立体動画を「写真」に保存します。自動書き出しでは現像した写真を保存します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM은 내보낸 사진과 입체 동영상을 사진 앱에 저장합니다. 자동 내보내기는 현상된 사진을 저장합니다."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM 将你导出的照片和立体视频保存到系统相册。自动导出仅保存已显影的照片。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HALF CAM 會將你匯出的照片和立體影片儲存至系統相簿。自動匯出僅儲存已顯影的照片。"
+          }
+        }
+      }
+    },
     "NSPhotoLibraryUsageDescription" : {
       "comment" : "Privacy - Photo Library Usage Description",
       "localizations" : {
@@ -114,41 +251,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HALF CAM 將已顯影的照片儲存至系統相簿；取得完整取用權限時，會檢查已匯出的副本是否仍在，以更新匯出狀態。"
-          }
-        }
-      }
-    },
-    "NSPhotoLibraryAddUsageDescription" : {
-      "comment" : "Privacy - Photo Library Additions Usage Description",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HALF CAM saves developed photos to Photos when you export them or when auto-export is enabled."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HALF CAMは書き出し時、または自動書き出しが有効な場合に、現像済みの写真を「写真」に保存します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HALF CAM은 사진을 내보내거나 자동 내보내기가 켜져 있을 때 현상된 사진을 사진 앱에 저장합니다."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HALF CAM 在你导出照片或已开启自动导出时，将已显影的照片保存到系统相册。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HALF CAM 會在你匯出照片或已開啟自動匯出時，將已顯影的照片儲存至系統相簿。"
           }
         }
       }

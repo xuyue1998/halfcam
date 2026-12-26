@@ -7,7 +7,24 @@ enum Ingest {
     struct LinearFrame {
         var width: Int
         var height: Int
-        var rgb: [Float]
+        enum Storage {
+            case bitmap([Float])
+            case shared(MTLBuffer)
+        }
+        var storage: Storage
+
+        // spk_open copies the input before returning. Release it before rendering either tier.
+        mutating func consumeRGB<R>(_ body: (UnsafePointer<Float>) -> R?) -> R? {
+            defer { storage = .bitmap([]) }
+            switch storage {
+            case .bitmap(let values):
+                return values.withUnsafeBufferPointer { $0.baseAddress.flatMap(body) }
+            case .shared(let buffer):
+                return withExtendedLifetime(buffer) {
+                    body(UnsafePointer(buffer.contents().assumingMemoryBound(to: Float.self)))
+                }
+            }
+        }
     }
 
     private static let linearProPhoto: CGColorSpace? = {
@@ -55,16 +72,34 @@ enum Ingest {
         return context
     }
 
-    static func linearRGB(data: Data, longEdge: CGFloat, ticket: UInt64) throws -> LinearFrame? {
-        guard longEdge.isFinite, longEdge > 0, longEdge <= 8192 else { return nil }
+    static func linearRGB(data: Data, second: Data? = nil, longEdge: CGFloat, ticket: UInt64) throws -> LinearFrame? {
+        guard longEdge.isFinite, longEdge > 0, longEdge <= 8192,
+              let first = source(data, longEdge: longEdge) else { return nil }
+        guard let second else { return try raster(first, ticket: ticket) }
+        guard hc_spk_generation() == ticket else { throw DevelopError.paused }
+        guard let other = source(second, longEdge: longEdge) else { return nil }
+        // Both images are upright. Fill the first exposure’s gate without stretching.
+        // Core Image evaluates this graph in extended linear P3 before one Float raster.
+        let gate = first.extent
+        let scale = max(gate.width / other.extent.width, gate.height / other.extent.height)
+        let transform = CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
+            tx: gate.midX - other.extent.midX * scale, ty: gate.midY - other.extent.midY * scale)
+        let aligned = other.clampedToExtent().transformed(by: transform).cropped(to: gate)
+        let composite = first.applyingFilter("CIDissolveTransition", parameters: [
+            kCIInputTargetImageKey: aligned, kCIInputTimeKey: 0.5
+        ]).cropped(to: gate)
+        return try raster(composite, ticket: ticket)
+    }
+
+    private static func source(_ data: Data, longEdge: CGFloat) -> CIImage? {
         let image: CIImage?
         if isRAW(data), let raw = rawLinear(data: data, longEdge: longEdge) {
             image = raw
         } else {
             image = CIImage(data: data, options: [.applyOrientationProperty: true])
         }
-        guard let image, let scaled = scaled(image, longEdge: longEdge) else { return nil }
-        return try raster(scaled, ticket: ticket)
+        guard let image else { return nil }
+        return scaled(image, longEdge: longEdge)
     }
 
     private static func isRAW(_ data: Data) -> Bool {
@@ -78,6 +113,21 @@ enum Ingest {
 
     private static func rawLinear(data: Data, longEdge: CGFloat) -> CIImage? {
         guard let filter = CIRAWFilter(imageData: data, identifierHint: nil) else { return nil }
+        if #available(iOS 27, *) {
+            let supported = filter.supportedDecoderVersions
+            let original = filter.decoderVersion
+            if let preferred = [CIRAWDecoderVersion.version9DNG, .version9].first(where: supported.contains),
+               preferred != original {
+                // Changing decoders can reset adjustments. Apply them after selection.
+                filter.decoderVersion = preferred
+                if let image = adjustedRAW(filter, data: data, longEdge: longEdge) { return image }
+                filter.decoderVersion = original
+            }
+        }
+        return adjustedRAW(filter, data: data, longEdge: longEdge)
+    }
+
+    private static func adjustedRAW(_ filter: CIRAWFilter, data: Data, longEdge: CGFloat) -> CIImage? {
         filter.boostAmount = 0
         filter.boostShadowAmount = 0
         filter.isGamutMappingEnabled = false
@@ -124,20 +174,14 @@ enum Ingest {
         let rect = image.extent.integral
         guard let (w, h) = rasterSize(rect), let space = linearProPhoto else { return nil }
         let pixels = w * h
-        var rgb = [Float](repeating: 0, count: pixels * 4)
-        let ok = try rgb.withUnsafeMutableBytes { raw in
-            guard let base = raw.baseAddress else { return false }
-            // render(toBitmap:) has no error result. A failed GPU submission
-            // must never turn the zero-filled destination into a black photo.
-            let target = CIRenderDestination(bitmapData: base, width: w, height: h,
-                bytesPerRow: w * MemoryLayout<Float>.size * 4, format: .RGBAf)
+        // Wait for GPU completion before packing RGB in place.
+        func render(_ target: CIRenderDestination) throws {
             target.colorSpace = space
             target.isFlipped = true
             guard hc_spk_generation() == ticket else { throw DevelopError.paused }
             do {
                 let task = try context.startTask(toRender: image, from: rect, to: target, at: .zero)
                 _ = try task.waitUntilCompleted()
-                return true
             } catch let error as NSError {
                 if error.domain == MTLCommandBufferErrorDomain {
                     if error.code == MTLCommandBufferError.Code.notPermitted.rawValue { throw DevelopError.permission }
@@ -146,12 +190,39 @@ enum Ingest {
                 throw DevelopError.ingest
             }
         }
+
+        // A linear Metal texture lets Core Image write straight into the storage
+        // used by the RGB packer. Keep the bitmap path for unsupported strides.
+        let stride = w * MemoryLayout<Float>.stride * 4
+        #if !targetEnvironment(simulator)
+        if let device = SpektraEngine.shared.metalDevice,
+           stride.isMultiple(of: max(1, device.minimumLinearTextureAlignment(for: .rgba32Float))),
+           let buffer = device.makeBuffer(length: stride * h, options: .storageModeShared) {
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float,
+                width: w, height: h, mipmapped: false)
+            descriptor.storageMode = .shared
+            descriptor.usage = [.shaderRead, .shaderWrite, .renderTarget]
+            if let texture = buffer.makeTexture(descriptor: descriptor, offset: 0, bytesPerRow: stride) {
+                try render(CIRenderDestination(mtlTexture: texture, commandBuffer: nil))
+                hc_pack_rgbaf_to_rgb(buffer.contents().assumingMemoryBound(to: Float.self), UInt32(pixels))
+                return LinearFrame(width: w, height: h, storage: .shared(buffer))
+            }
+        }
+
+        #endif
+        var rgb = [Float](repeating: 0, count: pixels * 4)
+        let ok = try rgb.withUnsafeMutableBytes { raw in
+            guard let base = raw.baseAddress else { return false }
+            try render(CIRenderDestination(bitmapData: base, width: w, height: h,
+                                           bytesPerRow: stride, format: .RGBAf))
+            return true
+        }
         guard ok else { return nil }
         rgb.withUnsafeMutableBufferPointer { buf in
             guard let base = buf.baseAddress else { return }
             hc_pack_rgbaf_to_rgb(base, UInt32(pixels))
         }
         rgb.removeLast(pixels)
-        return LinearFrame(width: w, height: h, rgb: rgb)
+        return LinearFrame(width: w, height: h, storage: .bitmap(rgb))
     }
 }

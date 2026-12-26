@@ -10,16 +10,39 @@
 		B10100000000000000000001 /* HalfCamApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10100000000000000000001 /* HalfCamApp.swift */; };
 		B10200000000000000000001 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10200000000000000000001 /* RootView.swift */; };
 		B10300000000000000000001 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10300000000000000000001 /* AppModel.swift */; };
+		B10300000000000000000ABC /* UsageAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10300000000000000000ABC /* UsageAnalytics.swift */; };
 		B10400000000000000000001 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10400000000000000000001 /* Models.swift */; };
 		B10500000000000000000001 /* FilmCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10500000000000000000001 /* FilmCatalog.swift */; };
 		B10600000000000000000001 /* FilmRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10600000000000000000001 /* FilmRenderer.swift */; };
 		B10700000000000000000001 /* CameraSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10700000000000000000001 /* CameraSession.swift */; };
 		B10800000000000000000001 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10800000000000000000001 /* CameraView.swift */; };
+		B41000000000000000000002 /* MarkIIControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000002 /* MarkIIControls.swift */; };
 		B10900000000000000000001 /* WinderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10900000000000000000001 /* WinderView.swift */; };
 		B11000000000000000000001 /* ViewfinderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11000000000000000000001 /* ViewfinderView.swift */; };
 		B11100000000000000000001 /* LoadRollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11100000000000000000001 /* LoadRollView.swift */; };
+		B71100000000000000000042 /* PhotoAssignment.swift in Sources */ = {isa = PBXBuildFile; fileRef = F71100000000000000000042 /* PhotoAssignment.swift */; };
 		B11200000000000000000001 /* DarkroomView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11200000000000000000001 /* DarkroomView.swift */; };
+		B41000000000000000000005 /* DevelopingDrum.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000005 /* DevelopingDrum.swift */; };
 		B11300000000000000000001 /* AlbumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11300000000000000000001 /* AlbumView.swift */; };
+		B91300000000000000000001 /* FieldGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = F91300000000000000000001 /* FieldGuide.swift */; };
+		BD8320000000000000000001 /* PickupReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD8320000000000000000001 /* PickupReview.swift */; };
+		BD8310000000000000000001 /* PickupArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD8310000000000000000001 /* PickupArtwork.swift */; };
+		B41000000000000000000004 /* ExportReview.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000004 /* ExportReview.swift */; };
+		B4A100000000000000000000 /* PrintPaper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A100000000000000000000 /* PrintPaper.swift */; };
+		B4A100000000000000000001 /* PrintMovie.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A100000000000000000001 /* PrintMovie.swift */; };
+		B4A100000000000000000002 /* PaperControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A100000000000000000002 /* PaperControls.swift */; };
+		B4A100000000000000000003 /* PrintHandwriting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4A100000000000000000003 /* PrintHandwriting.swift */; };
+		B41000000000000000000006 /* ContactSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000006 /* ContactSheet.swift */; };
+		B6DD20000000000000000000 /* ContactPrint.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DD20000000000000000000 /* ContactPrint.swift */; };
+		B6DD20000000000000000001 /* ContactTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DD20000000000000000001 /* ContactTools.swift */; };
+		B4100000000000000000000B /* BackupPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4100000000000000000000B /* BackupPanel.swift */; };
+		B4100000000000000000000A /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4100000000000000000000A /* BackupService.swift */; };
+		B41000000000000000000009 /* LibraryBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000009 /* LibraryBackup.swift */; };
+		B41000000000000000000008 /* AlbumTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000008 /* AlbumTools.swift */; };
+		B4C000000000000000000080 /* SelectionClip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4C000000000000000000080 /* SelectionClip.swift */; };
+		B41000000000000000000007 /* RollArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000007 /* RollArchive.swift */; };
+		B41000000000000000000003 /* FilmStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000003 /* FilmStrip.swift */; };
+		B657B86F406D5192A5FF9630 /* ExpressTicket.swift in Sources */ = {isa = PBXBuildFile; fileRef = F657B86F406D5192A5FF9630 /* ExpressTicket.swift */; };
 		B11400000000000000000001 /* DarkboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11400000000000000000001 /* DarkboxView.swift */; };
 		B11500000000000000000001 /* HapticEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11500000000000000000001 /* HapticEngine.swift */; };
 		B11600000000000000000001 /* Soundboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11600000000000000000001 /* Soundboard.swift */; };
@@ -43,14 +66,20 @@
 		B14300000000000000000001 /* LICENSE-SPEKTRAFILM.txt in Resources */ = {isa = PBXBuildFile; fileRef = F14300000000000000000001 /* LICENSE-SPEKTRAFILM.txt */; };
 		B14400000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F14400000000000000000001 /* PrivacyInfo.xcprivacy */; };
 		B14500000000000000000001 /* PhotoExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14500000000000000000001 /* PhotoExport.swift */; };
+		B24500000000000000000000 /* StereoDepth.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24500000000000000000000 /* StereoDepth.swift */; };
+		B24500000000000000000001 /* StereoMovie.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24500000000000000000001 /* StereoMovie.swift */; };
+		B24500000000000000000002 /* StereoExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24500000000000000000002 /* StereoExport.swift */; };
+		B24500000000000000000003 /* StereoPrinter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F24500000000000000000003 /* StereoPrinter.swift */; };
 		B14600000000000000000001 /* Entitlements.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14600000000000000000001 /* Entitlements.swift */; };
 		B14700000000000000000001 /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14700000000000000000001 /* PaywallView.swift */; };
+		B14700000000000000000002 /* MembershipAssembly.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14700000000000000000002 /* MembershipAssembly.swift */; };
 		B15100000000000000000001 /* AVCaptureDevice+SafeFocus.m in Sources */ = {isa = PBXBuildFile; fileRef = F15100000000000000000001 /* AVCaptureDevice+SafeFocus.m */; };
 		B15300000000000000000001 /* FilmSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15300000000000000000001 /* FilmSamples.swift */; };
 		B15400000000000000000001 /* samples in Resources */ = {isa = PBXBuildFile; fileRef = F15400000000000000000001 /* samples */; };
+		B41000000000000000000000 /* MarkII in Resources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000000 /* MarkII */; };
 		B15500000000000000000001 /* HalfTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15500000000000000000001 /* HalfTheme.swift */; };
+		B41000000000000000000001 /* MarkII.swift in Sources */ = {isa = PBXBuildFile; fileRef = F41000000000000000000001 /* MarkII.swift */; };
 		B15600000000000000000001 /* MetalCraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15600000000000000000001 /* MetalCraft.swift */; };
-		B15700000000000000000001 /* HCSafeInvocation.m in Sources */ = {isa = PBXBuildFile; fileRef = F15700000000000000000001 /* HCSafeInvocation.m */; };
 		B15900000000000000000001 /* BoundedWorkQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15900000000000000000001 /* BoundedWorkQueue.swift */; };
 		B16000000000000000000001 /* StoreReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16000000000000000000001 /* StoreReader.swift */; };
 		B16100000000000000000001 /* PerformanceTrace.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16100000000000000000001 /* PerformanceTrace.swift */; };
@@ -58,10 +87,66 @@
 		B19100000000000000000001 /* DevelopWork.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19100000000000000000001 /* DevelopWork.swift */; };
 		B19A00000000000000000001 /* docs/film-guide/prints in Resources */ = {isa = PBXBuildFile; fileRef = F19A00000000000000000001 /* docs/film-guide/prints */; };
 		B20100000000000000000001 /* shutter.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20100000000000000000001 /* shutter.wav */; };
+		BD172F8DB4869426A52BFF01 /* pour.wav in Resources */ = {isa = PBXBuildFile; fileRef = FD172F8DB4869426A52BFF01 /* pour.wav */; };
+		B4B6205124769D14175D0360 /* wind4.wav in Resources */ = {isa = PBXBuildFile; fileRef = F4B6205124769D14175D0360 /* wind4.wav */; };
+		B5A55B7C432D6C99E5E19651 /* wind3.wav in Resources */ = {isa = PBXBuildFile; fileRef = F5A55B7C432D6C99E5E19651 /* wind3.wav */; };
+		BE8914FDCFE0E498BB7027FB /* wind2.wav in Resources */ = {isa = PBXBuildFile; fileRef = FE8914FDCFE0E498BB7027FB /* wind2.wav */; };
+		BF73B53C3D7B9AA9EB06A352 /* unspool.wav in Resources */ = {isa = PBXBuildFile; fileRef = FF73B53C3D7B9AA9EB06A352 /* unspool.wav */; };
+		BE0B6DB7CEA653E0884BDC12 /* unlatch.wav in Resources */ = {isa = PBXBuildFile; fileRef = FE0B6DB7CEA653E0884BDC12 /* unlatch.wav */; };
+		B91BF2DC003EB335B55F6719 /* turn3.wav in Resources */ = {isa = PBXBuildFile; fileRef = F91BF2DC003EB335B55F6719 /* turn3.wav */; };
+		B29218EA4552CCD1801AA923 /* turn2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F29218EA4552CCD1801AA923 /* turn2.wav */; };
+		BD52EF7A7943E68D60D6B04A /* turn.wav in Resources */ = {isa = PBXBuildFile; fileRef = FD52EF7A7943E68D60D6B04A /* turn.wav */; };
+		BD72B014E624786F1427BF92 /* tick9.wav in Resources */ = {isa = PBXBuildFile; fileRef = FD72B014E624786F1427BF92 /* tick9.wav */; };
+		BEB669880D7344D937F8D533 /* tick8.wav in Resources */ = {isa = PBXBuildFile; fileRef = FEB669880D7344D937F8D533 /* tick8.wav */; };
+		B3ED9FEAE90004A9F3BBF3FB /* tick7.wav in Resources */ = {isa = PBXBuildFile; fileRef = F3ED9FEAE90004A9F3BBF3FB /* tick7.wav */; };
+		B7706D7207248EC2E89D6121 /* tick6.wav in Resources */ = {isa = PBXBuildFile; fileRef = F7706D7207248EC2E89D6121 /* tick6.wav */; };
+		B1EE07FC7FEACCA377DDB25C /* tick5.wav in Resources */ = {isa = PBXBuildFile; fileRef = F1EE07FC7FEACCA377DDB25C /* tick5.wav */; };
+		B7B684C51802367666F96FE1 /* tick4.wav in Resources */ = {isa = PBXBuildFile; fileRef = F7B684C51802367666F96FE1 /* tick4.wav */; };
+		BE8F97A5DE3BDC59F98778CD /* tick3.wav in Resources */ = {isa = PBXBuildFile; fileRef = FE8F97A5DE3BDC59F98778CD /* tick3.wav */; };
+		B491A12431D5F8B65A9AFF13 /* tick2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F491A12431D5F8B65A9AFF13 /* tick2.wav */; };
+		B431C0D202D0A09115811F53 /* perforation.wav in Resources */ = {isa = PBXBuildFile; fileRef = F431C0D202D0A09115811F53 /* perforation.wav */; };
+		B0020A0E42ACE94DDF9D00AE /* perforation2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F0020A0E42ACE94DDF9D00AE /* perforation2.wav */; };
+		B959378899B808B8D6141AA1 /* perforation3.wav in Resources */ = {isa = PBXBuildFile; fileRef = F959378899B808B8D6141AA1 /* perforation3.wav */; };
+		B56FB8AE02B2E7D336748668 /* perforation4.wav in Resources */ = {isa = PBXBuildFile; fileRef = F56FB8AE02B2E7D336748668 /* perforation4.wav */; };
+		B031C4833FC8C36BD3BCFE7B /* ticketSnap.wav in Resources */ = {isa = PBXBuildFile; fileRef = F031C4833FC8C36BD3BCFE7B /* ticketSnap.wav */; };
+		B1091D5B87D2622443BD9061 /* stamp.wav in Resources */ = {isa = PBXBuildFile; fileRef = F1091D5B87D2622443BD9061 /* stamp.wav */; };
+		BC7C0D4C9592DECFC1D8E48F /* shutter5.wav in Resources */ = {isa = PBXBuildFile; fileRef = FC7C0D4C9592DECFC1D8E48F /* shutter5.wav */; };
+		B0ABC7EDE9CE128B16ED02DD /* shutter4.wav in Resources */ = {isa = PBXBuildFile; fileRef = F0ABC7EDE9CE128B16ED02DD /* shutter4.wav */; };
+		BFCD3E06126C8AD15D7BCF3D /* shutter3.wav in Resources */ = {isa = PBXBuildFile; fileRef = FFCD3E06126C8AD15D7BCF3D /* shutter3.wav */; };
+		B7861E1C957B159A03054EC6 /* shutter2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F7861E1C957B159A03054EC6 /* shutter2.wav */; };
+		BE29A09EC987C76FA1E1E4C0 /* release4.wav in Resources */ = {isa = PBXBuildFile; fileRef = FE29A09EC987C76FA1E1E4C0 /* release4.wav */; };
+		B728909E6A6AD860E6FB778E /* release3.wav in Resources */ = {isa = PBXBuildFile; fileRef = F728909E6A6AD860E6FB778E /* release3.wav */; };
+		B5DEB6FFFCA61A9E7DBF1E16 /* release2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F5DEB6FFFCA61A9E7DBF1E16 /* release2.wav */; };
+		B0E69BC268DBAF385C724F50 /* receipt.wav in Resources */ = {isa = PBXBuildFile; fileRef = F0E69BC268DBAF385C724F50 /* receipt.wav */; };
+		B0E69BC268DBAF385C724F51 /* assembly.wav in Resources */ = {isa = PBXBuildFile; fileRef = F0E69BC268DBAF385C724F51 /* assembly.wav */; };
+		BFE0C0C43C2096DECF7FF82C /* paper4.wav in Resources */ = {isa = PBXBuildFile; fileRef = FFE0C0C43C2096DECF7FF82C /* paper4.wav */; };
+		B5E81BBDC9BDC0599CFB1A2F /* paper3.wav in Resources */ = {isa = PBXBuildFile; fileRef = F5E81BBDC9BDC0599CFB1A2F /* paper3.wav */; };
+		B59E5349F32547C3C43E205A /* paper2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F59E5349F32547C3C43E205A /* paper2.wav */; };
+		B3E126AEE72FDCFBCE6429C4 /* lid.wav in Resources */ = {isa = PBXBuildFile; fileRef = F3E126AEE72FDCFBCE6429C4 /* lid.wav */; };
+		B1D94C29F887790D9CD5780E /* lever2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F1D94C29F887790D9CD5780E /* lever2.wav */; };
+		B4D7F2442D03114CEBCED39D /* lever.wav in Resources */ = {isa = PBXBuildFile; fileRef = F4D7F2442D03114CEBCED39D /* lever.wav */; };
+		B6BE782EFE84824AE66DB8B4 /* feed2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F6BE782EFE84824AE66DB8B4 /* feed2.wav */; };
+		BD726D9571E1181931027542 /* feed.wav in Resources */ = {isa = PBXBuildFile; fileRef = FD726D9571E1181931027542 /* feed.wav */; };
+		B5EC452A7DFC34D771DA865B /* empty2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F5EC452A7DFC34D771DA865B /* empty2.wav */; };
+		BEA8682F3D32044648033E0F /* eject.wav in Resources */ = {isa = PBXBuildFile; fileRef = FEA8682F3D32044648033E0F /* eject.wav */; };
+		B959A3E6CE15B005B685BE6D /* dial4.wav in Resources */ = {isa = PBXBuildFile; fileRef = F959A3E6CE15B005B685BE6D /* dial4.wav */; };
+		B8B3D2941252B0EA74996579 /* dial3.wav in Resources */ = {isa = PBXBuildFile; fileRef = F8B3D2941252B0EA74996579 /* dial3.wav */; };
+		B8237EE1135F079363CF28CD /* dial2.wav in Resources */ = {isa = PBXBuildFile; fileRef = F8237EE1135F079363CF28CD /* dial2.wav */; };
+		B9EE6BD5CA1924FA9A8ACAFB /* dial.wav in Resources */ = {isa = PBXBuildFile; fileRef = F9EE6BD5CA1924FA9A8ACAFB /* dial.wav */; };
+		B35166927A1CB5AE135C8E5E /* cloth3.wav in Resources */ = {isa = PBXBuildFile; fileRef = F35166927A1CB5AE135C8E5E /* cloth3.wav */; };
+		BE9C1138252F0429A176DA5B /* cloth2.wav in Resources */ = {isa = PBXBuildFile; fileRef = FE9C1138252F0429A176DA5B /* cloth2.wav */; };
+		BC954FFC40607EDBCA979C13 /* back2.wav in Resources */ = {isa = PBXBuildFile; fileRef = FC954FFC40607EDBCA979C13 /* back2.wav */; };
+		B2A100000000000000000001 /* release.wav in Resources */ = {isa = PBXBuildFile; fileRef = F2A100000000000000000001 /* release.wav */; };
+		B2A200000000000000000001 /* cloth.wav in Resources */ = {isa = PBXBuildFile; fileRef = F2A200000000000000000001 /* cloth.wav */; };
 		B20200000000000000000001 /* empty.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20200000000000000000001 /* empty.wav */; };
 		B20300000000000000000001 /* wind.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20300000000000000000001 /* wind.wav */; };
 		B20400000000000000000001 /* tick.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20400000000000000000001 /* tick.wav */; };
+		BD8330000000000000000001 /* paper.wav in Resources */ = {isa = PBXBuildFile; fileRef = FD8330000000000000000001 /* paper.wav */; };
 		B20500000000000000000001 /* back.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20500000000000000000001 /* back.wav */; };
+		B9D600000000000000000003 /* doorLock.wav in Resources */ = {isa = PBXBuildFile; fileRef = F9D600000000000000000003 /* doorLock.wav */; };
+		B9D600000000000000000002 /* takeUp.wav in Resources */ = {isa = PBXBuildFile; fileRef = F9D600000000000000000002 /* takeUp.wav */; };
+		B9D600000000000000000001 /* leaderDraw.wav in Resources */ = {isa = PBXBuildFile; fileRef = F9D600000000000000000001 /* leaderDraw.wav */; };
+		B9D600000000000000000000 /* cassetteSeat.wav in Resources */ = {isa = PBXBuildFile; fileRef = F9D600000000000000000000 /* cassetteSeat.wav */; };
 		B20600000000000000000001 /* rewind.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20600000000000000000001 /* rewind.wav */; };
 		B20700000000000000000001 /* water.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20700000000000000000001 /* water.wav */; };
 		B20800000000000000000001 /* reveal.wav in Resources */ = {isa = PBXBuildFile; fileRef = F20800000000000000000001 /* reveal.wav */; };
@@ -99,16 +184,39 @@
 		F10100000000000000000001 /* HalfCamApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HalfCamApp.swift; sourceTree = "<group>"; };
 		F10200000000000000000001 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		F10300000000000000000001 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		F10300000000000000000ABC /* UsageAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageAnalytics.swift; sourceTree = "<group>"; };
 		F10400000000000000000001 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		F10500000000000000000001 /* FilmCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmCatalog.swift; sourceTree = "<group>"; };
 		F10600000000000000000001 /* FilmRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmRenderer.swift; sourceTree = "<group>"; };
 		F10700000000000000000001 /* CameraSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSession.swift; sourceTree = "<group>"; };
 		F10800000000000000000001 /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
+		F41000000000000000000002 /* MarkIIControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkIIControls.swift; sourceTree = "<group>"; };
 		F10900000000000000000001 /* WinderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WinderView.swift; sourceTree = "<group>"; };
 		F11000000000000000000001 /* ViewfinderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewfinderView.swift; sourceTree = "<group>"; };
 		F11100000000000000000001 /* LoadRollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadRollView.swift; sourceTree = "<group>"; };
+		F71100000000000000000042 /* PhotoAssignment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoAssignment.swift; sourceTree = "<group>"; };
 		F11200000000000000000001 /* DarkroomView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkroomView.swift; sourceTree = "<group>"; };
+		F41000000000000000000005 /* DevelopingDrum.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopingDrum.swift; sourceTree = "<group>"; };
 		F11300000000000000000001 /* AlbumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumView.swift; sourceTree = "<group>"; };
+		F91300000000000000000001 /* FieldGuide.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldGuide.swift; sourceTree = "<group>"; };
+		FD8320000000000000000001 /* PickupReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickupReview.swift; sourceTree = "<group>"; };
+		FD8310000000000000000001 /* PickupArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickupArtwork.swift; sourceTree = "<group>"; };
+		F41000000000000000000004 /* ExportReview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportReview.swift; sourceTree = "<group>"; };
+		F4A100000000000000000000 /* PrintPaper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintPaper.swift; sourceTree = "<group>"; };
+		F4A100000000000000000001 /* PrintMovie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintMovie.swift; sourceTree = "<group>"; };
+		F4A100000000000000000002 /* PaperControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaperControls.swift; sourceTree = "<group>"; };
+		F4A100000000000000000003 /* PrintHandwriting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrintHandwriting.swift; sourceTree = "<group>"; };
+		F41000000000000000000006 /* ContactSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactSheet.swift; sourceTree = "<group>"; };
+		F6DD20000000000000000000 /* ContactPrint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactPrint.swift; sourceTree = "<group>"; };
+		F6DD20000000000000000001 /* ContactTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContactTools.swift; sourceTree = "<group>"; };
+		F4100000000000000000000B /* BackupPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupPanel.swift; sourceTree = "<group>"; };
+		F4100000000000000000000A /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
+		F41000000000000000000009 /* LibraryBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryBackup.swift; sourceTree = "<group>"; };
+		F41000000000000000000008 /* AlbumTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumTools.swift; sourceTree = "<group>"; };
+		F4C000000000000000000080 /* SelectionClip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionClip.swift; sourceTree = "<group>"; };
+		F41000000000000000000007 /* RollArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollArchive.swift; sourceTree = "<group>"; };
+		F41000000000000000000003 /* FilmStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmStrip.swift; sourceTree = "<group>"; };
+		F657B86F406D5192A5FF9630 /* ExpressTicket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpressTicket.swift; sourceTree = "<group>"; };
 		F11400000000000000000001 /* DarkboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DarkboxView.swift; sourceTree = "<group>"; };
 		F11500000000000000000001 /* HapticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticEngine.swift; sourceTree = "<group>"; };
 		F11600000000000000000001 /* Soundboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Soundboard.swift; sourceTree = "<group>"; };
@@ -134,15 +242,22 @@
 		F14300000000000000000001 /* LICENSE-SPEKTRAFILM.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "LICENSE-SPEKTRAFILM.txt"; sourceTree = "<group>"; };
 		F14400000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F14500000000000000000001 /* PhotoExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoExport.swift; sourceTree = "<group>"; };
+		F24500000000000000000000 /* StereoDepth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoDepth.swift; sourceTree = "<group>"; };
+		F24500000000000000000001 /* StereoMovie.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoMovie.swift; sourceTree = "<group>"; };
+		F24500000000000000000002 /* StereoExport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoExport.swift; sourceTree = "<group>"; };
+		F24500000000000000000003 /* StereoPrinter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StereoPrinter.swift; sourceTree = "<group>"; };
 		F14600000000000000000001 /* Entitlements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Entitlements.swift; sourceTree = "<group>"; };
 		F14700000000000000000001 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
+		F14700000000000000000002 /* MembershipAssembly.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MembershipAssembly.swift; sourceTree = "<group>"; };
 		F14900000000000000000001 /* HalfCam.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = HalfCam.storekit; sourceTree = "<group>"; };
 		F15000000000000000000001 /* HalfCam.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HalfCam.entitlements; sourceTree = "<group>"; };
 		F15100000000000000000001 /* AVCaptureDevice+SafeFocus.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = "AVCaptureDevice+SafeFocus.m"; sourceTree = "<group>"; };
 		F15200000000000000000001 /* AVCaptureDevice+SafeFocus.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "AVCaptureDevice+SafeFocus.h"; sourceTree = "<group>"; };
 		F15300000000000000000001 /* FilmSamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilmSamples.swift; sourceTree = "<group>"; };
 		F15400000000000000000001 /* samples */ = {isa = PBXFileReference; lastKnownFileType = folder; path = samples; sourceTree = "<group>"; };
+		F41000000000000000000000 /* MarkII */ = {isa = PBXFileReference; lastKnownFileType = folder; path = MarkII; sourceTree = "<group>"; };
 		F15500000000000000000001 /* HalfTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HalfTheme.swift; sourceTree = "<group>"; };
+		F41000000000000000000001 /* MarkII.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkII.swift; sourceTree = "<group>"; };
 		F15600000000000000000001 /* MetalCraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MetalCraft.swift; sourceTree = "<group>"; };
 		F15700000000000000000001 /* HCSafeInvocation.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = HCSafeInvocation.m; sourceTree = "<group>"; };
 		F15800000000000000000001 /* HCSafeInvocation.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = HCSafeInvocation.h; sourceTree = "<group>"; };
@@ -153,10 +268,66 @@
 		F19100000000000000000001 /* DevelopWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevelopWork.swift; sourceTree = "<group>"; };
 		F19A00000000000000000001 /* docs/film-guide/prints */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "docs/film-guide/prints"; sourceTree = SOURCE_ROOT; };
 		F20100000000000000000001 /* shutter.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = shutter.wav; sourceTree = "<group>"; };
+		FD172F8DB4869426A52BFF01 /* pour.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = pour.wav; sourceTree = "<group>"; };
+		F4B6205124769D14175D0360 /* wind4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wind4.wav; sourceTree = "<group>"; };
+		F5A55B7C432D6C99E5E19651 /* wind3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wind3.wav; sourceTree = "<group>"; };
+		FE8914FDCFE0E498BB7027FB /* wind2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wind2.wav; sourceTree = "<group>"; };
+		FF73B53C3D7B9AA9EB06A352 /* unspool.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = unspool.wav; sourceTree = "<group>"; };
+		FE0B6DB7CEA653E0884BDC12 /* unlatch.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = unlatch.wav; sourceTree = "<group>"; };
+		F91BF2DC003EB335B55F6719 /* turn3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = turn3.wav; sourceTree = "<group>"; };
+		F29218EA4552CCD1801AA923 /* turn2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = turn2.wav; sourceTree = "<group>"; };
+		FD52EF7A7943E68D60D6B04A /* turn.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = turn.wav; sourceTree = "<group>"; };
+		FD72B014E624786F1427BF92 /* tick9.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick9.wav; sourceTree = "<group>"; };
+		FEB669880D7344D937F8D533 /* tick8.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick8.wav; sourceTree = "<group>"; };
+		F3ED9FEAE90004A9F3BBF3FB /* tick7.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick7.wav; sourceTree = "<group>"; };
+		F7706D7207248EC2E89D6121 /* tick6.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick6.wav; sourceTree = "<group>"; };
+		F1EE07FC7FEACCA377DDB25C /* tick5.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick5.wav; sourceTree = "<group>"; };
+		F7B684C51802367666F96FE1 /* tick4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick4.wav; sourceTree = "<group>"; };
+		FE8F97A5DE3BDC59F98778CD /* tick3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick3.wav; sourceTree = "<group>"; };
+		F491A12431D5F8B65A9AFF13 /* tick2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick2.wav; sourceTree = "<group>"; };
+		F431C0D202D0A09115811F53 /* perforation.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = perforation.wav; sourceTree = "<group>"; };
+		F0020A0E42ACE94DDF9D00AE /* perforation2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = perforation2.wav; sourceTree = "<group>"; };
+		F959378899B808B8D6141AA1 /* perforation3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = perforation3.wav; sourceTree = "<group>"; };
+		F56FB8AE02B2E7D336748668 /* perforation4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = perforation4.wav; sourceTree = "<group>"; };
+		F031C4833FC8C36BD3BCFE7B /* ticketSnap.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = ticketSnap.wav; sourceTree = "<group>"; };
+		F1091D5B87D2622443BD9061 /* stamp.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = stamp.wav; sourceTree = "<group>"; };
+		FC7C0D4C9592DECFC1D8E48F /* shutter5.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = shutter5.wav; sourceTree = "<group>"; };
+		F0ABC7EDE9CE128B16ED02DD /* shutter4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = shutter4.wav; sourceTree = "<group>"; };
+		FFCD3E06126C8AD15D7BCF3D /* shutter3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = shutter3.wav; sourceTree = "<group>"; };
+		F7861E1C957B159A03054EC6 /* shutter2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = shutter2.wav; sourceTree = "<group>"; };
+		FE29A09EC987C76FA1E1E4C0 /* release4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = release4.wav; sourceTree = "<group>"; };
+		F728909E6A6AD860E6FB778E /* release3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = release3.wav; sourceTree = "<group>"; };
+		F5DEB6FFFCA61A9E7DBF1E16 /* release2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = release2.wav; sourceTree = "<group>"; };
+		F0E69BC268DBAF385C724F50 /* receipt.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = receipt.wav; sourceTree = "<group>"; };
+		F0E69BC268DBAF385C724F51 /* assembly.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = assembly.wav; sourceTree = "<group>"; };
+		FFE0C0C43C2096DECF7FF82C /* paper4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = paper4.wav; sourceTree = "<group>"; };
+		F5E81BBDC9BDC0599CFB1A2F /* paper3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = paper3.wav; sourceTree = "<group>"; };
+		F59E5349F32547C3C43E205A /* paper2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = paper2.wav; sourceTree = "<group>"; };
+		F3E126AEE72FDCFBCE6429C4 /* lid.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = lid.wav; sourceTree = "<group>"; };
+		F1D94C29F887790D9CD5780E /* lever2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = lever2.wav; sourceTree = "<group>"; };
+		F4D7F2442D03114CEBCED39D /* lever.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = lever.wav; sourceTree = "<group>"; };
+		F6BE782EFE84824AE66DB8B4 /* feed2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = feed2.wav; sourceTree = "<group>"; };
+		FD726D9571E1181931027542 /* feed.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = feed.wav; sourceTree = "<group>"; };
+		F5EC452A7DFC34D771DA865B /* empty2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = empty2.wav; sourceTree = "<group>"; };
+		FEA8682F3D32044648033E0F /* eject.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = eject.wav; sourceTree = "<group>"; };
+		F959A3E6CE15B005B685BE6D /* dial4.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = dial4.wav; sourceTree = "<group>"; };
+		F8B3D2941252B0EA74996579 /* dial3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = dial3.wav; sourceTree = "<group>"; };
+		F8237EE1135F079363CF28CD /* dial2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = dial2.wav; sourceTree = "<group>"; };
+		F9EE6BD5CA1924FA9A8ACAFB /* dial.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = dial.wav; sourceTree = "<group>"; };
+		F35166927A1CB5AE135C8E5E /* cloth3.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = cloth3.wav; sourceTree = "<group>"; };
+		FE9C1138252F0429A176DA5B /* cloth2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = cloth2.wav; sourceTree = "<group>"; };
+		FC954FFC40607EDBCA979C13 /* back2.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = back2.wav; sourceTree = "<group>"; };
+		F2A100000000000000000001 /* release.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = release.wav; sourceTree = "<group>"; };
+		F2A200000000000000000001 /* cloth.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = cloth.wav; sourceTree = "<group>"; };
 		F20200000000000000000001 /* empty.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = empty.wav; sourceTree = "<group>"; };
 		F20300000000000000000001 /* wind.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = wind.wav; sourceTree = "<group>"; };
 		F20400000000000000000001 /* tick.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = tick.wav; sourceTree = "<group>"; };
+		FD8330000000000000000001 /* paper.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = paper.wav; sourceTree = "<group>"; };
 		F20500000000000000000001 /* back.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = back.wav; sourceTree = "<group>"; };
+		F9D600000000000000000003 /* doorLock.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = doorLock.wav; sourceTree = "<group>"; };
+		F9D600000000000000000002 /* takeUp.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = takeUp.wav; sourceTree = "<group>"; };
+		F9D600000000000000000001 /* leaderDraw.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = leaderDraw.wav; sourceTree = "<group>"; };
+		F9D600000000000000000000 /* cassetteSeat.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = cassetteSeat.wav; sourceTree = "<group>"; };
 		F20600000000000000000001 /* rewind.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = rewind.wav; sourceTree = "<group>"; };
 		F20700000000000000000001 /* water.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = water.wav; sourceTree = "<group>"; };
 		F20800000000000000000001 /* reveal.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = reveal.wav; sourceTree = "<group>"; };
@@ -211,6 +382,7 @@
 				F10100000000000000000001 /* HalfCamApp.swift */,
 				F10200000000000000000001 /* RootView.swift */,
 				F10300000000000000000001 /* AppModel.swift */,
+				F10300000000000000000ABC /* UsageAnalytics.swift */,
 				F12500000000000000000001 /* Language.swift */,
 				F14100000000000000000001 /* Legal.swift */,
 				F10400000000000000000001 /* Models.swift */,
@@ -243,9 +415,11 @@
 				F15700000000000000000001 /* HCSafeInvocation.m */,
 				F15800000000000000000001 /* HCSafeInvocation.h */,
 				F10800000000000000000001 /* CameraView.swift */,
+				F41000000000000000000002 /* MarkIIControls.swift */,
 				F10900000000000000000001 /* WinderView.swift */,
 				F11000000000000000000001 /* ViewfinderView.swift */,
 				F11100000000000000000001 /* LoadRollView.swift */,
+				F71100000000000000000042 /* PhotoAssignment.swift */,
 				F11700000000000000000001 /* FilmPackView.swift */,
 			);
 			path = Camera;
@@ -270,6 +444,7 @@
 			isa = PBXGroup;
 			children = (
 				F11200000000000000000001 /* DarkroomView.swift */,
+				F41000000000000000000005 /* DevelopingDrum.swift */,
 				F13300000000000000000001 /* DevelopNotify.swift */,
 				F19100000000000000000001 /* DevelopWork.swift */,
 				F13400000000000000000001 /* DevelopActivityAttributes.swift */,
@@ -282,8 +457,31 @@
 			isa = PBXGroup;
 			children = (
 				F11300000000000000000001 /* AlbumView.swift */,
+				F91300000000000000000001 /* FieldGuide.swift */,
+				FD8320000000000000000001 /* PickupReview.swift */,
+				FD8310000000000000000001 /* PickupArtwork.swift */,
+				F41000000000000000000004 /* ExportReview.swift */,
+				F4A100000000000000000000 /* PrintPaper.swift */,
+				F4A100000000000000000001 /* PrintMovie.swift */,
+				F4A100000000000000000002 /* PaperControls.swift */,
+				F4A100000000000000000003 /* PrintHandwriting.swift */,
+				F41000000000000000000006 /* ContactSheet.swift */,
+				F6DD20000000000000000000 /* ContactPrint.swift */,
+				F6DD20000000000000000001 /* ContactTools.swift */,
+				F4100000000000000000000B /* BackupPanel.swift */,
+				F4100000000000000000000A /* BackupService.swift */,
+				F41000000000000000000009 /* LibraryBackup.swift */,
+				F41000000000000000000008 /* AlbumTools.swift */,
+				F4C000000000000000000080 /* SelectionClip.swift */,
+				F41000000000000000000007 /* RollArchive.swift */,
+				F41000000000000000000003 /* FilmStrip.swift */,
+				F657B86F406D5192A5FF9630 /* ExpressTicket.swift */,
 				F11400000000000000000001 /* DarkboxView.swift */,
 				F14500000000000000000001 /* PhotoExport.swift */,
+				F24500000000000000000000 /* StereoDepth.swift */,
+				F24500000000000000000001 /* StereoMovie.swift */,
+				F24500000000000000000002 /* StereoExport.swift */,
+				F24500000000000000000003 /* StereoPrinter.swift */,
 			);
 			path = Album;
 			sourceTree = "<group>";
@@ -303,6 +501,7 @@
 				G08000000000000000000000 /* Sounds */,
 				F13100000000000000000001 /* engine */,
 				F15400000000000000000001 /* samples */,
+				F41000000000000000000000 /* MarkII */,
 				F19A00000000000000000001 /* docs/film-guide/prints */,
 				F14200000000000000000001 /* LICENSE.txt */,
 				F14300000000000000000001 /* LICENSE-SPEKTRAFILM.txt */,
@@ -314,10 +513,66 @@
 			isa = PBXGroup;
 			children = (
 				F20100000000000000000001 /* shutter.wav */,
+				FD172F8DB4869426A52BFF01 /* pour.wav */,
+				F4B6205124769D14175D0360 /* wind4.wav */,
+				F5A55B7C432D6C99E5E19651 /* wind3.wav */,
+				FE8914FDCFE0E498BB7027FB /* wind2.wav */,
+				FF73B53C3D7B9AA9EB06A352 /* unspool.wav */,
+				FE0B6DB7CEA653E0884BDC12 /* unlatch.wav */,
+				F91BF2DC003EB335B55F6719 /* turn3.wav */,
+				F29218EA4552CCD1801AA923 /* turn2.wav */,
+				FD52EF7A7943E68D60D6B04A /* turn.wav */,
+				FD72B014E624786F1427BF92 /* tick9.wav */,
+				FEB669880D7344D937F8D533 /* tick8.wav */,
+				F3ED9FEAE90004A9F3BBF3FB /* tick7.wav */,
+				F7706D7207248EC2E89D6121 /* tick6.wav */,
+				F1EE07FC7FEACCA377DDB25C /* tick5.wav */,
+				F7B684C51802367666F96FE1 /* tick4.wav */,
+				FE8F97A5DE3BDC59F98778CD /* tick3.wav */,
+				F491A12431D5F8B65A9AFF13 /* tick2.wav */,
+				F431C0D202D0A09115811F53 /* perforation.wav */,
+				F0020A0E42ACE94DDF9D00AE /* perforation2.wav */,
+				F959378899B808B8D6141AA1 /* perforation3.wav */,
+				F56FB8AE02B2E7D336748668 /* perforation4.wav */,
+				F031C4833FC8C36BD3BCFE7B /* ticketSnap.wav */,
+				F1091D5B87D2622443BD9061 /* stamp.wav */,
+				FC7C0D4C9592DECFC1D8E48F /* shutter5.wav */,
+				F0ABC7EDE9CE128B16ED02DD /* shutter4.wav */,
+				FFCD3E06126C8AD15D7BCF3D /* shutter3.wav */,
+				F7861E1C957B159A03054EC6 /* shutter2.wav */,
+				FE29A09EC987C76FA1E1E4C0 /* release4.wav */,
+				F728909E6A6AD860E6FB778E /* release3.wav */,
+				F5DEB6FFFCA61A9E7DBF1E16 /* release2.wav */,
+				F0E69BC268DBAF385C724F50 /* receipt.wav */,
+				F0E69BC268DBAF385C724F51 /* assembly.wav */,
+				FFE0C0C43C2096DECF7FF82C /* paper4.wav */,
+				F5E81BBDC9BDC0599CFB1A2F /* paper3.wav */,
+				F59E5349F32547C3C43E205A /* paper2.wav */,
+				F3E126AEE72FDCFBCE6429C4 /* lid.wav */,
+				F1D94C29F887790D9CD5780E /* lever2.wav */,
+				F4D7F2442D03114CEBCED39D /* lever.wav */,
+				F6BE782EFE84824AE66DB8B4 /* feed2.wav */,
+				FD726D9571E1181931027542 /* feed.wav */,
+				F5EC452A7DFC34D771DA865B /* empty2.wav */,
+				FEA8682F3D32044648033E0F /* eject.wav */,
+				F959A3E6CE15B005B685BE6D /* dial4.wav */,
+				F8B3D2941252B0EA74996579 /* dial3.wav */,
+				F8237EE1135F079363CF28CD /* dial2.wav */,
+				F9EE6BD5CA1924FA9A8ACAFB /* dial.wav */,
+				F35166927A1CB5AE135C8E5E /* cloth3.wav */,
+				FE9C1138252F0429A176DA5B /* cloth2.wav */,
+				FC954FFC40607EDBCA979C13 /* back2.wav */,
+				F2A100000000000000000001 /* release.wav */,
+				F2A200000000000000000001 /* cloth.wav */,
 				F20200000000000000000001 /* empty.wav */,
 				F20300000000000000000001 /* wind.wav */,
 				F20400000000000000000001 /* tick.wav */,
+				FD8330000000000000000001 /* paper.wav */,
 				F20500000000000000000001 /* back.wav */,
+				F9D600000000000000000003 /* doorLock.wav */,
+				F9D600000000000000000002 /* takeUp.wav */,
+				F9D600000000000000000001 /* leaderDraw.wav */,
+				F9D600000000000000000000 /* cassetteSeat.wav */,
 				F20600000000000000000001 /* rewind.wav */,
 				F20700000000000000000001 /* water.wav */,
 				F20800000000000000000001 /* reveal.wav */,
@@ -330,6 +585,7 @@
 			children = (
 				F14600000000000000000001 /* Entitlements.swift */,
 				F14700000000000000000001 /* PaywallView.swift */,
+				F14700000000000000000002 /* MembershipAssembly.swift */,
 			);
 			path = Store;
 			sourceTree = "<group>";
@@ -338,6 +594,7 @@
 			isa = PBXGroup;
 			children = (
 				F15500000000000000000001 /* HalfTheme.swift */,
+				F41000000000000000000001 /* MarkII.swift */,
 				F15600000000000000000001 /* MetalCraft.swift */,
 			);
 			path = Theme;
@@ -458,15 +715,72 @@
 				B30100000000000000000001 /* Localizable.xcstrings in Resources */,
 				B30200000000000000000001 /* InfoPlist.xcstrings in Resources */,
 				B20100000000000000000001 /* shutter.wav in Resources */,
+				BD172F8DB4869426A52BFF01 /* pour.wav in Resources */,
+				B4B6205124769D14175D0360 /* wind4.wav in Resources */,
+				B5A55B7C432D6C99E5E19651 /* wind3.wav in Resources */,
+				BE8914FDCFE0E498BB7027FB /* wind2.wav in Resources */,
+				BF73B53C3D7B9AA9EB06A352 /* unspool.wav in Resources */,
+				BE0B6DB7CEA653E0884BDC12 /* unlatch.wav in Resources */,
+				B91BF2DC003EB335B55F6719 /* turn3.wav in Resources */,
+				B29218EA4552CCD1801AA923 /* turn2.wav in Resources */,
+				BD52EF7A7943E68D60D6B04A /* turn.wav in Resources */,
+				BD72B014E624786F1427BF92 /* tick9.wav in Resources */,
+				BEB669880D7344D937F8D533 /* tick8.wav in Resources */,
+				B3ED9FEAE90004A9F3BBF3FB /* tick7.wav in Resources */,
+				B7706D7207248EC2E89D6121 /* tick6.wav in Resources */,
+				B1EE07FC7FEACCA377DDB25C /* tick5.wav in Resources */,
+				B7B684C51802367666F96FE1 /* tick4.wav in Resources */,
+				BE8F97A5DE3BDC59F98778CD /* tick3.wav in Resources */,
+				B491A12431D5F8B65A9AFF13 /* tick2.wav in Resources */,
+				B431C0D202D0A09115811F53 /* perforation.wav in Resources */,
+				B0020A0E42ACE94DDF9D00AE /* perforation2.wav in Resources */,
+				B959378899B808B8D6141AA1 /* perforation3.wav in Resources */,
+				B56FB8AE02B2E7D336748668 /* perforation4.wav in Resources */,
+				B031C4833FC8C36BD3BCFE7B /* ticketSnap.wav in Resources */,
+				B1091D5B87D2622443BD9061 /* stamp.wav in Resources */,
+				BC7C0D4C9592DECFC1D8E48F /* shutter5.wav in Resources */,
+				B0ABC7EDE9CE128B16ED02DD /* shutter4.wav in Resources */,
+				BFCD3E06126C8AD15D7BCF3D /* shutter3.wav in Resources */,
+				B7861E1C957B159A03054EC6 /* shutter2.wav in Resources */,
+				BE29A09EC987C76FA1E1E4C0 /* release4.wav in Resources */,
+				B728909E6A6AD860E6FB778E /* release3.wav in Resources */,
+				B5DEB6FFFCA61A9E7DBF1E16 /* release2.wav in Resources */,
+				B0E69BC268DBAF385C724F50 /* receipt.wav in Resources */,
+				B0E69BC268DBAF385C724F51 /* assembly.wav in Resources */,
+				BFE0C0C43C2096DECF7FF82C /* paper4.wav in Resources */,
+				B5E81BBDC9BDC0599CFB1A2F /* paper3.wav in Resources */,
+				B59E5349F32547C3C43E205A /* paper2.wav in Resources */,
+				B3E126AEE72FDCFBCE6429C4 /* lid.wav in Resources */,
+				B1D94C29F887790D9CD5780E /* lever2.wav in Resources */,
+				B4D7F2442D03114CEBCED39D /* lever.wav in Resources */,
+				B6BE782EFE84824AE66DB8B4 /* feed2.wav in Resources */,
+				BD726D9571E1181931027542 /* feed.wav in Resources */,
+				B5EC452A7DFC34D771DA865B /* empty2.wav in Resources */,
+				BEA8682F3D32044648033E0F /* eject.wav in Resources */,
+				B959A3E6CE15B005B685BE6D /* dial4.wav in Resources */,
+				B8B3D2941252B0EA74996579 /* dial3.wav in Resources */,
+				B8237EE1135F079363CF28CD /* dial2.wav in Resources */,
+				B9EE6BD5CA1924FA9A8ACAFB /* dial.wav in Resources */,
+				B35166927A1CB5AE135C8E5E /* cloth3.wav in Resources */,
+				BE9C1138252F0429A176DA5B /* cloth2.wav in Resources */,
+				BC954FFC40607EDBCA979C13 /* back2.wav in Resources */,
+				B2A100000000000000000001 /* release.wav in Resources */,
+				B2A200000000000000000001 /* cloth.wav in Resources */,
 				B20200000000000000000001 /* empty.wav in Resources */,
 				B20300000000000000000001 /* wind.wav in Resources */,
 				B20400000000000000000001 /* tick.wav in Resources */,
+				BD8330000000000000000001 /* paper.wav in Resources */,
 				B20500000000000000000001 /* back.wav in Resources */,
+				B9D600000000000000000003 /* doorLock.wav in Resources */,
+				B9D600000000000000000002 /* takeUp.wav in Resources */,
+				B9D600000000000000000001 /* leaderDraw.wav in Resources */,
+				B9D600000000000000000000 /* cassetteSeat.wav in Resources */,
 				B20600000000000000000001 /* rewind.wav in Resources */,
 				B20700000000000000000001 /* water.wav in Resources */,
 				B20800000000000000000001 /* reveal.wav in Resources */,
 				B13100000000000000000001 /* engine in Resources */,
 				B15400000000000000000001 /* samples in Resources */,
+				B41000000000000000000000 /* MarkII in Resources */,
 				B19A00000000000000000001 /* docs/film-guide/prints in Resources */,
 				B14200000000000000000001 /* LICENSE.txt in Resources */,
 				B14300000000000000000001 /* LICENSE-SPEKTRAFILM.txt in Resources */,
@@ -512,9 +826,11 @@
 			files = (
 				B10100000000000000000001 /* HalfCamApp.swift in Sources */,
 				B15500000000000000000001 /* HalfTheme.swift in Sources */,
+				B41000000000000000000001 /* MarkII.swift in Sources */,
 				B15600000000000000000001 /* MetalCraft.swift in Sources */,
 				B10200000000000000000001 /* RootView.swift in Sources */,
 				B10300000000000000000001 /* AppModel.swift in Sources */,
+				B10300000000000000000ABC /* UsageAnalytics.swift in Sources */,
 				B12500000000000000000001 /* Language.swift in Sources */,
 				B10400000000000000000001 /* Models.swift in Sources */,
 				B10500000000000000000001 /* FilmCatalog.swift in Sources */,
@@ -526,27 +842,53 @@
 				B13200000000000000000001 /* SpektraBridge.m in Sources */,
 				B10700000000000000000001 /* CameraSession.swift in Sources */,
 				B15100000000000000000001 /* AVCaptureDevice+SafeFocus.m in Sources */,
-				B15700000000000000000001 /* HCSafeInvocation.m in Sources */,
 				B15900000000000000000001 /* BoundedWorkQueue.swift in Sources */,
 				B16000000000000000000001 /* StoreReader.swift in Sources */,
 				B16200000000000000000002 /* LibraryIndexWriter.swift in Sources */,
 				B16100000000000000000001 /* PerformanceTrace.swift in Sources */,
 				B10800000000000000000001 /* CameraView.swift in Sources */,
+				B41000000000000000000002 /* MarkIIControls.swift in Sources */,
 				B10900000000000000000001 /* WinderView.swift in Sources */,
 				B11000000000000000000001 /* ViewfinderView.swift in Sources */,
 				B11100000000000000000001 /* LoadRollView.swift in Sources */,
+				B71100000000000000000042 /* PhotoAssignment.swift in Sources */,
 				B11700000000000000000001 /* FilmPackView.swift in Sources */,
 				B11200000000000000000001 /* DarkroomView.swift in Sources */,
+				B41000000000000000000005 /* DevelopingDrum.swift in Sources */,
 				B13300000000000000000001 /* DevelopNotify.swift in Sources */,
 				B19100000000000000000001 /* DevelopWork.swift in Sources */,
 				B13400000000000000000001 /* DevelopActivityAttributes.swift in Sources */,
 				B13500000000000000000001 /* DevelopLive.swift in Sources */,
 				B11300000000000000000001 /* AlbumView.swift in Sources */,
+				B91300000000000000000001 /* FieldGuide.swift in Sources */,
+				BD8320000000000000000001 /* PickupReview.swift in Sources */,
+				BD8310000000000000000001 /* PickupArtwork.swift in Sources */,
+				B41000000000000000000004 /* ExportReview.swift in Sources */,
+				B4A100000000000000000000 /* PrintPaper.swift in Sources */,
+				B4A100000000000000000001 /* PrintMovie.swift in Sources */,
+				B4A100000000000000000002 /* PaperControls.swift in Sources */,
+				B4A100000000000000000003 /* PrintHandwriting.swift in Sources */,
+				B41000000000000000000006 /* ContactSheet.swift in Sources */,
+				B6DD20000000000000000000 /* ContactPrint.swift in Sources */,
+				B6DD20000000000000000001 /* ContactTools.swift in Sources */,
+				B4100000000000000000000B /* BackupPanel.swift in Sources */,
+				B4100000000000000000000A /* BackupService.swift in Sources */,
+				B41000000000000000000009 /* LibraryBackup.swift in Sources */,
+				B41000000000000000000008 /* AlbumTools.swift in Sources */,
+				B4C000000000000000000080 /* SelectionClip.swift in Sources */,
+				B41000000000000000000007 /* RollArchive.swift in Sources */,
+				B41000000000000000000003 /* FilmStrip.swift in Sources */,
+				B657B86F406D5192A5FF9630 /* ExpressTicket.swift in Sources */,
 				B11400000000000000000001 /* DarkboxView.swift in Sources */,
 				B14500000000000000000001 /* PhotoExport.swift in Sources */,
+				B24500000000000000000000 /* StereoDepth.swift in Sources */,
+				B24500000000000000000001 /* StereoMovie.swift in Sources */,
+				B24500000000000000000002 /* StereoExport.swift in Sources */,
+				B24500000000000000000003 /* StereoPrinter.swift in Sources */,
 				B14100000000000000000001 /* Legal.swift in Sources */,
 				B14600000000000000000001 /* Entitlements.swift in Sources */,
 				B14700000000000000000001 /* PaywallView.swift in Sources */,
+				B14700000000000000000002 /* MembershipAssembly.swift in Sources */,
 				B11500000000000000000001 /* HapticEngine.swift in Sources */,
 				B11600000000000000000001 /* Soundboard.swift in Sources */,
 			);
@@ -632,7 +974,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -650,16 +992,16 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "HALF CAM";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_NSCameraUsageDescription = "允许 HALF CAM 使用相机，拍摄你的半格照片。";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "HALF CAM 在你导出照片或已开启自动导出时，将已显影的照片保存到系统相册。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "HALF CAM 将你导出的照片和立体视频保存到系统相册。自动导出仅保存已显影的照片。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "HALF CAM 将已显影的照片保存到系统相册；在获得完整访问权限时，检查已导出的副本是否仍在，以更新导出状态。";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_UIColorName = LaunchBackground;
-				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = NO;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -668,7 +1010,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 2.6.10;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -697,7 +1039,7 @@
 				SWIFT_OBJC_BRIDGING_HEADER = "HalfCam/HalfCam-Bridging-Header.h";
 				SWIFT_STRICT_CONCURRENCY = targeted;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -709,7 +1051,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -727,16 +1069,16 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "HALF CAM";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.photography";
 				INFOPLIST_KEY_NSCameraUsageDescription = "允许 HALF CAM 使用相机，拍摄你的半格照片。";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "HALF CAM 在你导出照片或已开启自动导出时，将已显影的照片保存到系统相册。";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "HALF CAM 将你导出的照片和立体视频保存到系统相册。自动导出仅保存已显影的照片。";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "HALF CAM 将已显影的照片保存到系统相册；在获得完整访问权限时，检查已导出的副本是否仍在，以更新导出状态。";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_UIColorName = LaunchBackground;
-				INFOPLIST_KEY_UIRequiresFullScreen = YES;
+				INFOPLIST_KEY_UIRequiresFullScreen = NO;
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -745,7 +1087,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 2.6.10;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -774,7 +1116,7 @@
 				SWIFT_OBJC_BRIDGING_HEADER = "HalfCam/HalfCam-Bridging-Header.h";
 				SWIFT_STRICT_CONCURRENCY = targeted;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -783,7 +1125,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -793,7 +1135,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 2.6.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -802,7 +1144,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -811,7 +1153,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -821,7 +1163,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 2.6.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -830,7 +1172,7 @@
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};

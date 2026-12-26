@@ -1,136 +1,273 @@
 import SwiftUI
 
-enum RitualAct {
-    case tank, chemistry, negative, strip
-}
+/// Playback follows foreground time. It can wait at the last bath, but cannot
+/// reveal a print until the developer has validated every frame on disk.
+struct DevelopTiming {
+    let pages: Int
+    let reduced: Bool
+    var bathEnd: Double { reduced ? 1.98 : 5.20 }
+    // Show a short lead-in, never a high-speed scan through the entire roll.
+    var proofCount: Int { reduced ? 1 : min(3, pages) }
+    var extra: Double { reduced ? 0 : Double(proofCount - 1) * 0.36 }
+    var reveal: Double { reduced ? 2.56 : 6.48 + extra }
+    var hold: Double { reduced ? 3.40 : 8.25 + extra }
+    var duration: Double { hold + (reduced ? 0 : 0.70) }
+    // Keep drum geometry and Foley on the same clock. Compress long strips
+    // before scaling the foreground clock, leaving the transfer unscaled.
+    var rate: Double { reduced ? 1 : 1.33 }
+    func advance(from old: Double, delta: Double, ready: Bool, fast: Bool) -> (start: Double, end: Double) {
+        // Fast-forward skips only the strip. Never reveal an unverified image.
+        let start = fast && ready && !reduced ? max(old, reveal - 0.18) : old
+        let gate = ready ? duration : bathEnd
+        let increment = max(0, delta) * (old >= hold ? 1 : rate)
+        return (start, max(start, min(gate, start + min(0.18, increment))))
+    }
 
-func developStageTitle(process: FilmProcess, phase: CGFloat, progress: Double) -> String {
-    switch process {
-    case .c41:
-        if phase < 0.38 { return L("显影") }
-        if phase < 0.72 { return L("漂白") }
-        if progress < 1 { return L("水洗") }
-        return L("定影完成")
-    case .e6:
-        if phase < 0.38 { return L("一浴") }
-        if phase < 0.72 { return L("反转") }
-        if progress < 1 { return L("彩显") }
-        return L("定影完成")
-    case .cine:
-        if phase < 0.38 { return L("显影") }
-        if phase < 0.72 { return L("停显") }
-        if progress < 1 { return L("定影") }
-        return L("水洗完成")
-    case .bw:
-        if phase < 0.38 { return L("显影") }
-        if phase < 0.72 { return L("停显") }
-        if progress < 1 { return L("定影") }
-        return L("水洗完成")
+    var events: [Double] {
+        reduced ? [0, 0.4, 0.96, 1.47, bathEnd, reveal, hold]
+                : [0, 1.65, 3.06, 4.15, bathEnd, reveal, hold]
+    }
+
+    func step(at elapsed: Double) -> Int {
+        min(5, max(0, events.lastIndex(where: { $0 <= elapsed }) ?? 0))
+    }
+
+    func progress(at elapsed: Double) -> Double {
+        let times = events
+        let i = step(at: elapsed)
+        if reduced { return Double(i + 1) / 6 }
+        return (Double(i) + ramp(elapsed, times[i], times[i + 1])) / 6
+    }
+
+    func page(at elapsed: Double) -> Double {
+        guard !reduced, pages > 1 else { return 0 }
+        let t = ramp(elapsed, bathEnd + 0.42, reveal - 0.32)
+        return Double(proofCount - 1) * (1 - smooth(t))
+    }
+
+    func smooth(_ t: Double) -> Double { t * t * (3 - 2 * t) }
+
+    func image(at elapsed: Double, slot: Int) -> Double {
+        if reduced { return elapsed < reveal ? 0 : 1 }
+        let start = reveal + Double(slot) * 0.27
+        return smooth(ramp(elapsed, start, start + 1.0))
+    }
+
+    enum Cue { case feed, lid, lock, pour, bubble, pull, tooth, seat, reveal, right }
+
+    // Use the same foreground clock as the drum and strip. A stalled bath
+    // never crosses a cue, and a delayed frame never queues a burst.
+    func cue(from old: Double, to now: Double, rightPrint: Bool) -> Cue? {
+        func crosses(_ time: Double) -> Bool { old < time && time <= now }
+        if crosses(reveal) { return .reveal }
+        guard !reduced, now > old else { return nil }
+        if crosses(0.64) || crosses(0.94) { return .feed }
+        if crosses(1.31) { return .lid }
+        if crosses(1.56) { return .lock }
+        if crosses(1.86) { return .pour }
+        if crosses(2.38) || crosses(events[2]) || crosses(events[3]) { return .bubble }
+        if crosses(bathEnd + 0.08) { return .pull }
+        if rightPrint && crosses(reveal + 0.47) { return .right }
+        guard pages > 1, now > bathEnd, old < reveal else { return nil }
+        let center = Int(ceil(page(at: now)))
+        guard center < Int(ceil(page(at: old))) else { return nil }
+        if center == 0 { return .seat }
+        return .tooth
+    }
+
+    func ramp(_ time: Double, _ start: Double, _ end: Double) -> Double {
+        min(1, max(0, (time - start) / (end - start)))
     }
 }
 
 struct DarkroomView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var act: RitualAct = .tank
-    @State private var tankY: CGFloat = 40
-    @State private var cassetteY: CGFloat = -210
-    @State private var cassetteFade: CGFloat = 1
-    @State private var filmIn: CGFloat = 0
-    @State private var lidLift: CGFloat = 64
-    @State private var lidAngle: Double = 0
-    @State private var liquid: CGFloat = 0
-    @State private var chemPhase: CGFloat = 0
-    @State private var tankScale: CGFloat = 1
-    @State private var stripRise: CGFloat = 80
-    @State private var revealedPairs = 0
-    @State private var flippedPairs = 0
-    @State private var negativeShown = 0
-    @State private var negativeDensity: CGFloat = 0
-    @State private var flash: CGFloat = 0
-    @State private var keepError = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let rollId: UUID
+    let roll: Roll
+    let handoff: (Roll?) -> Void
+
+    @State private var elapsed: Double = 0
+    @State private var fastForward = false
+    @State private var primed = false
+    @State private var choosingBorder = false
     @State private var dumping = false
-    @State private var holdingKeepCard = false
-    @State private var soaked = false
-    var rollId: UUID
-    var roll: Roll
+    @State private var keepError = ""
 
-    private var live: Roll {
-        model.rolls.first(where: { $0.id == rollId }) ?? roll
-    }
-
-    private var recipe: FilmRecipe {
-        FilmCatalog.recipe(id: live.filmId)
-    }
-
-    private var pairs: [[Frame]] {
-        stride(from: 0, to: live.frames.count, by: 2).map { i in
-            Array(live.frames[i..<min(i + 2, live.frames.count)])
-        }
-    }
-
+    private var live: Roll { model.rolls.first { $0.id == rollId } ?? roll }
+    private var recipe: FilmRecipe { FilmCatalog.recipe(id: roll.filmId) }
     private var run: DevelopRun { model.developRuns[rollId] ?? DevelopRun() }
-    private var allDeveloped: Bool { run.phase == .completed }
-    private var canReveal: Bool { soaked && allDeveloped && scenePhase == .active && live.state == .developing }
+    private var clock: DevelopTiming { .init(pages: (roll.frames.count + 1) / 2, reduced: reduceMotion) }
+    private var verified: Bool { run.phase == .completed && live.state == .developing }
+    private var canPlay: Bool { scenePhase == .active && run.error == nil && model.ritualRollId == rollId }
+    private var stage: Int { needsWait ? 3 : clock.step(at: elapsed) }
+    private var revealReady: Bool { verified && primed }
+    // During removal the model has already retired the completed run. Keep
+    // the last print and its caption in place throughout the transfer.
+    private var needsWait: Bool { live.state != .ready && !revealReady && elapsed >= clock.bathEnd - 0.001 }
 
-    private var autoReveal: Int { pairs.count }
-
-    private var showKeepCard: Bool {
-        let eligible = !live.isTutorial && allDeveloped && flippedPairs >= pairs.count && !pairs.isEmpty
-        if holdingKeepCard { return eligible }
-        return eligible && !model.hasSeenKeepHint
+    private var stages: [String] {
+        let baths: [String]
+        switch recipe.process {
+        case .c41: baths = [L("显影"), L("漂白"), L("水洗")]
+        case .e6: baths = [L("一浴"), L("反转"), L("彩显")]
+        case .cine, .bw: baths = [L("显影"), L("停显"), L("定影")]
+        }
+        return [L("入罐")] + baths + [recipe.process == .e6 ? L("正片") : L("负片"), L("揭晓")]
     }
 
     var body: some View {
-        ZStack {
-            cavity
-            VStack(spacing: 16) {
-                if act == .tank || act == .chemistry { Spacer(minLength: 0) }
-                if act == .tank || act == .chemistry {
-                    tankAssembly
-                        .scaleEffect(tankScale, anchor: .bottom)
-                        .offset(y: tankY)
-                }
-                if act == .tank || act == .chemistry {
-                    caption(
-                        recipe.name,
-                        sub: act == .tank
-                            ? L("送进暗房")
-                            : developStageTitle(process: recipe.process, phase: chemPhase, progress: model.developProgress(for: live))
-                    )
-                    if act == .chemistry, !allDeveloped {
-                        recoveryControls
-                            .padding(.horizontal, 24)
+        GeometryReader { geo in
+            let layout = MarkLayout(geo)
+            let split = layout.wide
+            let issue = run.error != nil
+            let area = split ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            area {
+                chamber
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(width: layout.compactSpread ? layout.midX : (split ? geo.size.width * 0.57 : nil),
+                           height: layout.desk ? layout.upperPane + 10 : nil)
+                if layout.desk { Color.clear.frame(height: 28) }
+                Group {
+                    if issue || needsWait {
+                        let details = VStack(spacing: 12) {
+                            meter
+                            recoveryControls
+                        }
+                        ViewThatFits(in: .vertical) {
+                            details.fixedSize(horizontal: false, vertical: true)
+                            ScrollView { details }.scrollBounceBehavior(.basedOnSize)
+                        }
+                    } else {
+                        meter
                     }
-                    Spacer(minLength: 0)
+                }
+                .frame(maxWidth: 425)
+                .padding(.horizontal, layout.short ? 22 : 32)
+                .padding(.top, split ? 14 : 3)
+                .padding(.bottom, split || layout.short || issue ? 24 : 49)
+                .frame(maxWidth: .infinity, maxHeight: layout.desk ? .infinity : nil)
+                .layoutPriority(1)
+            }
+            .padding(.top, 46)
+            .overlay(alignment: .topTrailing) {
+                if !roll.isTutorial && !issue && !fastForward && !reduceMotion && elapsed < clock.reveal {
+                    Button {
+                        fastForward = true
+                        Haptics.shared.tick()
+                        if elapsed < clock.bathEnd {
+                            elapsed = clock.bathEnd
+                            Soundboard.shared.fadeOut("water")
+                            Soundboard.shared.stop("pour")
+                        }
+                        Soundboard.shared.stop("feed")
+                    } label: {
+                        Image(systemName: "forward.end.fill").frame(width: 48, height: 46)
+                    }
+                    .accessibilityLabel(L("快进显影动画"))
+                    .accessibilityIdentifier("ritual.fastForward")
+                    .padding(.trailing, 16)
                 }
             }
-            .padding(.bottom, act == .strip || act == .negative ? 8 : 0)
-            .allowsHitTesting(act == .tank || act == .chemistry)
-            if act == .negative || act == .strip {
-                stripAct
+            .overlay(alignment: .topLeading) {
+                CloseLatch(title: L("合上")) { model.pauseRitual() }
+                    .padding(.leading, 16)
+                    .disabled(dumping)
+                    .accessibilityIdentifier("ritual.pause")
             }
         }
-        .statusBarHidden()
-        .preferredColorScheme(.dark)
-        .interactiveDismissDisabled()
-        .task { await play() }
-        .task(id: canReveal) {
-            guard canReveal, act != .strip || flippedPairs < pairs.count else { return }
-            if act == .chemistry || act == .negative {
-                await pullNegative()
+        .background {
+            RadialGradient(colors: [Color(hex: 0x3f1810), Color(hex: 0x130e0c), Color(hex: 0x0c0b0a)],
+                           center: .topLeading, startRadius: 0, endRadius: 680).ignoresSafeArea()
+            Color.black.opacity(stage > 3 ? 0.38 : 0.12).ignoresSafeArea()
+        }
+        .foregroundStyle(MarkII.paper).buttonStyle(.plain)
+        .statusBarHidden().preferredColorScheme(.dark)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { if !dumping { model.pauseRitual() } }
+        .task(id: verified) {
+            primed = false
+            guard verified else { return }
+            let current = live
+            // The cover and the first frames fed into the viewer must be ready
+            // before the image is revealed. Other previews load on demand.
+            for (index, frame) in current.frames.prefix(clock.proofCount * 2).enumerated() {
                 guard !Task.isCancelled else { return }
+                if recipe.process != .e6 { _ = await model.loadNegative(roll: current, frame: frame) }
+                if index < 2 || recipe.process == .e6 { _ = await model.loadDisplay(roll: current, frame: frame) }
             }
-            await pullStrip()
+            if !Task.isCancelled { primed = true }
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active && act == .chemistry && !soaked {
-                Soundboard.shared.play("water")
-            }
+        .onChange(of: run.error) { _, error in
+            if error != nil { Haptics.shared.failure() }
+        }
+        .task(id: canPlay) { if canPlay { await play() } }
+        .onChange(of: reduceMotion) { _, _ in
+            let before = DevelopTiming(pages: clock.pages, reduced: !reduceMotion)
+            elapsed = clock.events[before.step(at: elapsed)]
         }
         .onDisappear {
             Soundboard.shared.stop("water")
             Soundboard.shared.stop("reveal")
+        }
+    }
+
+    private var chamber: some View {
+        GeometryReader { geo in
+            let w = geo.size.width
+            let h = geo.size.height
+            let size = max(0, min(w * 0.75, h * 0.84, 405))
+            let enter = clock.reduced ? (stage > 3 ? 1.0 : 0.0)
+                : clock.smooth(clock.ramp(elapsed, clock.bathEnd, clock.bathEnd + 0.42))
+            ZStack {
+                if enter < 1 {
+                    RadialGradient(colors: [Color(hex: 0x862511).opacity(0.74), .clear],
+                                   center: .center, startRadius: 0, endRadius: max(1, size * 0.92))
+                    DevelopingDrum(film: recipe, count: roll.frames.count, time: elapsed, stage: stage,
+                                   reduced: clock.reduced)
+                        .frame(width: size, height: size)
+                        .scaleEffect(1 - 0.12 * enter)
+                        .opacity(1 - enter)
+                }
+                if enter > 0 {
+                    ProofRun(roll: live, timing: clock, elapsed: elapsed, slide: recipe.process == .e6)
+                        .scaleEffect(0.96 + 0.04 * enter)
+                        .offset(y: (1 - enter) * h * 0.055).opacity(enter)
+                }
+            }
+            .frame(width: w, height: h).clipped()
+        }.accessibilityHidden(true)
+    }
+
+    private var meter: some View {
+        VStack(spacing: 9) {
+            Text(recipe.name).font(.custom("Georgia-Bold", size: 20)).tracking(0.8)
+                .lineLimit(1).minimumScaleFactor(0.76)
+            Text(recipe.process.label + "    /    " + L("\(roll.frames.count) 格"))
+                .font(HalfType.mono(12)).foregroundStyle(MarkII.silver)
+            VStack(spacing: 7) {
+                HStack(spacing: 0) {
+                    ForEach(0..<6, id: \.self) { i in
+                        if i > 0 { Spacer(minLength: 5) }
+                        Text(verbatim: MarkII.number(i + 1))
+                            .font(HalfType.mono(11, weight: .bold))
+                            .foregroundStyle(stage == i ? MarkII.lightGold : MarkII.silver.opacity(0.6))
+                    }
+                }.accessibilityHidden(true)
+                GeometryReader { geo in
+                    Capsule().fill(.white.opacity(0.17))
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(MarkII.brass)
+                                .frame(width: geo.size.width * clock.progress(at: elapsed))
+                        }
+                }.frame(height: 3)
+                Text(run.error != nil ? L("显影未完成") : (needsWait ? L("正在准备底片") : stages[stage]))
+                    .font(.system(size: 15, weight: .semibold, design: .serif))
+                    .foregroundStyle(MarkII.lightGold).frame(minHeight: 25)
+                    .accessibilityIdentifier("ritual.stage")
+            }
+            .padding(.top, 14)
         }
     }
 
@@ -148,711 +285,145 @@ struct DarkroomView: View {
         default: L("还在出片")
         }
     }
+    private func saveDeveloped(border: Bool) {
+        dumping = true
+        Task {
+            let outcome = await model.exportPrints(rollId: rollId, border: border)
+            if case .saved = outcome { Haptics.shared.latch() } else { Haptics.shared.failure() }
+            keepError = PhotoExport.toast(outcome)
+            dumping = false
+        }
+    }
 
     private var recoveryControls: some View {
-        VStack(spacing: 10) {
-            ProgressView(value: model.developProgress(for: live))
-                .tint(Color(white: 0.76))
+        VStack(spacing: 9) {
             Text("\(progressLabel) · \(run.verified.count)/\(live.frames.count)")
-                .multilineTextAlignment(.center)
+                .font(.system(size: 13)).multilineTextAlignment(.center)
             if let error = run.error {
-                Text(verbatim: error.rawValue)
-                if !run.verified.isEmpty {
-                    Button(dumping ? L("正在倒出") : L("保存已显影的照片")) {
-                        dumping = true
-                        Task {
-                            let outcome = await model.exportPrints(rollId: rollId)
-                            keepError = PhotoExport.toast(outcome)
-                            dumping = false
-                        }
-                    }
-                    .disabled(dumping)
-                    if !keepError.isEmpty { Text(keepError) }
-                }
-            }
-            HStack {
-                Button(L("合上")) { model.pauseRitual() }
-                Spacer()
-                if run.error != nil {
-                    Button(L("重试显影")) {
-                        keepError = ""
-                        model.retryDevelop(rollId)
-                    }
-                }
-            }
-            .disabled(dumping)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(minHeight: 44)
-        }
-        .font(.system(size: 12, design: .monospaced))
-        .foregroundStyle(Color(white: 0.78))
-        .frame(maxWidth: 320)
-    }
-
-    private var cavity: some View {
-        ZStack {
-            Color(red: 0.05, green: 0.04, blue: 0.04)
-            RadialGradient(
-                colors: [
-                    Color(red: 0.28, green: 0.04, blue: 0.04).opacity(safelight),
-                    Color.clear
-                ],
-                center: .top,
-                startRadius: 10,
-                endRadius: 420
-            )
-            Color(red: 1.0, green: 0.72, blue: 0.42).opacity(flash)
-        }
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.7), value: act)
-    }
-
-    private var safelight: Double {
-        switch act {
-        case .tank: 0.55
-        case .chemistry: 0.38
-        case .negative: 0.18
-        case .strip: 0.08
-        }
-    }
-
-    private var tankAssembly: some View {
-        ZStack {
-            ChromeTank(
-                cutaway: act != .tank,
-                liquid: liquid,
-                coil: act == .tank ? 0 : min(1, liquid + 0.12),
-                leader: recipe.leaderColor,
-                fluid: chemColor
-            )
-            if act == .tank {
-                cassette
-                    .offset(y: cassetteY)
-                    .opacity(cassetteFade)
-                leaderTongue
-            }
-            ChromeLid()
-                .rotationEffect(.degrees(lidAngle))
-                .offset(y: -100 - lidLift)
-            if act == .chemistry {
-                tempPlate
-                    .offset(x: 88, y: 10)
-                    .transition(.opacity)
-            }
-        }
-        .frame(width: 220, height: 260)
-    }
-
-    private var cassette: some View {
-        Image("FilmCassette")
-            .resizable()
-            .scaledToFit()
-            .frame(width: 92, height: 56)
-            .colorMultiply(recipe.silverCassette ? Color(white: 0.78) : Color.white)
-            .shadow(color: .black.opacity(0.45), radius: 8, y: 3)
-    }
-
-    private var leaderTongue: some View {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 0,
-            bottomLeadingRadius: 1,
-            bottomTrailingRadius: 1,
-            topTrailingRadius: 1
-        )
-            .fill(recipe.leaderColor)
-            .frame(width: 16, height: 72 * max(0.08, filmIn))
-            .overlay(alignment: .leading) {
-                Rectangle().fill(Color.black.opacity(0.28)).frame(width: 2)
-            }
-            .offset(y: -52 + (1 - filmIn) * 18)
-            .opacity(filmIn)
-    }
-
-    private var tempPlate: some View {
-        BrassPlate(compact: true) {
-            Text("38°C")
-        }
-    }
-
-    private var stripAct: some View {
-        VStack(spacing: 0) {
-            Text(recipe.name)
-                .font(.system(size: 16, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(white: 0.9))
-                .padding(.top, 4)
-            Text(act == .negative ? L("负片显现") : L("\(live.shotCount) 格"))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Color(white: 0.5))
-                .padding(.bottom, 12)
-            ScrollView {
-                LazyVStack(spacing: 12) {
-                    let shown = act == .negative ? Array(pairs.enumerated().prefix(max(negativeShown, 1))) : Array(pairs.enumerated())
-                    ForEach(shown, id: \.offset) { i, pair in
-                        let strip = FilmSprocketFrame(rebates: pair.map { filmRebate($0.index) }) {
-                            HStack(spacing: 2) {
-                                ForEach(pair) { frame in
-                                    stripCell(frame, pairIndex: i)
-                                        .frame(maxWidth: .infinity)
-                                        .aspectRatio(3 / 4, contentMode: .fit)
-                                        .clipped()
-                                }
-                            }
-                        }
-                        if pair.count == 1 {
-                            HStack(spacing: 0) {
-                                strip
-                                Color.clear.frame(maxWidth: .infinity)
-                            }
-                        } else {
-                            strip
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .offset(y: stripRise)
-            }
-            bottomBar
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 34)
-        }
-    }
-
-    @ViewBuilder
-    private var bottomBar: some View {
-        if flippedPairs >= pairs.count, !pairs.isEmpty {
-            if !allDeveloped {
-                recoveryControls
-            } else if showKeepCard {
-                keepCard
-            } else {
+                Text(verbatim: error.rawValue).font(HalfType.mono(11)).foregroundStyle(MarkII.silver)
+                if !keepError.isEmpty { Text(keepError).font(.system(size: 13)) }
                 HStack(spacing: 10) {
-                    if !live.isTutorial {
+                    if !run.verified.isEmpty {
                         Button {
-                            Haptics.shared.tick()
-                            model.finishRitual(loadNew: true)
+                            Haptics.shared.chrome()
+                            choosingBorder = true
                         } label: {
-                            HatchPlate(title: L("再拍一卷"), prominent: false)
+                            MarkAction(dumping ? L("正在导出") : L("保存已显影的照片"), primary: false)
                         }
-                        .buttonStyle(.plain)
+                        .confirmationDialog(L("保存已显影的照片"), isPresented: $choosingBorder) {
+                            Button(L("保留片边")) { saveDeveloped(border: true) }
+                            Button(L("净片")) { saveDeveloped(border: false) }
+                        }
                     }
                     Button {
-                        Haptics.shared.latch()
-                        model.finishRitual()
-                    } label: {
-                        HatchPlate(title: L("放入相册"), prominent: true)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        } else {
-            Color.clear.frame(height: 36)
-        }
-    }
-
-    private var keepCard: some View {
-        VStack(spacing: 12) {
-            Text(L("底片只在这台机里"))
-                .font(.system(size: 15, weight: .semibold, design: .serif))
-                .foregroundStyle(Color.white)
-            Text(L("删除 App 会把没倒走的照片一起清掉。洗好的，可以先倒进系统相册。"))
-                .font(.system(size: 11, design: .monospaced))
-                .foregroundStyle(Color(white: 0.55))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if !keepError.isEmpty {
-                Text(keepError)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Color(white: 0.72))
-            }
-            HStack(spacing: 10) {
-                Button {
-                    guard !dumping else { return }
-                    model.markKeepHint()
-                    Haptics.shared.tick()
-                    model.finishRitual(autoDump: false)
-                } label: {
-                    HatchPlate(title: L("先不倒"), prominent: false)
-                }
-                .buttonStyle(.plain)
-                .disabled(dumping)
-                Button {
-                    Task { await dumpThenFinish() }
-                } label: {
-                    HatchPlate(title: dumping ? L("正在倒出") : L("倒出这卷"), prominent: true)
-                }
-                .buttonStyle(.plain)
-                .disabled(dumping)
-            }
-        }
-        .padding(.top, 4)
-    }
-
-    private func dumpThenFinish() async {
-        guard !dumping else { return }
-        dumping = true
-        holdingKeepCard = true
-        model.markKeepHint()
-        let outcome = await model.exportPrints(rollId: rollId)
-        dumping = false
-        switch outcome {
-        case .saved, .noPrints:
-            Haptics.shared.latch()
-            model.finishRitual(autoDump: false)
-        case .noPermission, .failed:
-            keepError = PhotoExport.toast(outcome)
-        }
-    }
-
-    private func caption(_ title: String, sub: String) -> some View {
-        VStack(spacing: 4) {
-            Text(title)
-                .font(.system(size: 16, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(white: 0.88))
-            Text(sub)
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(Color(white: 0.55))
-        }
-    }
-
-    private var chemColor: Color {
-        switch recipe.process {
-        case .bw:
-            return chemPhase < 0.38
-                ? Color(red: 0.72, green: 0.58, blue: 0.22)
-                : (chemPhase < 0.72 ? Color(red: 0.55, green: 0.18, blue: 0.14) : Color(red: 0.62, green: 0.66, blue: 0.70))
-        case .e6:
-            return chemPhase < 0.38
-                ? Color(red: 0.78, green: 0.42, blue: 0.12)
-                : (chemPhase < 0.72 ? Color(red: 0.18, green: 0.42, blue: 0.55) : Color(red: 0.72, green: 0.28, blue: 0.18))
-        case .cine:
-            return chemPhase < 0.38
-                ? Color(red: 0.72, green: 0.58, blue: 0.22)
-                : (chemPhase < 0.72 ? Color(red: 0.18, green: 0.42, blue: 0.55) : Color(red: 0.62, green: 0.66, blue: 0.70))
-        case .c41:
-            return chemPhase < 0.38
-                ? Color(red: 0.78, green: 0.42, blue: 0.12)
-                : (chemPhase < 0.72 ? Color(red: 0.62, green: 0.14, blue: 0.10) : Color(red: 0.55, green: 0.62, blue: 0.68))
-        }
-    }
-
-    private func stripCell(_ frame: Frame, pairIndex: Int) -> some View {
-        let showNeg = pairIndex < negativeShown
-        let flipped = pairIndex < flippedPairs
-        let negOpacity = showNeg ? (flipped ? 0 : 0.28 + 0.72 * negativeDensity) : 0
-        return ZStack {
-            Color.black
-            negativeImage(frame)
-                .opacity(negOpacity)
-            positiveImage(frame)
-                .opacity(flipped ? 1 : 0)
-        }
-        .clipped()
-    }
-
-    @ViewBuilder
-    private func negativeImage(_ frame: Frame) -> some View {
-        FrameStill(roll: live, frame: frame, kind: .negative, empty: recipe.leaderColor)
-    }
-
-    @ViewBuilder
-    private func positiveImage(_ frame: Frame) -> some View {
-        FrameStill(roll: live, frame: frame, kind: .preview)
-    }
-
-    private func play() async {
-        if live.state == .ready {
-            await MainActor.run {
-                act = .strip
-                stripRise = 0
-                tankScale = 0.42
-                revealedPairs = pairs.count
-                flippedPairs = pairs.count
-                negativeShown = pairs.count
-                negativeDensity = 1
-            }
-            return
-        }
-        if live.state == .waiting {
-            if live.isTutorial {
-                await MainActor.run { model.finishHandoff() }
+                        Haptics.shared.chrome()
+                        keepError = ""
+                        fastForward = false
+                        elapsed = min(elapsed, clock.bathEnd * 0.75)
+                        model.retryDevelop(rollId)
+                    } label: { MarkAction(L("重试显影")) }
+                        .accessibilityIdentifier("ritual.retry")
+                }.disabled(dumping)
             } else {
-                await dropIn(handoff: true)
-                guard !Task.isCancelled else { return }
-                await MainActor.run { model.finishHandoff() }
+                ProgressView(value: model.developProgress(for: live)).tint(MarkII.gold)
             }
-            return
-        }
-        await MainActor.run {
-            act = .chemistry
-            liquid = 1
-            tankY = 0
-            lidLift = 0
-            lidAngle = 360
-            filmIn = 1
-            cassetteFade = 0
-        }
-        await soak(minimum: 6)
-        guard !Task.isCancelled else { return }
-        soaked = true
-    }
-
-    private func dropIn(handoff: Bool = false) async {
-        await MainActor.run {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) { tankY = 0 }
-        }
-        try? await Task.sleep(for: .milliseconds(380))
-        guard !Task.isCancelled else { return }
-        await MainActor.run {
-            withAnimation(.easeInOut(duration: 0.55)) { cassetteY = -96 }
-        }
-        try? await Task.sleep(for: .milliseconds(560))
-        guard !Task.isCancelled else { return }
-        Haptics.shared.thud()
-        await MainActor.run {
-            withAnimation(.easeInOut(duration: 0.6)) {
-                filmIn = 1
-                cassetteFade = 0
-                cassetteY = -70
-            }
-        }
-        try? await Task.sleep(for: .milliseconds(280))
-        guard !Task.isCancelled else { return }
-        await MainActor.run {
-            withAnimation(.easeInOut(duration: 0.32)) { lidLift = 0 }
-        }
-        try? await Task.sleep(for: .milliseconds(340))
-        for step in 1...4 {
-            if Task.isCancelled { return }
-            await MainActor.run {
-                withAnimation(.easeInOut(duration: 0.26)) { lidAngle = Double(step) * 90 }
-            }
-            try? await Task.sleep(for: .milliseconds(260))
-            guard !Task.isCancelled else { return }
-            if step == 4 { Haptics.shared.latch() } else { Haptics.shared.detent() }
-            Soundboard.shared.play("tick")
-        }
-        try? await Task.sleep(for: .milliseconds(320))
-        if handoff { return }
-        await MainActor.run {
-            withAnimation(.easeInOut(duration: 0.45)) { act = .chemistry }
         }
     }
 
-    private func soak(minimum: Double) async {
-        Soundboard.shared.play("water")
-        Haptics.shared.soakBubble()
-        await MainActor.run {
-            withAnimation(.easeInOut(duration: 1.2)) { liquid = 1 }
+    @MainActor private func play() async {
+        let sound = Soundboard.shared
+        defer {
+            sound.stop("water")
+            sound.stop("pour")
+            sound.fadeOut("feed")
         }
-        let start = Date()
-        var stage = 0
-        while Date().timeIntervalSince(start) < minimum {
-            if Task.isCancelled {
-                Soundboard.shared.stop("water")
-                return
+        if (1...3).contains(stage), !needsWait { sound.play("water") }
+        let timer = ContinuousClock()
+        var last = timer.now
+        while !Task.isCancelled && canPlay && elapsed < clock.duration {
+            let wait: Int = needsWait ? 135 : (clock.reduced ? 75 : (elapsed >= clock.bathEnd && elapsed < clock.hold ? 16 : 33))
+            do { try await Task.sleep(for: .milliseconds(wait)) } catch { return }
+            guard !Task.isCancelled, canPlay else { return }
+            let now = timer.now
+            let delta = last.duration(to: now).components
+            last = now
+            let old = elapsed
+            let increment = Double(delta.seconds) + Double(delta.attoseconds) / 1e18
+            let tick = clock.advance(from: old, delta: increment, ready: revealReady, fast: fastForward)
+            elapsed = tick.end
+            if old < clock.events[1] && elapsed >= clock.events[1] && elapsed < clock.bathEnd {
+                sound.play("water")
             }
-            let elapsed = Date().timeIntervalSince(start)
-            let t = min(1, elapsed / minimum)
-            await MainActor.run { chemPhase = CGFloat(t) }
-            let next = t < 0.38 ? 0 : (t < 0.72 ? 1 : 2)
-            if next != stage {
-                Haptics.shared.soakBubble()
-                stage = next
+            if old < clock.bathEnd && elapsed >= clock.bathEnd { sound.fadeOut("water") }
+            let haptics = Haptics.shared
+            switch clock.cue(from: tick.start, to: elapsed, rightPrint: roll.frames.count > 1 && recipe.process != .e6) {
+            case .feed:
+                sound.play("feed")
+                haptics.tooth(speed: 0, load: 0)
+            case .tooth: haptics.tooth(speed: 0, load: 0)
+            case .lid:
+                sound.play("lid")
+                haptics.thud()
+            case .lock:
+                sound.play("lever")
+                haptics.latch()
+            case .pour:
+                sound.play("pour")
+                haptics.pour()
+            case .bubble: haptics.soakBubble()
+            case .pull:
+                sound.play("feed")
+                haptics.pair()
+            case .seat: haptics.detent()
+            case .reveal:
+                sound.play("reveal")
+                haptics.swell()
+            case .right: haptics.soakBubble()
+            case nil: break
             }
-            try? await Task.sleep(for: .milliseconds(250))
+            if !clock.reduced, old < clock.hold, elapsed >= clock.hold { handoff(live) }
         }
-        guard !Task.isCancelled else { return }
-        chemPhase = 1
-        Soundboard.shared.fadeOut("water")
+        guard !Task.isCancelled, canPlay, revealReady, elapsed >= clock.duration else { return }
+        withAnimation(reduceMotion ? nil : HalfMotion.transfer, completionCriteria: .removed) {
+            model.finishRitual()
+        } completion: {
+            handoff(nil)
+        }
     }
+}
 
-    private func pullNegative() async {
-        await MainActor.run {
-            act = .negative
-            stripRise = 80
-            negativeShown = 0
-            negativeDensity = 0.12
-        }
-        try? await Task.sleep(for: .milliseconds(40))
-        guard !Task.isCancelled else { return }
-        await MainActor.run {
-            withAnimation(.spring(response: 0.7, dampingFraction: 0.82)) {
-                stripRise = 0
-                tankScale = 0.42
-                tankY = 48
-            }
-        }
-        try? await Task.sleep(for: .milliseconds(360))
-        let show = min(6, pairs.count)
-        let warm = live
-        for pair in pairs.prefix(show) {
-            for frame in pair {
-                guard !Task.isCancelled else { return }
-                _ = await model.loadNegative(roll: warm, frame: frame)
-            }
-        }
-        for i in 0..<show {
-            if Task.isCancelled { return }
-            await MainActor.run {
-                withAnimation(.easeOut(duration: Haptics.reduceMotion ? 0.04 : 0.18)) {
-                    negativeShown = i + 1
+private struct ProofRun: View {
+    let roll: Roll
+    let timing: DevelopTiming
+    let elapsed: Double
+    let slide: Bool
+
+    var body: some View {
+        let offset = timing.page(at: elapsed)
+        let current = Int(offset.rounded())
+        let pages = max(0, current - 1)..<min(timing.proofCount, current + 2)
+        GeometryReader { geo in
+            let aspect = FilmGeometry(count: 2, bordered: true).aspect
+            let width = min(geo.size.width * 0.89, geo.size.height * 0.94 * aspect, 640)
+            let h = width / aspect
+            ZStack {
+                ForEach(pages, id: \.self) { page in
+                    let start = page * 2
+                    let frames = Array(roll.frames[start..<min(roll.frames.count, start + 2)])
+                    let x = Double(page) - offset
+                    // Reversal film goes directly to the positive. Other stocks
+                    // transition from their own negatives, left first, then right.
+                    let lead = page != 0 && !slide
+                    FilmStrip(roll: roll, frames: frames, kind: lead ? .negative : .display,
+                              negative: !slide && page == 0, reveal: slide || lead ? 1 : timing.image(at: elapsed, slot: 0),
+                              rightReveal: slide || lead ? 1 : timing.image(at: elapsed, slot: 1),
+                              movingCover: page == 0)
+                        .frame(width: width * CGFloat(frames.count) / 2, height: h)
+                        .shadow(color: .black.opacity(0.55), radius: 5, y: 4)
+                        .opacity(page == 0 ? 1 : 1 - timing.ramp(elapsed, timing.reveal - 0.52, timing.reveal - 0.32))
+                        .position(x: geo.size.width / 2 + x * (width + 16), y: geo.size.height / 2)
                 }
-            }
-            if i == 0 { Haptics.shared.pair() }
-            try? await Task.sleep(for: .milliseconds(Haptics.reduceMotion ? 80 : 220))
+            }.frame(width: geo.size.width, height: geo.size.height)
         }
-        await MainActor.run {
-            withAnimation(.easeOut(duration: 0.35)) {
-                negativeShown = pairs.count
-            }
-            withAnimation(.easeInOut(duration: 2)) {
-                negativeDensity = 1
-            }
-        }
-        try? await Task.sleep(for: .milliseconds(2000))
-    }
-
-    private func pullStrip() async {
-        await MainActor.run {
-            act = .strip
-        }
-        try? await Task.sleep(for: .milliseconds(180))
-        for i in flippedPairs..<autoReveal {
-            if Task.isCancelled { return }
-            await revealPair(i)
-        }
-    }
-
-    private func revealPair(_ i: Int) async {
-        let revealDur = Haptics.reduceMotion ? 0.04 : 0.18
-        let flipDur = Haptics.reduceMotion ? 0.06 : 0.22
-        await MainActor.run {
-            withAnimation(.easeOut(duration: revealDur)) {
-                revealedPairs = i + 1
-                negativeShown = max(negativeShown, i + 1)
-            }
-        }
-        try? await Task.sleep(for: .milliseconds(Haptics.reduceMotion ? 40 : 80))
-        await MainActor.run {
-            withAnimation(.easeInOut(duration: flipDur)) {
-                flippedPairs = i + 1
-            }
-        }
-        if i == 0 {
-            Soundboard.shared.play("reveal")
-            Haptics.shared.swell()
-            await MainActor.run { flash = 0.22 }
-            try? await Task.sleep(for: .milliseconds(80))
-            await MainActor.run {
-                withAnimation(.easeOut(duration: 0.55)) { flash = 0 }
-            }
-        } else {
-            Haptics.shared.pair()
-        }
-        try? await Task.sleep(for: .milliseconds(Haptics.reduceMotion ? 40 : 160))
-    }
-}
-
-private struct ChromeTank: View {
-    var cutaway: Bool
-    var liquid: CGFloat
-    var coil: CGFloat
-    var leader: Color
-    var fluid: Color
-
-    private let w: CGFloat = 148
-    private let h: CGFloat = 196
-
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(white: 0.34), Color(white: 0.14), Color(white: 0.22)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(width: w, height: h)
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(
-                    LinearGradient(colors: [Color(white: 0.72), Color(white: 0.28)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1.4
-                )
-                .frame(width: w, height: h)
-                .metalHighlight(RoundedRectangle(cornerRadius: 10), lineWidth: 2, opacity: 0.44)
-            LinearGradient(
-                colors: [Color.white.opacity(0.22), Color.clear, Color.white.opacity(0.06)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-            .frame(width: 18, height: h - 28)
-            .offset(x: -52)
-            .allowsHitTesting(false)
-            if cutaway {
-                interior
-            }
-            Ellipse()
-                .fill(
-                    LinearGradient(
-                        colors: [Color(white: 0.55), Color(white: 0.22)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(width: w, height: 22)
-                .overlay(Ellipse().stroke(Color.white.opacity(0.28), lineWidth: 0.7))
-                .metalHighlight(Ellipse(), opacity: 0.35)
-                .offset(y: -h / 2 + 8)
-            Ellipse()
-                .fill(Color(white: 0.06))
-                .frame(width: 118, height: 14)
-                .overlay(Ellipse().stroke(Color(white: 0.32), lineWidth: 0.6))
-                .offset(y: -h / 2 + 10)
-        }
-        .frame(width: w, height: h)
-        .shadow(color: .black.opacity(0.55), radius: 14, y: 8)
-        .animation(.easeInOut(duration: 0.8), value: fluid)
-        .animation(.easeInOut(duration: 0.45), value: cutaway)
-    }
-
-    private var interior: some View {
-        let innerW: CGFloat = 124
-        let innerH: CGFloat = 158
-        return ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color(red: 0.04, green: 0.035, blue: 0.03))
-                .frame(width: innerW, height: innerH)
-            ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [fluid.opacity(0.92), fluid.opacity(0.48)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(width: innerW - 6, height: max(4, (innerH - 12) * liquid))
-                if liquid > 0.08 {
-                    ChemBubbles(fluid: fluid)
-                        .frame(width: innerW - 12, height: max(8, (innerH - 18) * liquid))
-                        .clipped()
-                }
-            }
-            .padding(.bottom, 10)
-            FilmCoil(leader: leader, density: coil)
-                .frame(width: 90, height: 90)
-                .opacity(0.28 + 0.72 * coil)
-                .padding(.bottom, 36)
-        }
-        .frame(width: w, height: h)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .offset(y: 6)
-    }
-}
-
-private struct ChromeLid: View {
-    var body: some View {
-        ZStack {
-            Circle()
-                .fill(Color.black.opacity(0.5))
-                .frame(width: 128, height: 128)
-            Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [Color(white: 0.34), Color(white: 0.14)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(width: 118, height: 118)
-            Circle()
-                .stroke(
-                    LinearGradient(colors: [Color(white: 0.72), Color(white: 0.28)], startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1.6
-                )
-                .frame(width: 118, height: 118)
-                .metalHighlight(Circle(), lineWidth: 2, opacity: 0.46)
-            ForEach(0..<12, id: \.self) { i in
-                Capsule()
-                    .fill(Color.black.opacity(0.28))
-                    .frame(width: 4, height: 11)
-                    .offset(y: -46)
-                    .rotationEffect(.degrees(Double(i) * 30))
-            }
-            Capsule()
-                .fill(
-                    LinearGradient(
-                        colors: [Color(white: 0.88), Color(white: 0.42)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
-                .frame(width: 6, height: 28)
-                .metalHighlight(Capsule(), lineWidth: 1)
-            Circle()
-                .fill(Color(white: 0.78))
-                .overlay(Circle().stroke(Color.white.opacity(0.4), lineWidth: 0.6))
-                .frame(width: 10, height: 10)
-                .offset(y: -16)
-        }
-        .frame(width: 128, height: 128)
-    }
-}
-
-private struct FilmCoil: View {
-    var leader: Color
-    var density: CGFloat
-
-    var body: some View {
-        Canvas { ctx, size in
-            let c = CGPoint(x: size.width / 2, y: size.height / 2)
-            let maxR = min(size.width, size.height) * 0.46
-            for i in 0..<5 {
-                let t = CGFloat(i) / 4
-                let r = maxR * (0.28 + 0.72 * t)
-                var ring = Path()
-                ring.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-                ctx.stroke(ring, with: .color(leader.opacity(0.32 + 0.55 * density)), lineWidth: 4.2 - t * 1.5)
-            }
-            let holeR = maxR * 0.9
-            for i in 0..<16 {
-                let a = Double(i) / 16 * .pi * 2
-                let p = CGPoint(x: c.x + holeR * CGFloat(cos(a)), y: c.y + holeR * CGFloat(sin(a)))
-                let hole = Path(roundedRect: CGRect(x: p.x - 2.1, y: p.y - 1.3, width: 4.2, height: 2.6), cornerRadius: 0.5)
-                ctx.fill(hole, with: .color(.black.opacity(0.55)))
-            }
-            var core = Path()
-            core.addEllipse(in: CGRect(x: c.x - 7, y: c.y - 7, width: 14, height: 14))
-            ctx.fill(core, with: .color(Color(white: 0.12)))
-            ctx.stroke(core, with: .color(Color(white: 0.35)), lineWidth: 0.7)
-        }
-    }
-}
-
-private struct ChemBubbles: View {
-    var fluid: Color
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 15, paused: false)) { timeline in
-            Canvas { ctx, size in
-                var rng = SeededRandom(0xB0BB1E)
-                let t = timeline.date.timeIntervalSinceReferenceDate
-                for i in 0..<14 {
-                    let x = rng.unit() * size.width
-                    let speed = 18.0 + rng.unit() * 28
-                    let sizeJ = 1.6 + rng.unit() * 2.8
-                    let phase = rng.unit() * 8
-                    let y = size.height - CGFloat((t * speed + phase * 12).truncatingRemainder(dividingBy: Double(size.height + 16)))
-                    let wobble = sin(t * 2.2 + Double(i)) * 3.2
-                    let rect = CGRect(x: x + wobble - sizeJ, y: y, width: sizeJ * 2, height: sizeJ * 2)
-                    ctx.fill(Path(ellipseIn: rect), with: .color(Color.white.opacity(0.18)))
-                    ctx.stroke(Path(ellipseIn: rect), with: .color(fluid.opacity(0.35)), lineWidth: 0.4)
-                }
-            }
-        }
-        .allowsHitTesting(false)
     }
 }

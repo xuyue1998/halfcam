@@ -16,6 +16,13 @@ NS_ASSUME_NONNULL_BEGIN
             completionHandler:(void (^)(CMTime syncTime))handler
     NS_SWIFT_NAME(hc_setExposure(duration:iso:completionHandler:));
 
+- (BOOL)hc_setLensAperture:(float)lensAperture
+                  duration:(CMTime)duration
+                       ISO:(float)iso
+         completionHandler:(void (^)(CMTime syncTime))handler
+    NS_SWIFT_NAME(hc_setExposure(lensAperture:duration:iso:completionHandler:))
+    API_AVAILABLE(ios(27.0));
+
 @end
 
 NS_ASSUME_NONNULL_END

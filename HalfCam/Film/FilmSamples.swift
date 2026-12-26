@@ -40,19 +40,24 @@ enum FilmSamples {
     }
 }
 
+extension FilmRecipe {
+    func proofKey(_ paper: String) -> String { id + "--" + (papers.isEmpty ? "scan" : paper) }
+}
+
 // Reference prints use the stock's default grain, independent of the user's roll.
 struct FilmComparison: View {
-    @Environment(\.dismiss) private var dismiss
     let original: FilmRecipe
     let paper: String
+    let close: () -> Void
     let apply: (FilmRecipe, String) -> Void
     @State private var candidate: FilmRecipe
     @State private var stock: String
     @State private var detail: Detail = .portrait
 
-    init(original: FilmRecipe, paper: String, apply: @escaping (FilmRecipe, String) -> Void) {
+    init(original: FilmRecipe, paper: String, close: @escaping () -> Void, apply: @escaping (FilmRecipe, String) -> Void) {
         self.original = original
         self.paper = paper
+        self.close = close
         self.apply = apply
         let alternate = original.papers.first { $0 != paper }
         let other = alternate == nil ? FilmCatalog.films(in: original.group).first { $0.id != original.id } : nil
@@ -85,48 +90,77 @@ struct FilmComparison: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Picker(L("查看局部"), selection: $detail) {
-                        ForEach(Detail.allCases, id: \.self) { part in
-                            Text(part.title).tag(part)
+        GeometryReader { geo in
+            let layout = MarkLayout(geo)
+            VStack(spacing: 0) {
+                MarkHeader(L("同图对比"), close: close)
+                if layout.split {
+                    let flow = layout.wide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+                    flow {
+                        ScrollView(showsIndicators: false) { proofs(layout) }
+                            .scrollBounceBehavior(.basedOnSize)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .frame(width: layout.compactSpread ? layout.midX : nil,
+                                   height: layout.desk ? layout.upperPane : nil)
+                        if layout.desk { Color.clear.frame(height: 28) }
+                        VStack(spacing: 0) {
+                            ScrollView(showsIndicators: false) { settings(layout) }
+                                .scrollBounceBehavior(.basedOnSize)
+                            applyButton
                         }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.black.opacity(0.15))
                     }
-                    .pickerStyle(.segmented)
-                    HStack(alignment: .top, spacing: 8) {
-                        proof(original, paper, label: L("当前搭配"))
-                        proof(candidate, stock, label: L("试选搭配"))
-                    }
-                    VStack(spacing: 0) {
-                        choices
-                    }
-                    Divider()
-                    HStack(alignment: .top, spacing: 12) {
-                        notes(original, paper)
-                        notes(candidate, stock)
-                    }
-                    Text(L("样片采用各卷默认颗粒，未加黑白滤镜。灯点为模拟强光。"))
-                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 0) {
+                            proofs(layout)
+                            settings(layout)
+                        }
+                    }.scrollBounceBehavior(.basedOnSize)
+                    applyButton
                 }
-                .padding()
-            }
-            .background(HalfColor.cavity)
-            .navigationTitle(L("同图对比"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("返回")) { dismiss() } }
-            }
-            .safeAreaInset(edge: .bottom) {
-                Button { apply(candidate, stock) } label: {
-                    HatchPlate(title: L("选用右侧搭配"), prominent: true)
-                }
-                .buttonStyle(.plain)
-                .padding()
-                .background(HalfColor.cavity)
             }
         }
-        .tint(HalfColor.brassInk)
+        .background { MarkSurface().ignoresSafeArea() }.tint(MarkII.lightGold)
+    }
+
+    private func proofs(_ layout: MarkLayout) -> some View {
+        VStack(spacing: layout.short || layout.desk ? 8 : 14) {
+            MarkSegment(labels: Detail.allCases.map(\.title), selected: Detail.allCases.firstIndex(of: detail) ?? 0) {
+                detail = Detail.allCases[$0]
+            }
+            HStack(alignment: .top, spacing: 9) {
+                proof(original, paper, label: L("当前搭配"))
+                proof(candidate, stock, label: L("试选搭配"))
+            }
+            .frame(maxWidth: layout.split ? (layout.desk ? 360 : 540) : (layout.short ? 286 : 390))
+        }
+        .padding(.top, layout.short || layout.desk ? 8 : 16)
+        .padding(.horizontal, layout.margin)
+    }
+
+    private func settings(_ layout: MarkLayout) -> some View {
+        VStack(spacing: 0) {
+            choices
+            Divider().overlay(MarkII.line)
+            HStack(alignment: .top, spacing: 12) {
+                notes(original, paper)
+                notes(candidate, stock)
+            }
+            .padding(.vertical, 12)
+            Text(L("样片采用各卷默认颗粒，未加黑白滤镜。灯点为模拟强光。"))
+                .font(.system(size: 12)).foregroundStyle(MarkII.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 8)
+        }.padding(.horizontal, layout.margin).padding(.top, layout.split ? 18 : 8)
+    }
+
+    private var applyButton: some View {
+        Button { Haptics.shared.latch(); apply(candidate, stock) } label: { MarkAction(L("选用右侧搭配")) }
+            .buttonStyle(.plain).padding(.horizontal, 20).padding(.vertical, 10)
+            .accessibilityIdentifier("compare.apply")
     }
 
     @ViewBuilder private var choices: some View {
@@ -135,6 +169,8 @@ struct FilmComparison: View {
                 Section(group.title) {
                     ForEach(FilmCatalog.films(in: group)) { film in
                         Button(film.name) {
+                            guard film.id != candidate.id else { return }
+                            Haptics.shared.tick()
                             if !film.papers.contains(stock) { stock = film.defaultPaperId }
                             candidate = film
                         }
@@ -147,10 +183,14 @@ struct FilmComparison: View {
         if candidate.papers.count > 1 {
             Menu {
                 ForEach(candidate.papers, id: \.self) { id in
-                    Button(PaperCatalog.name(id)) { stock = id }
+                    Button(PaperCatalog.name(id)) {
+                        guard id != stock else { return }
+                        stock = id
+                        Haptics.shared.tick()
+                    }
                 }
             } label: {
-                selector(candidate.papers == PaperCatalog.cine ? L("电影印片") : L("相纸"),
+                selector(candidate.papers == PaperCatalog.cine ? L("电影印片") : L("显影相纸"),
                          PaperCatalog.name(stock))
             }
         }
@@ -180,7 +220,7 @@ struct FilmComparison: View {
     }
 
     private func proof(_ film: FilmRecipe, _ id: String, label: String) -> some View {
-        let key = film.id + "--" + (film.papers.isEmpty ? "scan" : id)
+        let key = film.proofKey(id)
         return VStack(alignment: .leading, spacing: 8) {
             Text(label).font(.caption).foregroundStyle(HalfColor.brassInk)
             Color.black
@@ -189,7 +229,7 @@ struct FilmComparison: View {
                     ComparisonPrint(key: key, crop: detail.crop)
                 }
                 .accessibilityLabel(film.name + " · " + detail.title)
-            Text(film.name).font(HalfType.serif(15))
+            Text(film.name).font(HalfType.serif(15)).lineLimit(1).minimumScaleFactor(0.68)
             Text(film.printName(id)).foregroundStyle(HalfColor.brassInk)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -198,7 +238,7 @@ struct FilmComparison: View {
     }
 }
 
-private struct ComparisonPrint: View {
+struct ComparisonPrint: View {
     let key: String
     let crop: CGRect
     @State private var image: UIImage?
@@ -223,46 +263,66 @@ private struct ComparisonPrint: View {
 }
 
 struct FilmSampleStrip: View {
-    var filmId: String
+    let urls: [URL]
+    let height: CGFloat
     var onOpen: (Int) -> Void
 
-    private var urls: [URL] { FilmSamples.urls(for: filmId) }
-
     var body: some View {
-        if urls.isEmpty {
-            EmptyView()
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L("样片"))
-                    .font(.system(size: 14))
-                    .foregroundStyle(Color(white: 0.78))
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(urls.enumerated()), id: \.offset) { i, url in
-                            Button {
-                                onOpen(i)
-                                Haptics.shared.chrome()
-                            } label: {
-                                FilmSampleStill(url: url)
-                                    .frame(width: 72, height: 96)
-                                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                            .stroke(Color.white.opacity(0.22), lineWidth: 0.6)
-                                    )
-                            }
-                            .buttonStyle(.plain)
+        let unit = height / FilmGeometry.stripHeight
+        let photo = FilmGeometry.pictureHeight * unit
+        let width = 180 * unit
+        let pitch = FilmGeometry.pitch * unit
+        let edge = (height - photo) / 2
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                ForEach(Array(urls.enumerated()), id: \.offset) { i, url in
+                    Button {
+                        onOpen(i)
+                        Haptics.shared.chrome()
+                    } label: {
+                        VStack(spacing: 0) {
+                            holes(height: edge, width: pitch)
+                            FilmSampleStill(url: url)
+                                .frame(width: width, height: photo).clipped()
+                            holes(height: edge, width: pitch)
                         }
+                        .frame(width: pitch)
+                        .background(Color(hex: 0x130e09))
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L("放大样片 \(i+1)"))
+                    .accessibilityIdentifier("load.sample.\(i)")
                 }
             }
+            .scrollTargetLayout()
         }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .frame(maxWidth: ceil(CGFloat(urls.count) * pitch))
+        .frame(maxWidth: .infinity)
+        .shadow(color: .black.opacity(0.5), radius: 3, y: 2)
+        .frame(height: height)
+        .id(urls)
+    }
+
+    private func holes(height: CGFloat, width: CGFloat) -> some View {
+        let scale = width / FilmGeometry.pitch
+        return Canvas { context, _ in
+            context.scaleBy(x: scale, y: scale)
+            for center in FilmGeometry.holeCenters(frames: 1) {
+                let path = FilmGeometry.perforationPath(center: center, row: FilmGeometry.rebate / 2)
+                context.fill(Path(path), with: .color(Color(uiColor: FilmEdgeMarks.perforation)))
+            }
+        }
+        .frame(width: width, height: height)
+        .clipped()
+        .accessibilityHidden(true)
     }
 }
 
 struct FilmSampleStill: View {
     var url: URL
-    var fill: Bool = true
+    var fullSize: Bool = false
     @State private var image: UIImage?
 
     var body: some View {
@@ -270,7 +330,7 @@ struct FilmSampleStill: View {
             if let image {
                 Image(uiImage: image)
                     .resizable()
-                    .aspectRatio(contentMode: fill ? .fill : .fit)
+                    .scaledToFit()
             } else {
                 Color(white: 0.12)
             }
@@ -280,7 +340,7 @@ struct FilmSampleStill: View {
             let source = url
             let key = "sample:" + source.absoluteString
             let decoded: UIImage?
-            if fill {
+            if !fullSize {
                 decoded = await ImageStore.shared.loadPreview(key: key, url: source, writeDiskCache: false)
             } else {
                 decoded = await ImageStore.shared.loadDisplay(key: key + ":1600", url: source, maxSide: 1600)
@@ -298,12 +358,12 @@ struct FilmSampleLightbox: View {
     var body: some View {
         if let i = index, urls.indices.contains(i) {
             ZStack {
-                Color.black.opacity(0.88)
+                Color.black
                     .ignoresSafeArea()
                 TabView(selection: lightboxIndex) {
                     ForEach(Array(urls.enumerated()), id: \.offset) { n, url in
                         VStack(spacing: 16) {
-                            FilmSampleStill(url: url, fill: false)
+                            FilmSampleStill(url: url, fullSize: true)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                             if let contributor = FilmSamples.contributor(for: url) {
                                 Text(L("投稿人：\(contributor)"))
@@ -324,7 +384,9 @@ struct FilmSampleLightbox: View {
             }
             .contentShape(Rectangle())
             .simultaneousGesture(TapGesture().onEnded { close() })
-            .ignoresSafeArea()
+            .overlay(alignment: .topLeading) {
+                CloseLatch { index = nil }.padding(.horizontal, 16)
+            }
             .statusBarHidden()
         }
     }
@@ -332,7 +394,11 @@ struct FilmSampleLightbox: View {
     private var lightboxIndex: Binding<Int> {
         Binding(
             get: { index ?? 0 },
-            set: { index = $0 }
+            set: { next in
+                guard let current = index, current != next, urls.indices.contains(next) else { return }
+                index = next
+                Haptics.shared.pair()
+            }
         )
     }
 

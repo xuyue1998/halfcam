@@ -37,3 +37,12 @@ HALF CAM 是独立的半格胶片机应用，按 GNU GPL-3.0-or-later 发布，�
 HALF CAM 与任何胶片或相机品牌无关，也不表示获得其授权或认可。
 
 对应源码：https://github.com/xuyue1998/halfcam
+
+## Depth Anything V2 Small · 四目立体冲印
+
+HALF CAM downloads the unmodified Small FP16 Core ML package from Apple on request. Model weights are not bundled.
+用户选择下载时直接从 Apple 获取 Small FP16 模型，应用包不内置权重。
+
+- [Depth Anything V2, Lihe Yang et al.](https://github.com/DepthAnything/Depth-Anything-V2)
+- [Core ML conversion by Apple](https://huggingface.co/apple/coreml-depth-anything-v2-small)
+- [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)

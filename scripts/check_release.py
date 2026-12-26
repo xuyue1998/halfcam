@@ -52,12 +52,18 @@ def check_icon(data):
 
 
 def check_privacy(manifest):
-    """Guard the reviewed local-only data flow, not arbitrary future behavior."""
+    """Guard opt-in analytics and local-only photo processing."""
     errors = []
     if manifest.get("NSPrivacyTracking") is not False or manifest.get("NSPrivacyTrackingDomains") != []:
         errors.append("Privacy manifest differs from the reviewed no-tracking behavior")
-    if manifest.get("NSPrivacyCollectedDataTypes") != []:
-        errors.append("Review data flow: on-device photos are not collected user content")
+    expected = [
+        dict(NSPrivacyCollectedDataType="NSPrivacyCollectedDataType" + category,
+             NSPrivacyCollectedDataTypeLinked=True, NSPrivacyCollectedDataTypeTracking=False,
+             NSPrivacyCollectedDataTypePurposes=["NSPrivacyCollectedDataTypePurposeAnalytics"])
+        for category in ("DeviceID", "ProductInteraction", "PurchaseHistory")
+    ]
+    if manifest.get("NSPrivacyCollectedDataTypes") != expected:
+        errors.append("Review opt-in analytics declarations. Photos must remain local.")
     reasons = {
         item["NSPrivacyAccessedAPIType"]: set(item["NSPrivacyAccessedAPITypeReasons"])
         for item in manifest["NSPrivacyAccessedAPITypes"]
@@ -175,6 +181,31 @@ def check_samples(root):
     return facts, errors
 
 
+def check_mark_ii(textures, prints):
+    """Make sure every selectable film and paper has its on-device art."""
+    source = (ROOT / "HalfCam/Film/FilmCatalog.swift").read_text()
+    papers = {name: re.findall(r'"([a-z0-9_]+)"', values)
+              for name, values in re.findall(r"static let (\w+)\s*=\s*\[([^]]*)\]", source)}
+    films = re.findall(r'stock\(look\.\w+,\s*id:\s*"(\w+)".*?\bpapers:\s*(?:PaperCatalog\.(\w+)|\[\])',
+                       source, flags=re.DOTALL)
+    cassettes = {f"{name}.webp" for name, _ in films}
+    proofs = {f"{name}--{paper}.webp" for name, group in films
+              for paper in (papers[group] if group else ["scan"])}
+    errors = []
+    if not films or len(films) != len(cassettes) or len(films) != source.count("stock(look."):
+        errors.append("Missing or duplicate film identifiers")
+    for folder, expected in [(textures / "cassettes", cassettes), (prints, proofs)]:
+        present = {f.name for f in folder.glob("*.webp") if f.is_file() and f.stat().st_size}
+        for name in sorted(expected - present):
+            errors.append(f"Missing or empty image: {name}")
+        for name in sorted(present - expected):
+            errors.append(f"Unreferenced image: {name}")
+    for name in ("brush.png", "grain.png"):
+        if not (textures / name).is_file() or not (textures / name).stat().st_size:
+            errors.append(f"Missing or empty texture: {name}")
+    return {"cassettes": len(cassettes), "proofs": len(proofs)}, errors
+
+
 def check_archive(archive, version, build):
     errors = []
     facts = {}
@@ -185,7 +216,7 @@ def check_archive(archive, version, build):
         info = plistlib.loads((bundle / "Info.plist").read_bytes())
         if (info["CFBundleShortVersionString"], info["CFBundleVersion"]) != (version, build):
             errors.append(f"{bundle.name}: version differs from source")
-        if info.get("MinimumOSVersion") != "17.0" or info.get("UIDeviceFamily") != [1]:
+        if info.get("MinimumOSVersion") != "17.0" or info.get("UIDeviceFamily") != [1, 2]:
             errors.append(f"{bundle.name}: unexpected supported OS/device family")
         binary = bundle / info["CFBundleExecutable"]
         architectures = tool("lipo", "-archs", str(binary)).strip()
@@ -231,12 +262,30 @@ def check_archive(archive, version, build):
                       for p in samples.rglob("*") if p.is_file() and not p.name.startswith("."))
     facts["samples"], problems = check_samples(app / "samples")
     errors.extend("packaged samples: " + problem for problem in problems)
+    for folder in (ROOT / "HalfCam/Resources/MarkII", ROOT / "docs/film-guide/prints"):
+        resources.extend((p, app / folder.name / p.relative_to(folder))
+                         for p in folder.rglob("*") if p.is_file() and not p.name.startswith("."))
+    facts["packagedMarkII"], problems = check_mark_ii(app / "MarkII", app / "prints")
+    errors.extend("packaged Mark II: " + problem for problem in problems)
     for original, packaged in resources:
         if not packaged.is_file() or not packaged.stat().st_size or digest(original) != digest(packaged):
             errors.append(f"Missing, empty or stale packaged resource: {packaged.relative_to(app)}")
     if list(app.rglob("*.storekit")):
         errors.append("Local StoreKit testing configuration included in release app")
     app_info = plistlib.loads((app / "Info.plist").read_bytes())
+    fonts = app_info.get("UIAppFonts", [])
+    source_fonts = plistlib.loads((ROOT / "HalfCam/AppInfo.plist").read_bytes()).get("UIAppFonts", [])
+    if not fonts or set(fonts) != set(source_fonts):
+        errors.append("Compiled UIAppFonts differs from the project")
+    for font in fonts:
+        if not (app / font).is_file():
+            errors.append(f"Registered app font not found: {font}")
+    facts["registeredFonts"] = fonts
+    orientations = set(app_info.get("UISupportedInterfaceOrientations~ipad", []))
+    required = {"UIInterfaceOrientation" + orientation for orientation in
+                ("Portrait", "PortraitUpsideDown", "LandscapeLeft", "LandscapeRight")}
+    if app_info.get("UIRequiresFullScreen") or not required.issubset(orientations):
+        errors.append("Missing iPad windowing or rotation support")
     if app_info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {}).get("CFBundleIconName") != "AppIcon":
         errors.append("App icon missing from compiled Info.plist")
     facts["comparedResources"] = len(resources)
@@ -246,10 +295,23 @@ def check_archive(archive, version, build):
     return facts, errors
 
 
+def check_public_privacy(page):
+    # Compare what the app links to against the reviewed bilingual policy.
+    expected = (ROOT / "docs/privacy.html").read_text()
+    if any(term not in page for term in ("第三方服务器", "third-party servers",
+                                         "https://amplitude.com/privacy")):
+        return ["Live privacy policy is missing the bilingual analytics disclosure or provider link"]
+    if page.strip() != expected.strip():
+        return ["Live privacy policy differs from docs/privacy.html"]
+    return []
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--public-privacy", action="store_true",
+                        help="Also verify the published policy linked by the app")
     args = parser.parse_args()
     report = {"checkedAt": datetime.now(timezone.utc).isoformat(), "errors": []}
     errors = report["errors"]
@@ -262,10 +324,25 @@ def main():
         errors.extend(check_icon((ROOT / "HalfCam/Assets.xcassets/AppIcon.appiconset/AppIcon.png").read_bytes()))
         report["sourceSamples"], problems = check_samples(ROOT / "HalfCam/Resources/samples")
         errors.extend("source samples: " + problem for problem in problems)
+        report["sourceMarkII"], problems = check_mark_ii(
+            ROOT / "HalfCam/Resources/MarkII", ROOT / "docs/film-guide/prints")
+        errors.extend("source Mark II: " + problem for problem in problems)
         if args.archive:
             report["archive"] = str(args.archive.resolve())
             facts, problems = check_archive(args.archive, version, build)
             report.update(facts)
+            errors.extend(problems)
+        report["publicPrivacyVerified"] = None
+        if args.public_privacy:
+            import urllib.request
+            report["publicPrivacyVerified"] = False
+            legal = (ROOT / "HalfCam/Legal.swift").read_text()
+            match = re.search(r'static let privacy = URL\(string: "(https://[^"]+)"', legal)
+            if not match:
+                raise ValueError("Missing HTTPS privacy URL")
+            with urllib.request.urlopen(match.group(1), timeout=15) as response:
+                problems = check_public_privacy(response.read().decode("utf-8"))
+            report["publicPrivacyVerified"] = not problems
             errors.extend(problems)
     except (OSError, KeyError, ValueError, plistlib.InvalidFileException, subprocess.TimeoutExpired) as error:
         errors.append(str(error))

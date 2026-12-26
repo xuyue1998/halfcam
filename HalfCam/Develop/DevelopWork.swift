@@ -150,6 +150,10 @@ struct DevelopFiles {
         return image
     }
 
+    func canRebuildPreview(from url: URL) -> Bool {
+        autoreleasepool { decode(url, edge: 128) != nil }
+    }
+
     func recover(_ frame: Frame) -> Print? {
         autoreleasepool {
             let canonical = String(format: "%03d_pos.jpg", frame.index)
@@ -197,15 +201,22 @@ struct DevelopFiles {
         catch { throw DevelopError.io(error, fallback: .write) }
     }
 
-    func develop(_ frame: Frame, roll: Roll, recipe: FilmRecipe, attempt: Int) throws -> Print {
+    private func readNegative(_ name: String) throws -> Data {
         try checkActive()
-        let url = directory.appendingPathComponent(frame.fileName)
+        guard !name.contains("/"), !name.contains("\0"), name != ".." else { throw DevelopError.read }
+        let url = directory.appendingPathComponent(name)
         let sealed: Data
         do { sealed = try Data(contentsOf: url, options: .mappedIfSafe) }
         catch { throw DevelopError.io(error, fallback: .read) }
         guard let data = FrameCrypto.open(sealed) else { throw DevelopError.decrypt }
         guard !data.isEmpty, !data.starts(with: [0xff, 0xd8]) || data.suffix(2).elementsEqual([0xff, 0xd9])
         else { throw DevelopError.decode }
+        return data
+    }
+
+    func develop(_ frame: Frame, roll: Roll, recipe: FilmRecipe, attempt: Int) throws -> Print {
+        let data = try readNegative(frame.fileName)
+        let second = try frame.secondExposure.map { try readNegative($0.fileName) }
         try checkActive()
         #if !targetEnvironment(simulator)
         // One 4032 x 3024 RGBAf input alone needs 186 MiB. Under pressure
@@ -226,7 +237,7 @@ struct DevelopFiles {
             let required = 24 * pixels + 12 * min(pixels, 2048 * 2048) + 32 * 1_048_576
             guard space >= Int64(required) else { throw DevelopError.storage }
         }
-        let output = try SpektraEngine.shared.develop(data: data, recipe: recipe, roll: roll, frame: frame,
+        let output = try SpektraEngine.shared.develop(data: data, second: second, recipe: recipe, roll: roll, frame: frame,
                                                      ticket: ticket, attempt: attempt)
         try checkActive()
         let name = String(format: "%03d_pos.jpg", frame.index)

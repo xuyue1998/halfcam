@@ -73,6 +73,14 @@ final class MetalLight {
     private let motion = CMMotionManager()
     @ObservationIgnored private var trackingID = 0
     private(set) var tilt: CGPoint?
+    private(set) var tiltMotion = 0.0
+
+    // Boost the glass only while moving, even if the phone settles at an angle.
+    static func nextTiltMotion(current: Double, speed: Double) -> Double {
+        let target = min(1, max(0, (speed - 0.035) / 0.22))
+        let next = current + (target - current) * (target > current ? 0.48 : 0.08)
+        return next < 0.01 ? 0 : next
+    }
 
     func trackTilt() async {
         guard motion.isDeviceMotionAvailable, !Task.isCancelled else { return }
@@ -87,13 +95,18 @@ final class MetalLight {
             if trackingID == id {
                 motion.stopDeviceMotionUpdates()
                 tilt = nil
+                tiltMotion = 0
             }
         }
 
         var reference: CMAcceleration?
         var filtered = CGPoint.zero
         while !Task.isCancelled, trackingID == id {
-            if let gravity = motion.deviceMotion?.gravity {
+            if let sample = motion.deviceMotion {
+                let gravity = sample.gravity
+                let rate = sample.rotationRate
+                let intensity = Self.nextTiltMotion(current: tiltMotion, speed: hypot(rate.x, rate.y))
+                if intensity != tiltMotion { tiltMotion = intensity }
                 let neutral = reference ?? gravity
                 reference = neutral
                 let x = min(1, max(-1, (gravity.x - neutral.x) / 0.24))
@@ -140,6 +153,12 @@ extension View {
     }
 }
 
+enum WorkshopLight {
+    static func angle(_ tilt: CGPoint) -> CGFloat {
+        (55 + tilt.x * 68 + tilt.y * 42) * .pi / 180
+    }
+}
+
 private struct MetalHighlight<Outline: Shape>: View {
     @Environment(\.metalLight) private var light
     let outline: Outline
@@ -148,7 +167,7 @@ private struct MetalHighlight<Outline: Shape>: View {
 
     var body: some View {
         if let tilt = light?.tilt {
-            let angle = Angle.degrees(55 + Double(tilt.x) * 68 + Double(tilt.y) * 42)
+            let angle = Angle.radians(WorkshopLight.angle(tilt))
             let highlight = Gradient(stops: [
                 .init(color: .clear, location: 0),
                 .init(color: .clear, location: 0.34),
@@ -170,5 +189,52 @@ private struct MetalHighlight<Outline: Shape>: View {
                 )
             }
         }
+    }
+}
+
+// These layers only shade the camera housing. The finder centre remains transparent.
+struct SurfaceReflection: View {
+    enum Material { case brushed, lacquer, glass }
+    let material: Material
+    var finish: FinishWear? = nil
+    @Environment(\.metalLight) private var light
+
+    var body: some View {
+        let tilt = light?.tilt ?? .zero
+        let a = WorkshopLight.angle(tilt)
+        let direction = UnitPoint(x: 0.5 - cos(a) * 0.49, y: 0.5 - sin(a) * 0.49)
+        Group {
+            switch material {
+            case .glass:
+                let edge = RoundedRectangle(cornerRadius: 2)
+                edge.strokeBorder(.black.opacity(0.32), lineWidth: 2.1)
+                edge.strokeBorder(LinearGradient(colors: [Color(hex: 0x88ddd9).opacity(0.39), .clear,
+                                                         Color(hex: 0xb6a4f1).opacity(0.21)],
+                                                 startPoint: direction,
+                                                 endPoint: UnitPoint(x: 1 - direction.x, y: 1 - direction.y)), lineWidth: 1)
+                edge.inset(by: 2).strokeBorder(.white.opacity(0.078), lineWidth: 0.5)
+            case .brushed:
+                let phase = CGFloat((finish?.seed ?? 0) % 79) / 790
+                let y = 0.28 + phase + tilt.y * 0.34 + tilt.x * 0.13
+                let oil = finish?.oil ?? 0
+                let thumb = finish?.thumb ?? 0
+                RadialGradient(colors: [Color(hex: 0x3b2e22).opacity(oil * 0.16), .clear],
+                               center: UnitPoint(x: 0.5 + 0.32 * thumb, y: 0.99), startRadius: 2, endRadius: 26)
+                LinearGradient(colors: [.clear, .white.opacity(0.044), .white.opacity(0.12), .clear],
+                               startPoint: UnitPoint(x: 0.47, y: y - 0.36),
+                               endPoint: UnitPoint(x: 0.53, y: y + 0.36))
+                    .mask(Image(uiImage: MarkII.brush).resizable(resizingMode: .tile).contrast(2).luminanceToAlpha())
+            case .lacquer:
+                let level = finish?.level ?? 0
+                let oil = finish?.oil ?? 0
+                Circle().fill(RadialGradient(colors: [.white.opacity(0.23 - 0.09 * level + 0.06 * oil), .clear],
+                                             center: UnitPoint(x: 0.5 - 0.25 * cos(a), y: 0.5 - 0.25 * sin(a)),
+                                             startRadius: 0, endRadius: 9 + 9 * level))
+                Circle().inset(by: 1.5)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.33), .clear, .black.opacity(0.23)],
+                                                 startPoint: direction, endPoint: .center), lineWidth: 0.8)
+            }
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
