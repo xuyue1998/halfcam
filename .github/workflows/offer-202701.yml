@@ -1,0 +1,71 @@
+name: HALF CAM January 2027 countdown
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC. Start early to absorb runner delays, then retry after midnight in China.
+    - cron: '23 15 19 1 *'
+    - cron: '7,37 16,17 19 1 *'
+    - cron: '23 1,8 20,21 1 *'
+
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: halfcam-offer-202701
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'xuyue1998/halfcam' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check dates and publish only the expected transition
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          path="$repo/contents/docs/offer-v1.json"
+          url=https://xuyue1998.github.io/halfcam/offer-v1.json
+          switch=$(date -d '2027-01-20T00:00:00+08:00' +%s)
+          end=$(date -d '2027-02-01T00:00:00+08:00' +%s)
+          now=$(date +%s)
+          if (( now >= end )); then exit 0; fi
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] && (( now < switch )); then
+            (( switch-now <= 2400 )) || exit 0
+            sleep "$((switch-now))"
+          fi
+          for phase in first second; do
+            gh api "$repo/contents/.github/offer-202701/$phase.json?ref=$GITHUB_SHA" --jq .content | base64 -d > "$phase.json"
+          done
+          gh api "$path?ref=main" > current.json
+          jq -r .content current.json | base64 -d > live.json
+          now=$(date +%s)
+          if (( now >= end )); then exit 0; fi
+          target=first.json
+          if (( now >= switch )); then
+            target=second.json
+            if cmp -s first.json live.json; then
+              gh api --method PUT "$path" -f branch=main -f sha="$(jq -r .sha current.json)" \
+                -f message="Switch HALF CAM countdown to January 20–31" \
+                -f content="$(base64 -w0 second.json)" --jq .commit.sha
+            fi
+          fi
+          gh api "$path?ref=main" --jq .content | base64 -d | cmp "$target" -
+          # A GITHUB_TOKEN commit alone does not trigger legacy Pages.
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] && curl -fsS --max-time 15 "$url" | cmp -s "$target" -; then
+            echo "Pages already matches $target"
+            exit 0
+          fi
+          gh api --method POST "$repo/pages/builds" --jq .status
+          for attempt in {1..40}; do
+            sleep 15
+            if curl -fsS --max-time 8 "$url" | cmp -s "$target" -; then
+              echo "Verified public $target"
+              exit 0
+            fi
+          done
+          echo "::error::Public countdown did not update in time"
+          exit 1
