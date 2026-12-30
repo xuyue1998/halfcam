@@ -669,6 +669,8 @@ class NativeReleaseRegressions(unittest.TestCase):
             Thread.sleep(forTimeInterval: 0.002)
             return 0
         }
+        var selections = [Int32]()
+        func hc_spk_select_kumi(_ flag: Int32) { selections.append(flag) }
         func hc_spk_begin_work(_ ticket: UInt64) -> Int32 { 1 }
         func hc_spk_generation() -> UInt64 { 1 }
         func MTLCreateSystemDefaultDevice() -> NSObject? { NSObject() }
@@ -685,7 +687,8 @@ class NativeReleaseRegressions(unittest.TestCase):
             var metalDevice: NSObject?
             func resourcesDir() -> String { "/unused" }
             func resetLocked() { cachedReady = nil }
-            func prepare(_ ticket: UInt64) throws { PREPARE }
+            var usingKumi = false
+            func prepare(_ ticket: UInt64, film: String) throws { PREPARE }
             func readyLocked() -> Bool { READY }
             func warmUp(film: String, paper: String, ticket: UInt64) { WARMUP }
         }
@@ -695,6 +698,12 @@ class NativeReleaseRegressions(unittest.TestCase):
             engine.warmUp(film: "f", paper: "p", ticket: 1)
         }
         assert(engine.cachedReady == true && counter.creates == 2 && counter.peak == 1)
+        assert(selections.isEmpty)
+        for id in ["hc3_kumi400", "hc3_kumi400", "f", "g"] {
+            engine.warmUp(film: id, paper: "p", ticket: 1)
+        }
+        assert(selections == [1, 0] && !engine.usingKumi)
+        assert(engine.cachedReady == true && counter.creates == 4 && counter.peak == 1)
         print("engine passed")
         """.replace("PREPARE", prepare).replace("READY", ready).replace("WARMUP", warmup)
         self.assertIn("engine passed", self.swift(code))

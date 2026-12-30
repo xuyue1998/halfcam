@@ -19,6 +19,15 @@ import check_copy
 
 
 ROOT = Path(__file__).resolve().parents[1]
+BUNDLES = {
+    "HalfCam.app": "com.xuyue.HalfCam",
+    "DevelopLive.appex": "com.xuyue.HalfCam.live",
+    "KumiLab.framework": "com.xuyue.HalfCam.KumiLab",
+}
+KUMI = "hc3_kumi400"
+KUMI_PAPERS = ("kodak_portra_endura", "kodak_endura_premier", "kodak_supra_endura",
+               "kodak_ultra_endura", "kodak_ektacolor_edge")
+KUMI_METAL = "vendor/KumiLab/iphoneos/spektrafilm.metallib"
 PRIVATE_SELECTORS = (
     b"supportedApertures", b"availableApertureValues",
     b"supportedApertureValues", b"setAperture:",
@@ -29,10 +38,19 @@ def versions(project):
     builds = re.findall(r"CURRENT_PROJECT_VERSION = ([^;]+);", project)
     marketing = re.findall(r"MARKETING_VERSION = ([^;]+);", project)
     errors = []
-    if len(builds) != 4 or len(set(builds)) != 1:
-        errors.append("App/extension Debug/Release build numbers must match")
-    if len(marketing) != 4 or len(set(marketing)) != 1:
-        errors.append("App/extension Debug/Release marketing versions must match")
+    if len(builds) != 2 * len(BUNDLES) or len(set(builds)) != 1:
+        errors.append("App/extension/KumiLab Debug/Release build numbers must match")
+    if len(marketing) != 2 * len(BUNDLES) or len(set(marketing)) != 1:
+        errors.append("App/extension/KumiLab Debug/Release marketing versions must match")
+    # Validate both configurations per target. A duplicated Debug block must
+    # not compensate for a missing Release block with matching version numbers.
+    configs = re.findall(r"isa = XCBuildConfiguration;\s*buildSettings = \{(.*?)\};\s*name = (\w+);", project, re.S)
+    for bundle_id in BUNDLES.values():
+        targets = [name for settings, name in configs
+                   if f"PRODUCT_BUNDLE_IDENTIFIER = {bundle_id};" in settings
+                   and settings.count("MARKETING_VERSION = ") == settings.count("CURRENT_PROJECT_VERSION = ") == 1]
+        if sorted(targets) != ["Debug", "Release"]:
+            errors.append(f"{bundle_id}: expected Debug and Release configurations")
     return (marketing[0] if marketing else None, builds[0] if builds else None), errors
 
 
@@ -140,6 +158,8 @@ def check_samples(root):
         edge, rolls = manifest.get("edge"), manifest.get("rolls")
         if type(edge) is not int or not 1 <= edge <= 2048 or not isinstance(rolls, dict) or not rolls:
             raise ValueError("sample manifest requires a bounded edge and nonempty rolls")
+        if KUMI in rolls or (root / KUMI).exists():
+            errors.append("Kumi 400 must not ship a sample roll")
         facts["manifestSHA256"] = digest(manifest_path)
         facts["rolls"] = len(rolls)
         for film, roll in rolls.items():
@@ -194,6 +214,8 @@ def check_mark_ii(textures, prints):
     errors = []
     if not films or len(films) != len(cassettes) or len(films) != source.count("stock(look."):
         errors.append("Missing or duplicate film identifiers")
+    if (KUMI, "kodak") not in films or tuple(papers.get("kodak", ())) != KUMI_PAPERS:
+        errors.append("Expected Kumi 400 with all five papers")
     for folder, expected in [(textures / "cassettes", cassettes), (prints, proofs)]:
         present = {f.name for f in folder.glob("*.webp") if f.is_file() and f.stat().st_size}
         for name in sorted(expected - present):
@@ -206,14 +228,59 @@ def check_mark_ii(textures, prints):
     return {"cassettes": len(cassettes), "proofs": len(proofs)}, errors
 
 
+def check_kumi(engine, metal):
+    """Require the independent ink, paper, gamut and grain inputs before archiving."""
+    errors = []
+    stock = KUMI.encode().ljust(64, b"\0")
+    host = b"kodak_portra_400".ljust(64, b"\0")
+    materials = {
+        KUMI + ".hcm": (7260, b"HCM1" + stock + host),
+        KUMI + ".hcp": (3460, b"HCP1"),
+        KUMI + ".hclut": (705898, b"HCK1"),
+        KUMI + ".hcr": (140, stock + host),
+        "kodak_portra_400.hcfilm": (13563704, host),
+    }
+    kumi = engine / "kumi"
+    for name, (length, header) in materials.items():
+        path = kumi / "emulsion-v1" / name
+        if not path.is_file() or path.stat().st_size != length or not path.read_bytes().startswith(header):
+            errors.append(f"Invalid Kumi material: {name}")
+    required = ["spektralab_constants.bin", "print_luts.json", "neutral_print_filters.json",
+                "emulsion-v1/ADAPTATIONS.txt", "profiles/kodak_portra_400.json"]
+    required.extend(f"profiles/{paper}.json" for paper in KUMI_PAPERS)
+    for name in required:
+        path = kumi / name
+        if not path.is_file() or not path.stat().st_size:
+            errors.append(f"Missing Kumi resource: {name}")
+    metal_hash = None
+    if not metal.is_file() or not metal.read_bytes().startswith(b"MTLB"):
+        errors.append("Missing or invalid KumiLab device Metal library")
+    else:
+        metal_hash = digest(metal)
+        if metal_hash == digest(engine / "spektrafilm.metallib"):
+            errors.append("KumiLab and legacy Metal libraries must be distinct")
+    return {"materials": len(materials), "metalSHA256": metal_hash}, errors
+
+
+def check_symbols(archive, bundle, binary):
+    dsym = archive / "dSYMs" / (bundle.name + ".dSYM") / "Contents/Resources/DWARF" / binary.name
+    binary_uuids = uuid_set(tool("dwarfdump", "--uuid", str(binary)))
+    if not binary_uuids or binary_uuids != uuid_set(tool("dwarfdump", "--uuid", str(dsym))):
+        return binary_uuids, [f"{bundle.name}: dSYM UUID mismatch"]
+    return binary_uuids, []
+
+
 def check_archive(archive, version, build):
     errors = []
     facts = {}
     app = archive / "Products/Applications/HalfCam.app"
-    bundles = (app, app / "PlugIns/DevelopLive.appex")
+    framework = app / "Frameworks/KumiLab.framework"
+    bundles = (app, app / "PlugIns/DevelopLive.appex", framework)
     facts["bundles"] = []
     for bundle in bundles:
         info = plistlib.loads((bundle / "Info.plist").read_bytes())
+        if info["CFBundleIdentifier"] != BUNDLES[bundle.name]:
+            errors.append(f"{bundle.name}: unexpected bundle identifier")
         if (info["CFBundleShortVersionString"], info["CFBundleVersion"]) != (version, build):
             errors.append(f"{bundle.name}: version differs from source")
         if info.get("MinimumOSVersion") != "17.0" or info.get("UIDeviceFamily") != [1, 2]:
@@ -226,19 +293,26 @@ def check_archive(archive, version, build):
         for selector in PRIVATE_SELECTORS:
             if selector in symbols:
                 errors.append(f"{bundle.name}: experimental selector present: {selector.decode()}")
-        dsym = archive / "dSYMs" / (bundle.name + ".dSYM") / "Contents/Resources/DWARF" / info["CFBundleExecutable"]
-        binary_uuids = uuid_set(tool("dwarfdump", "--uuid", str(binary)))
-        if not binary_uuids or binary_uuids != uuid_set(tool("dwarfdump", "--uuid", str(dsym))):
-            errors.append(f"{bundle.name}: dSYM UUID mismatch")
-        catalog_path = "HalfCam/Localizable.xcstrings" if bundle == app else "DevelopLive/Localizable.xcstrings"
-        catalog = check_copy.load_json(ROOT / catalog_path)
-        for locale in check_copy.LANGUAGES:
-            compiled = plistlib.loads((bundle / (locale + ".lproj") / "Localizable.strings").read_bytes())
-            for key, entry in catalog["strings"].items():
-                if check_copy.is_copy(key, entry):
-                    expected = entry["localizations"][locale]["stringUnit"]["value"]
-                    if compiled.get(key) != expected:
-                        errors.append(f"{bundle.name} / {locale}: compiled copy differs: {key}")
+        binary_uuids, problems = check_symbols(archive, bundle, binary)
+        errors.extend(problems)
+        if bundle == framework:
+            if info.get("CFBundlePackageType") != "FMWK" or binary.name != "KumiLab":
+                errors.append("Invalid embedded KumiLab framework")
+            exports = set((ROOT / "vendor/KumiLab/exports.txt").read_text().split())
+            if not exports or set(tool("nm", "-gUj", str(binary)).split()) != exports:
+                errors.append("Unexpected KumiLab framework exports")
+        else:
+            if bundle == app and "@rpath/KumiLab.framework/KumiLab " not in tool("otool", "-L", str(binary)):
+                errors.append("HalfCam does not link the embedded KumiLab framework")
+            catalog_path = "HalfCam/Localizable.xcstrings" if bundle == app else "DevelopLive/Localizable.xcstrings"
+            catalog = check_copy.load_json(ROOT / catalog_path)
+            for locale in check_copy.LANGUAGES:
+                compiled = plistlib.loads((bundle / (locale + ".lproj") / "Localizable.strings").read_bytes())
+                for key, entry in catalog["strings"].items():
+                    if check_copy.is_copy(key, entry):
+                        expected = entry["localizations"][locale]["stringUnit"]["value"]
+                        if compiled.get(key) != expected:
+                            errors.append(f"{bundle.name} / {locale}: compiled copy differs: {key}")
         facts["bundles"].append({
             "name": bundle.name, "identifier": info["CFBundleIdentifier"],
             "version": version, "build": build, "architectures": architectures,
@@ -254,6 +328,12 @@ def check_archive(archive, version, build):
     resources = [(ROOT / "LICENSE", app / "LICENSE.txt"),
                  (ROOT / "LICENSE-SPEKTRAFILM.txt", app / "LICENSE-SPEKTRAFILM.txt"),
                  (ROOT / "HalfCam/PrivacyInfo.xcprivacy", app / "PrivacyInfo.xcprivacy")]
+    # The build phase copies the platform-specific library into the nested
+    # engine directory. There is no corresponding file in the resource tree.
+    resources.append((ROOT / "vendor/KumiLab/PrivacyInfo.xcprivacy", framework / "PrivacyInfo.xcprivacy"))
+    resources.append((ROOT / KUMI_METAL, app / "engine/kumi/spektrafilm.metallib"))
+    facts["packagedKumi"], problems = check_kumi(app / "engine", app / "engine/kumi/spektrafilm.metallib")
+    errors.extend("packaged Kumi: " + problem for problem in problems)
     engine = ROOT / "HalfCam/Resources/engine"
     resources.extend((p, app / "engine" / p.relative_to(engine))
                       for p in engine.rglob("*") if p.is_file() and not p.name.startswith("."))
@@ -321,7 +401,17 @@ def main():
         report.update(version=version, build=build)
         manifest = plistlib.loads((ROOT / "HalfCam/PrivacyInfo.xcprivacy").read_bytes())
         errors.extend(check_privacy(manifest))
+        local = plistlib.loads((ROOT / "vendor/KumiLab/PrivacyInfo.xcprivacy").read_bytes())
+        if (local.get("NSPrivacyTracking") is not False or local.get("NSPrivacyTrackingDomains") != []
+                or local.get("NSPrivacyCollectedDataTypes") != [] or
+                {a["NSPrivacyAccessedAPIType"]: a["NSPrivacyAccessedAPITypeReasons"]
+                 for a in local["NSPrivacyAccessedAPITypes"]} != {
+                     "NSPrivacyAccessedAPICategoryFileTimestamp": ["C617.1"],
+                     "NSPrivacyAccessedAPICategorySystemBootTime": ["35F9.1"]}):
+            errors.append("Unexpected KumiLab local resource or elapsed time privacy declarations")
         errors.extend(check_icon((ROOT / "HalfCam/Assets.xcassets/AppIcon.appiconset/AppIcon.png").read_bytes()))
+        report["sourceKumi"], problems = check_kumi(ROOT / "HalfCam/Resources/engine", ROOT / KUMI_METAL)
+        errors.extend("source Kumi: " + problem for problem in problems)
         report["sourceSamples"], problems = check_samples(ROOT / "HalfCam/Resources/samples")
         errors.extend("source samples: " + problem for problem in problems)
         report["sourceMarkII"], problems = check_mark_ii(

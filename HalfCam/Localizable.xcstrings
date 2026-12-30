@@ -1,6 +1,41 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "杏色日光 · 蓝灰树影" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apricot sunlight and blue-gray shadows. Try portraits on sunlit streets."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あんず色の日差しと青みを帯びた影。日なたの街角でポートレートに。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "살구빛 햇살과 푸른 회색 그림자. 볕이 드는 거리에서 인물을 담아 보세요."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阳光带点杏色，树影偏蓝灰。适合晴天街拍与人像。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "陽光帶點杏色，樹影偏藍灰。適合晴天街拍與人像。"
+          }
+        }
+      }
+    },
     "使用说明书" : {
       "localizations" : {
         "en" : {

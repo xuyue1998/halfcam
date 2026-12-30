@@ -25,6 +25,7 @@ enum FilmSamples {
 
     static func urls(for filmId: String) -> [URL] {
         let resolved = FilmCatalog.recipe(id: filmId).id
+        guard resolved != "hc3_kumi400" else { return [] }
         guard let root = Bundle.main.resourceURL?.appendingPathComponent("samples", isDirectory: true) else {
             return []
         }

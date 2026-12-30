@@ -154,6 +154,11 @@
 		B30100000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F30100000000000000000001 /* Localizable.xcstrings */; };
 		B30200000000000000000001 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F30200000000000000000001 /* InfoPlist.xcstrings */; };
 		B30300000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F30300000000000000000001 /* Localizable.xcstrings */; };
+
+        C40000000000000000000001 = {isa = PBXBuildFile; fileRef = C40000000000000000000011; };
+        C40000000000000000000002 = {isa = PBXBuildFile; fileRef = C40000000000000000000012; };
+        C40000000000000000000003 = {isa = PBXBuildFile; fileRef = C40000000000000000000012; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+        C40000000000000000000004 = {isa = PBXBuildFile; fileRef = C40000000000000000000013; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -164,6 +169,7 @@
 			remoteGlobalIDString = A00000000000000000000012;
 			remoteInfo = DevelopLive;
 		};
+        C40000000000000000000024 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000001; proxyType = 1; remoteGlobalIDString = C40000000000000000000022; remoteInfo = KumiLab; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -178,6 +184,7 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        C40000000000000000000023 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 10; files = (C40000000000000000000003, ); name = "Embed KumiLab"; runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -337,6 +344,10 @@
 		F30300000000000000000001 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		F40000000000000000000001 /* HalfCam.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HalfCam.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F50000000000000000000001 /* DevelopLive.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DevelopLive.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+
+        C40000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = vendor/KumiLab/KumiLab.c; sourceTree = SOURCE_ROOT; };
+        C40000000000000000000012 = {isa = PBXFileReference; explicitFileType = wrapper.framework; path = KumiLab.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+        C40000000000000000000013 = {isa = PBXFileReference; lastKnownFileType = text.xml; path = vendor/KumiLab/PrivacyInfo.xcprivacy; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -344,6 +355,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+                C40000000000000000000002,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -354,12 +366,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        C40000000000000000000021 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		G00000000000000000000000 = {
 			isa = PBXGroup;
 			children = (
+                C40000000000000000000013,
+                C40000000000000000000011,
 				G01000000000000000000000 /* HalfCam */,
 				G10000000000000000000000 /* DevelopLive */,
 				F14900000000000000000001 /* HalfCam.storekit */,
@@ -372,6 +387,7 @@
 			children = (
 				F40000000000000000000001 /* HalfCam.app */,
 				F50000000000000000000001 /* DevelopLive.appex */,
+                C40000000000000000000012,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -635,11 +651,13 @@
 				A00000000000000000000004 /* Resources */,
 				A00000000000000000000017 /* Copy SpektraLab Metal Library */,
 				A00000000000000000000016 /* Embed Foundation Extensions */,
+                C40000000000000000000023,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				D00000000000000000000001 /* PBXTargetDependency */,
+                C40000000000000000000025,
 			);
 			name = HalfCam;
 			productName = HalfCam;
@@ -663,6 +681,13 @@
 			productReference = F50000000000000000000001 /* DevelopLive.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+        C40000000000000000000022 /* KumiLab */ = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = C40000000000000000000030;
+            buildPhases = (C40000000000000000000020, C40000000000000000000021, C40000000000000000000026, );
+            buildRules = (); dependencies = (); name = KumiLab; productName = KumiLab;
+            productReference = C40000000000000000000012; productType = "com.apple.product-type.framework";
+        };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -702,6 +727,7 @@
 			targets = (
 				A00000000000000000000002 /* HalfCam */,
 				A00000000000000000000012 /* DevelopLive */,
+                C40000000000000000000022,
 			);
 		};
 /* End PBXProject section */
@@ -797,6 +823,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        C40000000000000000000026 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (C40000000000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -808,14 +835,16 @@
 			inputPaths = (
 				"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)/spektrafilm.metallib",
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/engine",
+                "$(SRCROOT)/vendor/KumiLab/$(PLATFORM_NAME)/spektrafilm.metallib",
 			);
 			name = "Copy SpektraLab Metal Library";
 			outputPaths = (
 				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/engine/spektrafilm.metallib",
+                "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/engine/kumi/spektrafilm.metallib",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\n/bin/cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+			shellScript = "set -eu\n/bin/cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n/bin/cp \"$SCRIPT_INPUT_FILE_2\" \"$SCRIPT_OUTPUT_FILE_1\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -904,6 +933,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+        C40000000000000000000020 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (C40000000000000000000001, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -912,6 +942,7 @@
 			target = A00000000000000000000012 /* DevelopLive */;
 			targetProxy = P00000000000000000000001 /* PBXContainerItemProxy */;
 		};
+        C40000000000000000000025 = {isa = PBXTargetDependency; target = C40000000000000000000022; targetProxy = C40000000000000000000024; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -974,7 +1005,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -1010,7 +1041,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 2.6.10;
+				MARKETING_VERSION = 2.6.12;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -1051,7 +1082,7 @@
 				CODE_SIGN_ENTITLEMENTS = HalfCam/HalfCam.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
@@ -1087,7 +1118,7 @@
 					"$(inherited)",
 					"$(SRCROOT)/vendor/spektralab/ios/$(PLATFORM_NAME)",
 				);
-				MARKETING_VERSION = 2.6.10;
+				MARKETING_VERSION = 2.6.12;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-lspektrafilm_engine",
@@ -1125,7 +1156,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -1135,7 +1166,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.6.10;
+				MARKETING_VERSION = 2.6.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1153,7 +1184,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 15;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = DevelopLive/Info.plist;
@@ -1163,7 +1194,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.6.10;
+				MARKETING_VERSION = 2.6.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1176,6 +1207,34 @@
 			};
 			name = Release;
 		};
+        C40000000000000000000031 = {isa = XCBuildConfiguration; buildSettings = {
+   DEVELOPMENT_TEAM = "";
+   ARCHS = arm64;
+   PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.KumiLab;
+   TARGETED_DEVICE_FAMILY = "1,2";
+   PRODUCT_NAME = KumiLab; GENERATE_INFOPLIST_FILE = YES;
+   MARKETING_VERSION = 2.6.12; CURRENT_PROJECT_VERSION = 15;
+   LD_DYLIB_INSTALL_NAME = "@rpath/KumiLab.framework/KumiLab";
+   SKIP_INSTALL = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+   SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+   CODE_SIGN_STYLE = Automatic;
+   EXPORTED_SYMBOLS_FILE = "$(SRCROOT)/vendor/KumiLab/exports.txt";
+   OTHER_LDFLAGS = ("$(inherited)","$(SRCROOT)/vendor/KumiLab/$(PLATFORM_NAME)/libspektrafilm_engine.a", "-lc++","-framework", Metal, "-framework", Foundation, "-framework", QuartzCore, "-framework", CoreText, "-framework", CoreGraphics, "-framework", Accelerate, );
+   }; name = Debug; };
+        C40000000000000000000032 = {isa = XCBuildConfiguration; buildSettings = {
+   DEVELOPMENT_TEAM = "";
+   ARCHS = arm64;
+   PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.KumiLab;
+   TARGETED_DEVICE_FAMILY = "1,2";
+   PRODUCT_NAME = KumiLab; GENERATE_INFOPLIST_FILE = YES;
+   MARKETING_VERSION = 2.6.12; CURRENT_PROJECT_VERSION = 15;
+   LD_DYLIB_INSTALL_NAME = "@rpath/KumiLab.framework/KumiLab";
+   SKIP_INSTALL = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+   SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+   CODE_SIGN_STYLE = Automatic;
+   EXPORTED_SYMBOLS_FILE = "$(SRCROOT)/vendor/KumiLab/exports.txt";
+   OTHER_LDFLAGS = ("$(inherited)","$(SRCROOT)/vendor/KumiLab/$(PLATFORM_NAME)/libspektrafilm_engine.a", "-lc++","-framework", Metal, "-framework", Foundation, "-framework", QuartzCore, "-framework", CoreText, "-framework", CoreGraphics, "-framework", Accelerate, );
+   }; name = Release; };
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1206,6 +1265,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+        C40000000000000000000030 = {isa = XCConfigurationList; buildConfigurations = (C40000000000000000000031,C40000000000000000000032, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = A00000000000000000000001 /* Project object */;

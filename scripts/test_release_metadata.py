@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import check_release
 
@@ -28,9 +29,58 @@ class ReleaseMetadataChecks(unittest.TestCase):
         self.assertEqual(check_release.check_icon((root / "HalfCam/Assets.xcassets/AppIcon.appiconset/AppIcon.png").read_bytes()), [])
 
     def test_mismatched_extension_build_is_rejected(self):
-        project = "CURRENT_PROJECT_VERSION = 13;\n" * 3 + "CURRENT_PROJECT_VERSION = 12;\n"
-        project += "MARKETING_VERSION = 1.0;\n" * 4
-        self.assertEqual(len(check_release.versions(project)[1]), 1)
+        project = (check_release.ROOT / "HalfCam.xcodeproj/project.pbxproj").read_text()
+        tag = "PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.live;"
+        start = project.rindex("CURRENT_PROJECT_VERSION = ", 0, project.index(tag))
+        broken = project[:start] + "CURRENT_PROJECT_VERSION = 0" + project[project.index(";", start):]
+        errors = check_release.versions(broken)[1]
+        self.assertEqual(len(errors), 1)
+        self.assertIn("build numbers", errors[0])
+
+    def test_kumi_configurations_require_debug_release_and_matching_versions(self):
+        project = (check_release.ROOT / "HalfCam.xcodeproj/project.pbxproj").read_text()
+        tag = "PRODUCT_BUNDLE_IDENTIFIER = com.xuyue.HalfCam.KumiLab;"
+        first = project.index(tag)
+        self.assertEqual(project.count(tag), 2)
+        for key in ("MARKETING_VERSION", "CURRENT_PROJECT_VERSION"):
+            start = project.index(key + " = ", first)
+            broken = project[:start] + key + " = 0" + project[project.index(";", start):]
+            self.assertTrue(check_release.versions(broken)[1])
+        duplicate = project[:first] + project[first:].replace("name = Debug;", "name = Release;", 1)
+        self.assertIn("KumiLab", check_release.versions(duplicate)[1][0])
+
+    def test_kumi_symbols_require_the_embedded_binary_uuid(self):
+        bundle = Path("HalfCam.app/Frameworks/KumiLab.framework")
+        line = "UUID: 0011-2233 (arm64)"
+        with patch.object(check_release, "tool", side_effect=[line, line]) as tool:
+            self.assertFalse(check_release.check_symbols(Path("archive"), bundle, bundle / "KumiLab")[1])
+            self.assertEqual(tool.call_args.args[-1], "archive/dSYMs/KumiLab.framework.dSYM/Contents/Resources/DWARF/KumiLab")
+        with patch.object(check_release, "tool", side_effect=[line, line.replace("0011", "ABCD")]):
+            self.assertIn("KumiLab.framework: dSYM UUID mismatch",
+                          check_release.check_symbols(Path("archive"), bundle, bundle / "KumiLab")[1])
+
+    def test_kumi_sources_require_materials_and_independent_device_metal(self):
+        engine = check_release.ROOT / "HalfCam/Resources/engine"
+        metal = check_release.ROOT / check_release.KUMI_METAL
+        facts, errors = check_release.check_kumi(engine, metal)
+        self.assertEqual(errors, [])
+        self.assertEqual(facts["materials"], 5)
+        self.assertEqual(facts["metalSHA256"], check_release.digest(metal))
+        self.assertTrue(check_release.check_kumi(engine, engine / "spektrafilm.metallib")[1])
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp)
+            _, errors = check_release.check_kumi(empty, empty / "spektrafilm.metallib")
+            for suffix in (".hcm", ".hcp", ".hcr", ".hclut", ".hcfilm", "Metal library"):
+                self.assertTrue(any(e.endswith(suffix) for e in errors), suffix)
+
+    def test_kumi_sample_roll_is_not_packaged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / check_release.KUMI).mkdir()
+            (root / check_release.KUMI / "01.jpg").write_bytes(self.sample())
+            manifest = dict(edge=960, rolls={check_release.KUMI: dict(files=["01.jpg"], count=1)})
+            (root / "manifest.json").write_text(json.dumps(manifest))
+            self.assertEqual(check_release.check_samples(root)[1], ["Kumi 400 must not ship a sample roll"])
 
     def test_mark_ii_artwork_covers_the_native_film_catalog(self):
         root = check_release.ROOT
@@ -38,18 +88,22 @@ class ReleaseMetadataChecks(unittest.TestCase):
         prints = root / "docs/film-guide/prints"
         facts, errors = check_release.check_mark_ii(textures, prints)
         self.assertEqual(errors, [])
-        self.assertEqual(facts, {"cassettes": 25, "proofs": 66})
+        self.assertEqual(facts, {"cassettes": 26, "proofs": 71})
         with tempfile.TemporaryDirectory() as folder:
             missing = Path(folder)
             (missing / "unused.webp").write_bytes(b"unexpected")
             _, errors = check_release.check_mark_ii(missing, missing)
             for resource in ["brush.png", "grain.png", "kodak_portra_400.webp",
+                             "hc3_kumi400.webp", "hc3_kumi400--kodak_portra_endura.webp",
                              "kodak_portra_400--kodak_portra_endura.webp", "fujifilm_velvia_100--scan.webp",
                              "unused.webp"]:
                 self.assertTrue(any(error.endswith(resource) for error in errors), resource)
 
     def test_missing_build_configuration_is_rejected(self):
-        self.assertEqual(len(check_release.versions("")[1]), 2)
+        errors = check_release.versions("")[1]
+        self.assertEqual(len(errors), 5)
+        for identifier in check_release.BUNDLES.values():
+            self.assertTrue(any(identifier in error for error in errors))
 
     def test_alpha_and_transparency_are_rejected(self):
         header = b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR"

@@ -14,7 +14,7 @@
 
 [项目主页](https://xuyue1998.github.io/halfcam/) · [源代码](https://github.com/xuyue1998/halfcam) · [隐私政策](https://xuyue1998.github.io/halfcam/privacy.html)
 
-**2.6.10（Build 12）公开源码** · 不含摄影样片、投稿人信息和签名团队配置。默认不上传使用统计。如需接入自己的 Amplitude 项目，请在 AppInfo.plist 中配置 AmplitudeAPIKey。
+**2.6.12（Build 15）公开源码** · 不含摄影样片、投稿人信息和签名团队配置。默认不上传使用统计。如需接入自己的 Amplitude 项目，请在 AppInfo.plist 中配置 AmplitudeAPIKey。
 
 ## 拍一卷的过程
 
@@ -26,7 +26,9 @@
 
 首次使用提供 **2 格体验卷**，送洗后约等 5 秒即可取件。可随时暂停，在机身设置里继续。体验卷不占装卷额度。普通胶卷的等待时间随格数变化，加急券可以跳过等待，实际显影仍需要时间。
 
-升级到 2.6.10 后，老用户首次回到空闲相机时会看到一次「重新认识 HALF CAM」。可直接使用相机，也可开始或继续教学。选择教学会重新显示操作提示，保留原来的进阶提示开关和隐私选择。暂停或完成教学后会回到原来的胶卷。调试版在「机身设置 → 关于 → 测试」提供老用户引导预览，预览不会启动教学。
+新增彩色负片 **Kumi 400**，可搭配五种相纸。现在共有 26 款胶卷、71 种胶卷与相纸组合。使用黑白卷时，取景器仍显示彩色画面，显影后得到黑白照片。
+
+从 2.6.10 起，老用户首次回到空闲相机时会看到一次「重新认识 HALF CAM」。可直接使用相机，也可开始或继续教学。选择教学会重新显示操作提示，保留原来的进阶提示开关和隐私选择。暂停或完成教学后会回到原来的胶卷。调试版在「机身设置 → 关于 → 测试」提供老用户引导预览，预览不会启动教学。
 
 **严格模式默认开启**。在机身设置中更改后，对当前正式卷立即生效。开启时，未拍满前不允许卸卷。关闭后可以确认提前卸卷，剩余格数作废，已使用的装卷额度不退还。
 
@@ -231,7 +233,7 @@ A half-frame film camera for iPhone and iPad. Load, advance, and shoot. Leave th
 
 [Website](https://xuyue1998.github.io/halfcam/) · [Source](https://github.com/xuyue1998/halfcam) · [Privacy](https://xuyue1998.github.io/halfcam/privacy.html)
 
-**2.6.10 (Build 12) source release** · Sample photos, contributor details and signing team settings are excluded. Analytics uploads are disabled unless you supply your own AmplitudeAPIKey in AppInfo.plist.
+**2.6.12 (Build 15) source release** · Sample photos, contributor details and signing team settings are excluded. Analytics uploads are disabled unless you supply your own AmplitudeAPIKey in AppInfo.plist.
 
 ## How a roll works
 
@@ -243,7 +245,9 @@ A half-frame film camera for iPhone and iPad. Load, advance, and shoot. Leave th
 
 The first-run experience uses a **2-frame tutorial roll** with an approximately 5-second wait. Regular waits depend on roll length. Rush tickets skip the wait, not the actual image processing.
 
-After upgrading to 2.6.10, returning users get a one-time invitation to start or resume the tour when the camera is idle. Taking the tour replays tips while keeping the existing hint and privacy preferences. Pausing or completing it restores the original roll.
+**Kumi 400** is a new color negative film with five paper choices, bringing the catalog to 26 films and 71 film and paper combinations. The viewfinder stays in color even when shooting black-and-white film. The developed photos remain black and white.
+
+Starting with 2.6.10, returning users get a one-time invitation to start or resume the tour when the camera is idle. Taking the tour replays tips while keeping the existing hint and privacy preferences. Pausing or completing it restores the original roll.
 
 **Strict mode is on by default.** Changes in camera settings apply immediately to the current regular roll. When enabled, even an unexposed roll must be finished before unloading. Turning off strict mode allows early unloading after confirmation. Unused frames are lost and the roll still counts toward your monthly limit.
 

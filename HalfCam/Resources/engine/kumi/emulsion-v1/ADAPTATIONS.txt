@@ -1,0 +1,8 @@
+Fotufilm https://fotufilm.com © 2026 MUAStudio Inc.
+Modified profiles: gold200, portra400, ektar100, vision500t, provia100f, trix400 at 6d1640fa. HALF CAM 18x24 sampling, selected grain tables and recalibrated channel gains.
+These derived profile assets are CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Experimental materials: aerochrome1443, aerocolor2460, agfachrome100, agfachrome200, agfachrome50, astia100f, cinestill400d, delta3200, doublex5222, eterna500, eternavivid500, f64d, fp4plus125, fuji200, fuji400, infraredcolor, instaxmini, instaxwide, kodachrome200, kodachrome25, kodacolor100, lomochromemetropolis, lomochromepurple, lomochrometurquoise, lomocolor100, phoenix200, pro160ns, reala100, reala500d, superia200, velvia50. Derived from Fotufilm 6d1640fa. Resampled formation curves, normalized sensitivities and HALF CAM exposure indices. CC BY-SA 4.0.
+HCG2: HALF CAM sampled 17 density levels, cropped and quantized transmittance residuals and calibrated per-channel gains for the other 43 Fotufilm stocks at 6d1640fa. Eight HALF CAM recipes reuse calibrated grain fields with independent RGB gains. See GRAIN-SOURCES.csv.
+Kumi 400: HALF CAM estimates from the curves and examples shown by OUDE in a public Kumi 400 demonstration on Xiaohongshu. Uses the SpektraLab Portra 400 dye basis and the Fotufilm portra400 grain field with custom gains.
+Modified film and grain data: CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Source: https://github.com/DhaliwalX/fotufilm-engine/tree/6d1640fae73b52fabd92d24f605e5868887cd2fe

@@ -281,13 +281,13 @@ struct LoadRollView: View {
             }
             .buttonStyle(.plain).accessibilityIdentifier("load.compare")
             let h = previewSizes(layout).samples
-            if samples.isEmpty {
+            if samples.isEmpty && film.id != "hc3_kumi400" {
                 Button { Haptics.shared.chrome(); comparing = true } label: {
                     ComparisonPrint(key: film.proofKey(paperId), crop: CGRect(x: 0, y: 0, width: 1200, height: 800))
                         .frame(width: h * 1.5, height: h).clipShape(RoundedRectangle(cornerRadius: 2))
                         .frame(maxWidth: .infinity).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel(L("同图对比"))
-            } else {
+            } else if !samples.isEmpty {
                 FilmSampleStrip(urls: samples, height: h) { sampleIndex = $0 }
                     .accessibilityElement(children: .contain).accessibilityLabel(L("实拍样片"))
             }

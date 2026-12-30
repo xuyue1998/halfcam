@@ -37,6 +37,7 @@ final class SpektraEngine {
     private var jpegContext: CIContext?
     private let lock = NSLock()
     private var cachedReady: Bool?
+    private var usingKumi = false
 
     private init() {}
 
@@ -67,7 +68,13 @@ final class SpektraEngine {
         return ready
     }
 
-    private func prepare(_ ticket: UInt64) throws {
+    private func prepare(_ ticket: UInt64, film: String) throws {
+        let kumi = film == "hc3_kumi400"
+        if usingKumi != kumi {
+            resetLocked()
+            usingKumi = kumi
+            hc_spk_select_kumi(kumi ? 1 : 0)
+        }
         guard hc_spk_begin_work(ticket) != 0 else { throw DevelopError.paused }
         if metalDevice == nil { metalDevice = MTLCreateSystemDefaultDevice() }
         guard metalDevice != nil else { throw DevelopError.engine }
@@ -79,7 +86,7 @@ final class SpektraEngine {
         defer { lock.unlock() }
         autoreleasepool {
             do {
-                try prepare(ticket)
+                try prepare(ticket, film: film)
                 guard hc_spk_generation() == ticket else { throw DevelopError.paused }
                 let status = film.withCString { f in
                     paper.withCString { p in hc_spk_warm_up(f, p) }
@@ -103,7 +110,7 @@ final class SpektraEngine {
         // Serialize decoding too: multiple waiting callers must not each allocate a
         // full floating-point frame while another render is using the GPU.
         do {
-            try PerformanceTrace.measure("SpectralPrepare") { try prepare(ticket) }
+            try PerformanceTrace.measure("SpectralPrepare") { try prepare(ticket, film: recipe.id) }
             return try render(data: data, second: second, recipe: recipe, roll: roll, frame: frame, ticket: ticket, attempt: attempt)
         } catch {
             // Unwind the session before destroying its engine. The native
@@ -187,7 +194,7 @@ final class SpektraEngine {
     }
 
     private func resourcesDir() -> String {
-        Bundle.main.resourceURL?.appendingPathComponent("engine", isDirectory: true).path ?? ""
+        Bundle.main.resourceURL?.appendingPathComponent(usingKumi ? "engine/kumi" : "engine", isDirectory: true).path ?? ""
     }
 
     private func paramsJSON(recipe: FilmRecipe, roll: Roll, frame: Frame) -> String {
@@ -203,6 +210,12 @@ final class SpektraEngine {
             "input_color_space": "ProPhoto RGB",
             "input_cctf_decoding": false
         ]
+        if recipe.id == "hc3_kumi400" {
+            obj["hc_print_revision"] = 5
+            obj["hc_emulsion"] = 1
+            var rng = SeededRandom(UInt64(bitPattern:roll.rollSeed) &+ UInt64(clamping:frame.index) &* 0xe35a7bd3)
+            obj["grain_seed"] = Int(rng.next() % 2147483646) + 1
+        }
         if recipe.process == .bw {
             obj["grain_sublayers_active"] = false
             if !roll.cameraFilter.isEmpty {

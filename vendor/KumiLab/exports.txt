@@ -1,0 +1,10 @@
+_kumi_register
+_kumi_status
+_kumi_reset
+_kumi_ready
+_kumi_warm_up
+_kumi_last_error
+_kumi_open
+_kumi_reprint
+_kumi_result_free
+_kumi_close

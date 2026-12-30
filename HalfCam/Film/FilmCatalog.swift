@@ -24,6 +24,15 @@ struct FilmPackStyle: Hashable {
 
     static func resolved(id: String) -> FilmPackStyle {
         switch id {
+        case "hc3_kumi400":
+            FilmPackStyle(
+                body: Color(red: 1.00, green: 0.945, blue: 0.780),
+                band: Color(red: 0.141, green: 0.278, blue: 0.667),
+                accent: Color(red: 0.90, green: 0.25, blue: 0.14),
+                ink: Color.black.opacity(0.84),
+                bandInk: Color.white.opacity(0.96),
+                family: .kodakGold
+            )
         case "kodak_portra_160":
             gold(Color(red: 0.86, green: 0.74, blue: 0.48))
         case "kodak_portra_400":
@@ -383,6 +392,8 @@ enum FilmCatalog {
               pack: Color(red: 0.78, green: 0.62, blue: 0.32), process: .c41, group: .color, papers: PaperCatalog.kodak, paper: "kodak_portra_endura"),
         stock(look.proNegStd, id: "kodak_portra_400", name: "PORTRA 400", subtitle: "低反差 · 人像", iso: 400,
               pack: Color(red: 0.72, green: 0.52, blue: 0.22), process: .c41, group: .color, papers: PaperCatalog.kodak, paper: "kodak_portra_endura"),
+        stock(look.proNegStd, id: "hc3_kumi400", name: "Kumi 400", subtitle: "杏色日光 · 蓝灰树影", iso: 400,
+              pack: Color(red: 1.00, green: 0.945, blue: 0.780), process: .c41, group: .color, papers: PaperCatalog.kodak, paper: "kodak_portra_endura", grainSize: 0.594),
         stock(look.proNegHi, id: "kodak_portra_800", name: "PORTRA 800", subtitle: "低光 · 人像", iso: 800,
               pack: Color(red: 0.55, green: 0.32, blue: 0.14), process: .c41, group: .color, papers: PaperCatalog.kodak, paper: "kodak_portra_endura"),
         stock(look.proNegHi, id: "kodak_portra_800_push1", name: "PORTRA 800 +1", subtitle: "推一档", iso: 1600,

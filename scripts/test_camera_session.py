@@ -39,6 +39,21 @@ class CameraSessionOwnershipChecks(unittest.TestCase):
         self.assertNotRegex(self.viewfinder, r"\.preview\.session\b")
         self.assertNotRegex(self.viewfinder, r"\.preview\.connection\b")
 
+    def test_finder_and_double_exposure_reference_keep_scene_color(self):
+        for source in ("PreviewLayerView(session:", "SampleFinder(zoom: 1)",
+                       "SampleFinder(zoom: session.currentZoom)", "Image(uiImage: mxReference)"):
+            self.assertIn(source, self.viewfinder)
+        self.assertNotRegex(self.viewfinder, r"\bmonochrome\b|\.(?:saturation|grayscale)\b")
+        self.assertNotIn("monochrome:", VIEWFINDER.with_name("CameraView.swift").read_text())
+
+    def test_monochrome_filter_selection_still_reaches_development(self):
+        loader = VIEWFINDER.with_name("LoadRollView.swift").read_text()
+        self.assertIn("cameraFilter = CameraFilter.allCases[$0].rawValue", loader)
+        engine = (ROOT / "HalfCam/Film/SpektraEngine.swift").read_text()
+        params = method(engine, "paramsJSON")
+        self.assertIn("if recipe.process == .bw {", params)
+        self.assertIn('obj["camera_filter"] = roll.cameraFilter', params)
+
     def test_preview_attachment_and_detachment_are_queued(self):
         for name, assignment in (
             ("attachPreviewLayer", "layer.session = self.session"),

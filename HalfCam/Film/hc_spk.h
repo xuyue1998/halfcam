@@ -14,6 +14,7 @@ int hc_spk_begin_work(uint64_t generation);
 int hc_spk_metal_error(void);
 int hc_spk_status(void);
 void hc_spk_reset(void);
+void hc_spk_select_kumi(int use_kumi);
 int hc_spk_ready(const char *resources_dir, void *device);
 int hc_spk_warm_up(const char *film_stock, const char *print_stock);
 const char *hc_spk_last_error(void);

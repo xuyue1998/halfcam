@@ -945,7 +945,6 @@ struct CameraView: View {
                 hint: previewTrim == nil ? finderHint : "",
                 grid: model.showsGrid && model.currentRoll != nil,
                 mxReference: visibleReferenceID == nil ? nil : referenceImage,
-                monochrome: model.currentRoll.map { FilmCatalog.recipe(id: $0.filmId).process == .bw } ?? false,
                 showEmpty: !extraLocked && !pointToAlbum,
                 trimPreview: previewTrim != nil,
                 trail: trail,

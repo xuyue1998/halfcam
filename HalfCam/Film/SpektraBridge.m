@@ -1,4 +1,5 @@
 #include "hc_spk.h"
+#include "../../vendor/KumiLab/KumiLab.h"
 #include "spektrafilm/spk_engine.h"
 
 #include <TargetConditionals.h>
@@ -229,12 +230,14 @@ int hc_spk_commit(void *buffer) {
 
 void hc_spk_note_metal_error(int code) { metal_error = code; }
 int hc_spk_metal_error(void) { return metal_error; }
-int hc_spk_status(void) { return last_status; }
+static int kumi_selected;
+int hc_spk_status(void) { return kumi_selected ? kumi_status() : last_status; }
 
 // Engine operations, including reset, are serialized by SpektraEngine.lock.
 static spk_engine *g_engine = NULL;
 
 void hc_spk_reset(void) {
+    if (kumi_selected) kumi_reset();
     if (g_engine) spk_engine_destroy(g_engine);
     g_engine = NULL;
 }
@@ -246,11 +249,18 @@ static spk_engine *engine_handle(const char *resources_dir, void *device) {
     return g_engine;
 }
 
+void hc_spk_select_kumi(int use_kumi) {
+    kumi_selected = use_kumi;
+    if (use_kumi) kumi_register(hc_spk_commit, hc_spk_note_metal_error);
+}
+
 int hc_spk_ready(const char *resources_dir, void *device) {
+    if (kumi_selected) return kumi_ready(resources_dir, device);
     return engine_handle(resources_dir, device) != NULL;
 }
 
 int hc_spk_warm_up(const char *film_stock, const char *print_stock) {
+    if (kumi_selected) return kumi_warm_up(film_stock, print_stock);
     if (!g_engine) return -1;
     char *json = NULL;
     spk_status st = spk_warm_up(g_engine, film_stock, print_stock, &json);
@@ -260,6 +270,7 @@ int hc_spk_warm_up(const char *film_stock, const char *print_stock) {
 }
 
 const char *hc_spk_last_error(void) {
+    if (kumi_selected) return kumi_last_error();
     return spk_last_error(g_engine);
 }
 
@@ -269,6 +280,7 @@ void *hc_spk_open(
     uint32_t height,
     const char *params_json
 ) {
+    if (kumi_selected) return kumi_open(rgb, width, height, params_json);
     if (!rgb || !width || !height || !g_engine) return NULL;
     spk_image image;
     memset(&image, 0, sizeof image);
@@ -301,6 +313,7 @@ int hc_spk_reprint(
     void **texture,
     void **hold
 ) {
+    if (kumi_selected) return kumi_reprint(session, tier, rgba, width, height, stride, texture, hold);
     if (rgba) *rgba = NULL;
     if (texture) *texture = NULL;
     if (hold) *hold = NULL;
@@ -332,6 +345,7 @@ int hc_spk_reprint(
 }
 
 void hc_spk_result_free(void *hold) {
+    if (kumi_selected) { kumi_result_free(hold); return; }
     if (!hold) return;
     spk_result *result = (spk_result *)hold;
     spk_result_free(result);
@@ -339,6 +353,7 @@ void hc_spk_result_free(void *hold) {
 }
 
 void hc_spk_close(void *session) {
+    if (kumi_selected) { kumi_close(session); return; }
     if (session) spk_session_release((spk_session *)session);
 }
 

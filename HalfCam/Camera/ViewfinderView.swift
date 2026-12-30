@@ -7,7 +7,6 @@ struct ViewfinderView: View {
     var hint: String
     var grid = false
     var mxReference: UIImage?
-    var monochrome = false
     var showEmpty = true
     var trimPreview = false
     var trail: CGFloat
@@ -24,16 +23,13 @@ struct ViewfinderView: View {
         GeometryReader { geo in
             ZStack {
                 if trimPreview {
-                    SampleFinder(zoom: 1).saturation(monochrome ? 0 : 1)
+                    SampleFinder(zoom: 1)
                 } else {
                     #if targetEnvironment(simulator)
-                    SampleFinder(zoom: session.currentZoom).saturation(monochrome ? 0 : 1)
+                    SampleFinder(zoom: session.currentZoom)
                     #else
                     PreviewLayerView(session: session, smear: trail, reference: preview)
                         .id(ObjectIdentifier(session))
-                    if monochrome {
-                        Color.gray.blendMode(.saturation).allowsHitTesting(false)
-                    }
                     if hasFilm && !cameraDenied {
                         PreviewReturnShield(session: session, covered: panelCovered)
                     }
@@ -43,7 +39,7 @@ struct ViewfinderView: View {
                     Image(uiImage: mxReference)
                         .resizable().scaledToFill()
                         .frame(width: geo.size.width, height: geo.size.height)
-                        .clipped().saturation(monochrome ? 0 : 1).opacity(0.24)
+                        .clipped().opacity(0.24)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
                 if grid {
